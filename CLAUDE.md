@@ -44,7 +44,7 @@ From `ab-download-manager/`:
 ```powershell
 .\gradlew.bat :desktop:app:classes            # compile check (first run downloads deps, several minutes)
 .\gradlew.bat :desktop:app:run                # run the desktop app from source
-.\gradlew.bat :downloader:core:desktopTest    # engine tests (if/when present)
+.\gradlew.bat :downloader:core:desktopTest    # engine tests (~2 min, add --rerun to force a re-run)
 .\gradlew.bat :desktop:app:createDistributable   # portable app folder in desktop/app/build/...
 $env:SKIP_ANDROID_BUILD="true"; .\gradlew.bat createReleaseFolderForCi   # full release incl. NSIS installer -> build/ci-release
 ```
@@ -55,6 +55,14 @@ Notes:
 - Smoke test while running: `curl.exe -X POST http://127.0.0.1:15151/ping` → `pong`;
   `curl.exe http://127.0.0.1:15151/queues` → JSON list.
 - The VS Code Java extension creates `*/bin/` folders; they are excluded locally via `.git/info/exclude`.
+- Engine tests live in `downloader/core/src/desktopTest` (local `TestHttpServer`, `EngineFixture`, hard-kill
+  `CrashHarness`). Every engine change must keep them green; add a test for every engine bug fixed.
+- Opt-in real-internet test (downloads a real file, kills the engine 3 times, verifies hash):
+  ```powershell
+  $env:ABDM_REAL_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso"; .\gradlew.bat :downloader:core:desktopTest --tests "*RealDownloadKillTest*" --rerun
+  ```
+  Optional env: `ABDM_REAL_SHA256`, `ABDM_REAL_CONNECTIONS`, `ABDM_REAL_DIR`, `ABDM_REAL_KEEP`, `ABDM_TEST_USER_AGENT`.
+  Avoid proof.ovh.net (blocks the IP after heavy multi-connection use).
 
 Extension (from `ab-download-manager-browser-integration/`):
 

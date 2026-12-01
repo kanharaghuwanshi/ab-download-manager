@@ -25,5 +25,11 @@ kotlin {
                 api("io.lindstrom:m3u8-parser:0.29")
             }
         }
+        // MyIDM: engine test harness (local HTTP server + DownloadManager fixture)
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
     }
 }
