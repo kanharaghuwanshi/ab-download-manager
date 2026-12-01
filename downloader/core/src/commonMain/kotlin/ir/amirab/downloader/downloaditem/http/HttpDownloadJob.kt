@@ -6,6 +6,7 @@ import ir.amirab.downloader.connection.response.expectSuccess
 import ir.amirab.downloader.destination.DownloadDestination
 import ir.amirab.downloader.destination.SimpleDownloadDestination
 import ir.amirab.downloader.downloaditem.DownloadJob
+import ir.amirab.downloader.downloaditem.DownloadRetryPolicy
 import ir.amirab.downloader.downloaditem.DownloadJobExtraConfig
 import ir.amirab.downloader.downloaditem.DownloadJobStatus
 import ir.amirab.downloader.downloaditem.DownloadStatus
@@ -478,12 +479,6 @@ class HttpDownloadJob(
     ) {
         //moving to the main scope and request to cancel activeDownload scope!
         scope.launch {
-            if (isInFirstResume && failedDownloadTries == 0 && shouldRetryIfInitialFailed()) {
-                if (ExceptionUtils.isNetworkError(e) || ExceptionUtils.isResponseError(e)) {
-                    pause(e)
-                    return@launch
-                }
-            }
             // can't proceed
             if (e is DownloadValidationException && e.isCritical()) {
                 pause(e)
@@ -493,30 +488,39 @@ class HttpDownloadJob(
             if (downloadedSize > downloadedSizeBeforeRetry) {
                 // download had progress! so we reset it
                 failedDownloadTries = 0
-            } else {
-                failedDownloadTries++
             }
+            failedDownloadTries++
             downloadedSizeBeforeRetry = downloadedSize
 
-            // we always have one try (the initial resume action), after that others are retries!
-            val retriedCount = (failedDownloadTries - 1).coerceAtLeast(0)
-            if (retriedCount < getMaxAllowedRetries()) {
-                retry(isInFirstResume)
-            } else {
-                pause(TooManyErrorException(e))
+            // MyIDM: backoff + wait-for-network policy (see DownloadRetryPolicy)
+            val decision = DownloadRetryPolicy.decide(
+                error = e,
+                consecutiveFailures = failedDownloadTries,
+                maxRetries = getMaxAllowedRetries(),
+                isFirstAttempt = isInFirstResume && shouldRetryIfInitialFailed(),
+                retryNetworkErrorsIndefinitely = downloadManager.settings.retryNetworkErrorsIndefinitely,
+            )
+            when (decision) {
+                is DownloadRetryPolicy.Decision.RetryAfter -> retry(isInFirstResume, decision.delayMs)
+                DownloadRetryPolicy.Decision.GiveUp -> if (failedDownloadTries == 1) {
+                    // failed at once without any retry (e.g. a dead link), report the actual error
+                    pause(e)
+                } else {
+                    pause(TooManyErrorException(e))
+                }
             }
         }
     }
 
-    fun retry(isInFirstResume: Boolean) {
+    fun retry(isInFirstResume: Boolean, delayMs: Long = delayForEachRetry) {
         scope.launch {
             val newScopeResult = retryLock.tryLocked {
                 val job = async {
                     saveState()
                     cancelDownloadScope()
                     stopAllParts()
-                    _status.update { DownloadJobStatus.Retrying(delayForEachRetry) }
-                    delay(delayForEachRetry.milliseconds)
+                    _status.update { DownloadJobStatus.Retrying(delayMs) }
+                    delay(delayMs.milliseconds)
                     createAndInitializeDownloadScope()
                 }
                 retryJob = job
