@@ -72,3 +72,17 @@ remotes (`https://github.com/...`) authenticated by Git Credential Manager, so C
 passphrase. `upstream` remotes point to amir1376's repos over HTTPS; upstream syncs merge `upstream/master` into `main`.
 The old `master` branch on GitHub stays until the user switches the default branch to `main` in GitHub settings.
 **Reason:** Easier pushing; supersedes D-004.
+
+## D-014 — Wait for the network instead of failing · 2026-12-01
+**Decision:** On network/transport errors a download retries with exponential backoff (2 s → 15 s cap) and never
+gives up while `DownloadSettings.retryNetworkErrorsIndefinitely` is true (default). HTTP 408/429/5xx keep the
+limited retry count (`maxDownloadRetryCount`, app default 3); other 4xx on the first attempt fail at once.
+Implemented in one new file (`DownloadRetryPolicy.kt`) called from the HTTP and HLS jobs.
+**Reason:** IDM-like behaviour (sleep/Wi-Fi drops, server resets) without hammering servers; dead links still
+reported immediately; small diff against upstream.
+
+## D-015 — Engine tests without extra libraries · 2026-12-01
+**Decision:** The engine test server is the JDK's built-in `com.sun.net.httpserver.HttpServer`; the only new test
+dependency is `kotlin("test")`. Crash tests run the engine in a child JVM started with the test classpath.
+Real-internet tests are opt-in through environment variables so the normal suite never downloads from the internet.
+**Reason:** No version catalog changes, nothing new to keep in sync with upstream, offline-safe test runs.

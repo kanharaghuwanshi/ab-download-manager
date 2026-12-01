@@ -57,8 +57,13 @@ HTTP path (`downloaditem/http/HttpDownloadJob.kt`, ~775 lines — the heart of t
 4. `beginDownloadParts()` — starts up to N `HttpPartDownloader`s. **Dynamic segmentation (IDM-style):** when a part
    finishes and fewer than N are active, the part with the largest remaining length is split
    (`PartSplitSupport`) and a new connection takes the second half.
-5. Each `PartDownloader` (`part/PartDownloader.kt`) retries itself with a delay, reports `injured()`; when all active
-   parts are injured the job does `downloadFailedRetryOrPause()` (job-level retry, 3 s delay, `maxDownloadRetryCount`).
+5. Each `PartDownloader` (`part/PartDownloader.kt`) retries itself (10 tries, 1 s apart), then reports `injured()`;
+   when all active parts are injured the job does `downloadFailedRetryOrPause()`, which asks
+   **`downloaditem/DownloadRetryPolicy.kt`** (MyIDM): network errors (any transport-level `IOException` in the
+   cause chain except HTTP status, destination/validation and certificate errors) → exponential backoff 2 s…15 s and, with
+   `DownloadSettings.retryNetworkErrorsIndefinitely` (default on), never give up (download waits for the network);
+   408/429/5xx/other I/O → backoff up to `maxDownloadRetryCount` (app default 3); other 4xx on the first attempt →
+   fail at once. The counter resets whenever progress was made. Same policy is used by `HLSDownloadJob`.
 6. Speed limit: each part reads through a list of `SpeedLimiter`s (global + per-job) using
    `utils/speedlimiter/OkioCustomizedThrottler.kt`.
 7. Crash-safe resume: auto-saver calls `saveState()` → `destination.flush()` **then** writes parts JSON, so saved
@@ -72,6 +77,17 @@ no DASH at all, no remux (output is raw concatenated TS).
 
 Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
 `ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
+
+## Engine tests (MyIDM, `downloader/core/src/desktopTest`)
+
+- `testutil/TestHttpServer.kt` — JDK `HttpServer` on 127.0.0.1 with per-file knobs: range on/off, ETag, no
+  Content-Length, per-connection throttle, injected status codes, connections cut after N bytes,
+  `goOffline()/goOnline()` (same port) to simulate network loss.
+- `testutil/EngineFixture.kt` — real `DownloadManager` + file DBs + OkHttp client in a temp folder (mirrors `Di.kt`).
+- `testutil/CrashWorker.kt` + `CrashHarness.kt` — run the engine in a child JVM, hard-kill it, restart it, and
+  verify that every byte the saved parts claim is really on disk.
+- `HttpDownloadEngineTest` (15 scenarios), `CrashResumeTest` (3 hard kills), `DownloadRetryPolicyTest` (unit),
+  `RealDownloadKillTest` (opt-in via `ABDM_REAL_URL`, real internet file; `ABDM_TEST_USER_AGENT` overrides the UA).
 
 ## On-disk data
 

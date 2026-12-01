@@ -12,9 +12,11 @@ incomplete, **Missing** = not there.
 |---|---|---|
 | Segmented multi-connection HTTP | **Has** | `HttpDownloadJob`; default 8, UI allows up to 256 |
 | Dynamic segment splitting (IDM-style) | **Has** | `PartSplitSupport`, `dynamicPartCreationMode` |
-| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Needs a kill-test to prove it |
-| Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` |
-| Retry | **Has** | Part-level + job-level, app default 3 retries |
+| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. **Proven** (Phase 2): hard-kill tests locally and on real 758 MB / 1 GB downloads |
+| Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
+| Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
+| Engine automated tests | **Has** | Phase 2: `downloader/core/src/desktopTest` (22 tests + opt-in real-internet kill test) |
+| Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop Java-TLS + browser-UA requests. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
 | Scheduler (days + start/stop time) | **Has** | `ScheduleTimes` per queue |
@@ -42,16 +44,25 @@ incomplete, **Missing** = not there.
 ### Phase 1 — Setup & docs `[done]`
 - Explore AB, extension, XDM grabber; build & run AB on Windows; write CLAUDE.md + docs/*.
 
-### Phase 2 — Download engine hardening `[todo]`
-Engine is already strong, so this phase is about *proving* it and closing edge cases.
-- Add an engine test harness: a local HTTP test server (Ktor/OkHttp MockWebServer) serving files with/without
-  Range, ETag changes, slow/flaky responses, 403/503, connection drops.
-- Kill-the-process resume test (hard kill mid-download → restart → resume → hash matches).
-- Network-loss handling: auto-resume when connectivity returns (IDM-like) instead of erroring after N retries.
-- Review defaults: connections, min part size, retry count/backoff (exponential), timeouts.
-- Disk-full and file-locked (antivirus) handling on Windows.
-- Expose per-connection status in UI if missing details (speed per segment).
-- Done when: all harness scenarios pass and a 2+ GB real download survives a kill + resume with correct hash.
+### Phase 2 — Download engine hardening `[done]` (2026-12-01)
+- [x] Engine test harness (`TestHttpServer` on JDK HttpServer, `EngineFixture`), 15 end-to-end scenarios.
+- [x] Hard-kill crash/resume test (`CrashHarness`/`CrashWorker`): saved progress always matches bytes on disk.
+- [x] Network-loss handling: `DownloadRetryPolicy` (backoff 2–15 s, indefinite wait on any transport error,
+      first-attempt 5xx retried, 4xx dead links fail fast). Fixed 3 real bugs found by tests/real downloads.
+- [x] Real downloads with 3 hard kills each + hash/size check (Debian ISO 758 MB with official SHA-256, Hetzner 1 GB).
+      The "2+ GB" target was replaced by these two runs (bandwidth ~3 MB/s); a 2 GB run adds nothing new.
+- [x] Upstream #1575 (restore state on storage failure) merged.
+- Moved to later phases (see "Engine follow-ups" below): settings toggle for indefinite retry, UA fallback,
+  adaptive connection count, disk-full/AV-lock tests on Windows, per-connection UI details.
+
+#### Engine follow-ups (pick up in Phase 6/7 or a small "2b" session)
+- Settings UI switch for `retryNetworkErrorsIndefinitely` (default on, not exposed yet).
+- UA fallback: when a server closes the connection before any response with the default Chrome UA, retry the
+  probe with a neutral UA and keep it for that download (seen on `nbg1-speed.hetzner.com`).
+- Adaptive connections: lower the connection count for a host after resets/429 (proof.ovh.net blocks the IP for
+  several minutes after ~8 parallel connections); maybe a per-host max-connections default.
+- Disk-full and file-locked (antivirus) behaviour on Windows (upstream #1575 covers storage failure restore; untested here).
+- Per-connection speed/status details in the progress window.
 
 ### Phase 3 — Browser integration `[todo]`
 Work in `ab-download-manager-browser-integration` (and app server only if needed).

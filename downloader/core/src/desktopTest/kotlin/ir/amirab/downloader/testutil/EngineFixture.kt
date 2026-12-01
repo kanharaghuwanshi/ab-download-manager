@@ -72,7 +72,8 @@ class EngineFixture(
     private val client = OkHttpHttpDownloaderClient(
         okHttpClient,
         object : UserAgentProvider {
-            override fun getUserAgent(): String? = null
+            // like the app's "custom user agent" setting; null = engine default (a Chrome UA)
+            override fun getUserAgent(): String? = System.getenv("ABDM_TEST_USER_AGENT")?.takeIf { it.isNotBlank() }
         },
         object : ProxyStrategyProvider {
             override fun getProxyStrategyFor(url: String) = ProxyStrategy.Direct
