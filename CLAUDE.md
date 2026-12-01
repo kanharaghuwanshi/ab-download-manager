@@ -70,7 +70,18 @@ Extension (from `ab-download-manager-browser-integration/`):
 npm ci
 npm run build:chrome      # output: dist/chrome  -> chrome://extensions or edge://extensions, "Load unpacked"
 npm run watch:chrome      # rebuild on change during development
+cd e2e; npm ci; node run.mjs   # capture matrix in throwaway Chrome/Edge profiles (close the app first: needs port 15151)
 ```
+See `e2e/README.md` for `--app-mode reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
+
+Load our extension in your own Chrome/Edge (one time, by hand):
+1. `npm run build:chrome` in the extension repo.
+2. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked**, pick
+   `ab-download-manager-browser-integration\dist\chrome`. The id must be `aodbldaikfcepegiaknmifjeflkemjbo`.
+3. Remove/disable the store "AB Download Manager Browser Integration" extension so only one captures downloads.
+4. After every rebuild press the reload icon on the extension card.
+Native messaging only works with the packaged/installed app (`:desktop:app:createDistributable`, run the exe once):
+dev runs (`:desktop:app:run`) skip registering it.
 
 ## Session protocol
 **START**

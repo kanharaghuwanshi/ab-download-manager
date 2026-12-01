@@ -100,3 +100,44 @@ test page covering every download type (plain, redirect, Content-Disposition, `<
 POST form, blob/data URL, cookie-protected), load the unpacked `dist/chrome` extension in Chrome and Edge
 against the dev app, and record what is caught vs missed before changing code. Optionally first a short "2b"
 for the UA fallback + settings toggle if the user prefers.
+
+## 2026-12-01 — Phase 3: Browser integration
+**Branch:** `phase-3/browser-integration` in both repos → merged into `main` in both.
+
+**Done:**
+- e2e kit in the extension repo (`e2e/`): local test page with 19 download cases, mock app on 15151, puppeteer
+  runner for Chrome 159 + Edge 158 in throwaway profiles (`--app-mode accept|reject|down`, `--no-extension`),
+  `nm-check.mjs`, `real-e2e.mjs`. Results in `docs/BROWSER-CAPTURE-RESULTS.md`.
+- **Bug fixed (big):** with the app not running or refusing a download, Chrome/Edge lost the file completely
+  (MV3 cancelled the browser download before the app answered; `allowPassDownloadIfAppNotRespond` did nothing).
+  Now: pause → ask app → cancel if accepted, resume if not. Reject/down runs: 18 fallback OK + 1 opened in tab, 0 lost.
+- New option "Capture All Browser Downloads" (default on): `.xyz` and no-name octet-stream downloads are now caught.
+  App-accept runs: 16/16 capturable cases OK in Chrome and Edge, 3 POST/blob/data stay in the browser, no double
+  downloads, no partial files.
+- `onDeterminingFilename` evaluated and not needed (D-017).
+- Native messaging: extension id pinned via manifest key (D-016), app allows it, Windows registers Chrome + Edge
+  keys. Verified with the packaged app (`createDistributable`): ping OK from Chrome and Edge. (Edge also falls back
+  to the Chrome key; we still write its own.)
+- Context menu "Download all links on this page" (13 links of the test page sent, data:/buttons excluded).
+- Real end-to-end: Chrome → Debian mini.iso 64 MB, 32 s; Edge → Debian 13.8 netinst 758 MB via 302 redirect,
+  486 s; both SHA-256 match the official sums, browser copies cancelled.
+- Cleanup: `.abdm` restored from backup, test files deleted, the 3 HKCU native messaging keys created by the
+  test app removed again.
+
+**Pending:**
+- POST-form downloads stay in the browser (app would need method + body support).
+- Firefox build not tested.
+- The real right-click menu was not clicked by automation (handler triggered via `onClicked.dispatch`); check by hand.
+- No UI in the app for "the extension is ours" — if the user still has the store extension installed, both capture.
+- Engine follow-ups from Phase 2 still open (UA fallback, retry toggle, per-host connections, tail slowdown).
+
+**Known bugs / issues:**
+- Extension `tsc --noEmit` reports 27 pre-existing type errors (node_modules typings, manifest types,
+  `~/backend/NativeMessaging` import); the Vite build is fine. Not introduced by us.
+- GitHub default branch of both forks is still `master` (user action in GitHub settings).
+
+**Next session should start with:**
+Phase 4 (video grabber, HLS/DASH): read `docs/XDM-GRABBER-NOTES.md`; extend `e2e/` with local HLS (master +
+media, fMP4, AES-128) and DASH test streams first, then: extension detection by Content-Type and `.mpd`, app-side
+master playlist + quality picker, fMP4/AES-128 in `HLSDownloadJob`, then DASH. Decide FFmpeg handling (D-006)
+before merging tracks. Before that, the user should load the extension by hand (CLAUDE.md steps) and try it.

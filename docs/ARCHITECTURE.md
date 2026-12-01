@@ -135,8 +135,19 @@ Extension repo: `ab-download-manager-browser-integration` (Vite + React + TS, `@
 - `src/linkgrabber/DownloadLinkInterceptor.ts` — catches downloads:
   `webRequest.onSendHeaders` (records request headers, follows redirects) → `onHeadersReceived` (main/sub frame,
   GET, 2xx, not `text/*`, extension in registered list, size ≥ min, not blacklisted, bypass key not held) →
-  sends to app, and `downloads.onCreated` cancels + erases the browser's own download. MV3 cannot block responses,
-  so the browser download is cancelled after it starts.
+  sends to app. MV3 cannot block responses, so the browser's own download starts anyway; `downloads.onCreated`
+  then calls **`handOverToApp()`** (MyIDM): pause the browser download, wait for the app's answer
+  (`request.appDecision`), then cancel + erase it if the app took it, or resume it if the app is down/refused.
+  `downloads.onCreated` also captures downloads the browser started by itself (e.g. unregistered types,
+  `<a download>` handled late) — with `captureAllBrowserDownloads` (MyIDM, default on) the registered-type list
+  is not required there. POST, blob: and data: downloads always stay in the browser.
+- MyIDM: `src/manifest/myidm.ts` holds a public `key` that pins the Chrome/Edge extension id of our build to
+  `aodbldaikfcepegiaknmifjeflkemjbo`; the app's native messaging manifest (`NativeMessaging.kt`) allows it, and
+  on Windows it is registered for Chrome and Edge (HKCU).
+- MyIDM context menu: "Download all links on this page" (`CHECK_ALL_LINKS_IN_PAGE` → `getAllLinksInPage()` in
+  `utils/LinkExtractor.ts`) besides "Download with AB DM" and "Download selected links".
+- MyIDM `e2e/` (own `package.json`, puppeteer-core): local test page with 19 cases, mock app, matrix runner for
+  Chrome/Edge (`run.mjs`), native messaging check, real end-to-end check. Results: `docs/BROWSER-CAPTURE-RESULTS.md`.
 - Media: `onResponseStarted` for URLs matching `*.m3u8` → HLS; any `video/*`/`audio/*` content-type → direct media.
   Stored per tab (`src/media/MediaOnTab.ts`, `MediaRegistry.ts`) and shown in the popup.
   No `.mpd`/DASH, no content-type-only HLS detection, no master-playlist parsing in the app.
