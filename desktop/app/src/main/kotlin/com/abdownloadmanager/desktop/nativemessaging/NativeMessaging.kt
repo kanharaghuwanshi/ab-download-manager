@@ -97,7 +97,9 @@ class NativeMessaging(
             path = execFile,
             type = "stdio",
             allowedOrigins = listOf(
-                SharedConstants.chromeExtensionOrigin
+                SharedConstants.chromeExtensionOrigin,
+                // MyIDM: our own Chrome/Edge build (fixed id via manifest "key" in the extension repo)
+                MYIDM_CHROME_EXTENSION_ORIGIN,
             )
         )
     }
@@ -108,3 +110,6 @@ class NativeMessaging(
         }
     }
 }
+
+// MyIDM: extension id pinned by src/manifest/myidm.ts in ab-download-manager-browser-integration
+const val MYIDM_CHROME_EXTENSION_ORIGIN = "chrome-extension://aodbldaikfcepegiaknmifjeflkemjbo/"

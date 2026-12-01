@@ -56,6 +56,9 @@ class WindowsNativeMessagingManifestApplier(json: Json) : NativeMessagingManifes
     private val firefoxRegistryPath get() = "HKCU\\SOFTWARE\\Mozilla\\NativeMessagingHosts\\${AppInfo.packageName}"
     private val chromeRegistryPath get() = "HKCU\\SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\${AppInfo.packageName}"
 
+    // MyIDM: Edge reads its own registry location; it uses the same (Chromium) manifest file
+    private val edgeRegistryPath get() = "HKCU\\SOFTWARE\\Microsoft\\Edge\\NativeMessagingHosts\\${AppInfo.packageName}"
+
     override fun updateManifests(
         manifests: NativeMessagingManifests
     ) {
@@ -72,6 +75,11 @@ class WindowsNativeMessagingManifestApplier(json: Json) : NativeMessagingManifes
             key = null,
             value = chromeManifestFile.toString()
         )
+        WindowsRegistry.setValueInRegistry(
+            path = edgeRegistryPath,
+            key = null,
+            value = chromeManifestFile.toString()
+        )
     }
 
     override fun removeManifests() {
@@ -82,6 +90,9 @@ class WindowsNativeMessagingManifestApplier(json: Json) : NativeMessagingManifes
         chromeManifestFile.deleteIfExists()
         WindowsRegistry.removePathInRegistry(
             path = chromeRegistryPath,
+        )
+        WindowsRegistry.removePathInRegistry(
+            path = edgeRegistryPath,
         )
     }
 
