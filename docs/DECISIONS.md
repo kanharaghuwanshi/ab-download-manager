@@ -86,3 +86,28 @@ reported immediately; small diff against upstream.
 dependency is `kotlin("test")`. Crash tests run the engine in a child JVM started with the test classpath.
 Real-internet tests are opt-in through environment variables so the normal suite never downloads from the internet.
 **Reason:** No version catalog changes, nothing new to keep in sync with upstream, offline-safe test runs.
+
+## D-016 — Pin our extension id with a manifest key · 2026-12-01
+**Decision:** The Chrome/Edge manifest of our extension build carries a public `key`
+(`src/manifest/myidm.ts`), which fixes the id to `aodbldaikfcepegiaknmifjeflkemjbo`. The app's native messaging
+manifest allows that id next to the store id. No private key is kept (not needed for unpacked extensions; a
+`.crx` package in Phase 11 would need a new key pair and a new id).
+**Reason:** Unpacked extensions otherwise get a path-based id, so native messaging could never be allowed for our build.
+
+## D-017 — Pause, ask the app, then cancel or resume · 2026-12-01
+**Decision:** On Chrome/Edge (MV3) the extension pauses the browser's own download while the app decides, and only
+cancels it after the app accepted; otherwise it resumes it. `onDeterminingFilename` was evaluated and not adopted.
+**Reason:** MV3 cannot block responses; cancelling first lost the file whenever the app was down. Measured: no
+partial files remain after takeover, so `onDeterminingFilename` would add complexity without benefit.
+
+## D-018 — Capture every download the browser starts (default on) · 2026-12-01
+**Decision:** New extension option `captureAllBrowserDownloads` (default true): when the browser itself turns a
+response into a download, the extension takes it regardless of the registered file-type list. The list still
+decides for plain navigations (so PDFs/images the browser would display are not hijacked unless listed).
+POST, blob: and data: downloads always stay in the browser (the app cannot fetch them).
+**Reason:** Project goal "catch every download"; files without an extension were missed before.
+
+## D-019 — Extension e2e kit in its own folder · 2026-12-01
+**Decision:** `e2e/` in the extension repo has its own `package.json` (puppeteer-core only) and drives the
+installed Chrome/Edge with throwaway profiles; no browser binaries are downloaded, upstream `package.json` is untouched.
+**Reason:** Repeatable measurements without touching the user's browser profiles and with no upstream diff.

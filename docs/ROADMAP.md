@@ -25,8 +25,8 @@ incomplete, **Missing** = not there.
 | Per-host settings, proxy (incl. PAC/system), DNS-over-HTTPS, custom UA | **Has** | settings pages |
 | Batch download (pattern links), clipboard, CLI, QR share | **Has** | |
 | Checksum | **Partial** | Expected checksum stored per item + manual checker page; **no auto-verify on finish** |
-| Chrome/Edge integration | **Partial** | MV3 extension catches most downloads via webRequest + `downloads.onCreated` cancel. Gaps: POST/blob/data downloads, some JS-triggered downloads, MV3 can't block so browser starts then cancels |
-| Browser context menu | **Has** | "Download with AB DM", "download selected links" popup |
+| Chrome/Edge integration | **Has** | Phase 3: 16/16 capturable test cases caught in Chrome + Edge, no file lost when the app is down, native messaging works. POST/blob/data stay in the browser by design |
+| Browser context menu | **Has** | "Download with AB DM", "download selected links", Phase 3: "download all links on this page" |
 | Video grabber — direct media | **Partial** | `video/*`/`audio/*` responses listed per tab in popup |
 | Video grabber — HLS | **Partial** | Media playlists with `.ts` only; no master/quality choice, no fMP4, no AES-128, no separate audio, no remux |
 | Video grabber — DASH | **Missing** | |
@@ -64,15 +64,22 @@ incomplete, **Missing** = not there.
 - Disk-full and file-locked (antivirus) behaviour on Windows (upstream #1575 covers storage failure restore; untested here).
 - Per-connection speed/status details in the progress window.
 
-### Phase 3 — Browser integration `[todo]`
+### Phase 3 — Browser integration `[done]` (2026-12-01)
 Work in `ab-download-manager-browser-integration` (and app server only if needed).
-- Measure what is missed today (test page with: plain link, redirect, `Content-Disposition`, `<a download>`, JS
-  `window.location`, POST form download, blob/data URL, cookie-protected link, Edge).
-- Evaluate `chrome.downloads.onDeterminingFilename` for cleaner takeover (see XDM notes §2).
-- Fallback: if the app is not running, let the browser keep the download (already partly handled).
-- Native messaging install on Windows (registry) for Chrome + Edge; verify `ABDownloadManagerNativeMessagingHost`.
-- Context menu: "Download all links", "Download video on this page".
-- Load the unpacked dev build in Chrome & Edge; document the steps.
+- [x] Measured with an automated e2e kit (`e2e/`, 19 cases, Chrome 159 + Edge 158, mock app, control run).
+      Results: `docs/BROWSER-CAPTURE-RESULTS.md`.
+- [x] `onDeterminingFilename` evaluated: **not needed** — after takeover no partial files are left behind;
+      the real problem was the app-down path (below).
+- [x] Fallback fixed: with the app down or refusing, Chrome/Edge used to **lose** the file; now the browser
+      download is paused, then resumed if the app does not take it.
+- [x] New option "Capture All Browser Downloads" (default on): unregistered types / files without a name are caught.
+- [x] Native messaging on Windows: fixed extension id via manifest key, allowed in the app, registered for Chrome
+      and Edge; ping verified from both with the packaged app.
+- [x] Context menu "Download all links on this page". ("Download video on this page" moves to Phase 4.)
+- [x] Real end-to-end: Chrome + Debian mini.iso (64 MB), Edge + Debian netinst (758 MB, redirect), hashes match.
+- [x] Steps to load the unpacked build documented in CLAUDE.md.
+- Left for later: POST-form downloads (app would need the request body), Firefox build not tested,
+  per-site/user allow list UI for "capture all", automatic test of the real context menu click.
 
 ### Phase 4 — Video grabber (HLS/DASH) `[todo]`
 Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
