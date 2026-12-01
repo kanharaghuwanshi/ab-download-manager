@@ -29,7 +29,7 @@ class RealDownloadKillTest {
     fun realDownloadSurvivesHardKills() {
         val url = System.getenv("ABDM_REAL_URL")
         assumeTrue("ABDM_REAL_URL not set", !url.isNullOrBlank())
-        val expectedSha = System.getenv("ABDM_REAL_SHA256")?.lowercase()
+        val expectedSha = System.getenv("ABDM_REAL_SHA256")?.lowercase()?.takeIf { it.isNotBlank() }
         val kills = (System.getenv("ABDM_REAL_KILLS") ?: "0.25,0.5,0.75").split(",").map { it.trim().toDouble() }
         val connections = System.getenv("ABDM_REAL_CONNECTIONS") ?: "8"
         val root = System.getenv("ABDM_REAL_DIR")?.let { File(it) }
@@ -56,7 +56,7 @@ class RealDownloadKillTest {
 
             var last = 0L
             for ((i, point) in kills.withIndex()) {
-                val reached = harness.awaitProgress((total * point).toLong(), 30 * 60_000)
+                val reached = harness.awaitProgress((total * point).toLong(), 30 * 60_000, worker)
                 worker.kill()
                 val claimed = harness.verifySavedBytesOnDisk(null)
                 val parts = harness.savedState()?.parts?.list?.size

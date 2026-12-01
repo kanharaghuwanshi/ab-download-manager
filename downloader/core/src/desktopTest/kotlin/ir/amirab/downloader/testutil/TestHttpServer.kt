@@ -37,6 +37,12 @@ class TestHttpServer : AutoCloseable {
         val dropNextRequests = AtomicInteger(0)
         @Volatile var dropAfterBytes: Long = 64 * 1024
 
+        /**
+         * Until this time (epoch ms) every request is accepted and then closed without any response, like a
+         * server or firewall that resets connections ("unexpected end of stream" on the client).
+         */
+        @Volatile var resetConnectionsUntil: Long = 0
+
         val requests = AtomicInteger(0)
         val rangeRequests = AtomicInteger(0)
         val activeConnections = AtomicInteger(0)
@@ -110,6 +116,10 @@ class TestHttpServer : AutoCloseable {
             return
         }
         spec.requests.incrementAndGet()
+        if (System.currentTimeMillis() < spec.resetConnectionsUntil) {
+            // close without a status line
+            return
+        }
         if (spec.failNextRequests.getAndUpdate { if (it > 0) it - 1 else 0 } > 0) {
             exchange.sendResponseHeaders(spec.failStatus, -1)
             return

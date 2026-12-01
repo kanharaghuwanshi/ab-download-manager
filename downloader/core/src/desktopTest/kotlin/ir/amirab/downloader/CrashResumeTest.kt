@@ -45,7 +45,7 @@ class CrashResumeTest {
 
         var lastClaimed = 0L
         for ((index, point) in listOf(0.15, 0.40, 0.65).withIndex()) {
-            harness.awaitProgress((size * point).toLong(), 60_000)
+            harness.awaitProgress((size * point).toLong(), 60_000, worker)
             worker.kill()
             val claimed = harness.verifySavedBytesOnDisk { from, length ->
                 spec.content.copyOfRange(from.toInt(), from.toInt() + length)

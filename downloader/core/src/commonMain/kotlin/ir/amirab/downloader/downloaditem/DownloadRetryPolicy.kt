@@ -1,12 +1,18 @@
 package ir.amirab.downloader.downloaditem
 
+import ir.amirab.downloader.exception.DownloadValidationException
 import ir.amirab.downloader.exception.UnSuccessfulResponseException
 import ir.amirab.downloader.utils.ExceptionUtils
+import java.io.IOException
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * MyIDM: decides whether a failed download job retries, and after how long.
  *
- * - Network errors (connection refused, DNS failure, timeouts, reset) are retried with exponential backoff
+ * - Network errors (connection refused/reset, DNS failure, timeouts, TLS drops, streams cut short; see
+ *   [isNetworkError]) are retried with exponential backoff
  *   and, when [retryNetworkErrorsIndefinitely] is on, never give up: the download waits for the network to
  *   come back, like IDM does.
  * - Transient server answers (408, 429, 5xx) and other I/O errors are retried with backoff up to `maxRetries`.
@@ -50,7 +56,21 @@ object DownloadRetryPolicy {
         return (BASE_DELAY_MS shl shift).coerceAtMost(MAX_DELAY_MS)
     }
 
-    fun isNetworkError(error: Throwable): Boolean = causes(error).any { ExceptionUtils.isNetworkError(it) }
+    /**
+     * A transport-level failure that a working network would not produce: connection refused/reset, DNS failure,
+     * timeouts, TLS connection drops, a stream cut short ("unexpected end of stream"). Not: HTTP error statuses,
+     * disk/destination errors, validation errors (file changed, no space) and certificate problems, which do not
+     * get better by waiting.
+     */
+    fun isNetworkError(error: Throwable): Boolean {
+        val chain = causes(error).toList()
+        if (chain.any { it is DownloadValidationException || it is UnSuccessfulResponseException }) return false
+        if (chain.any { isCertificateProblem(it) }) return false
+        return chain.any { ExceptionUtils.isNetworkError(it) || it is IOException }
+    }
+
+    private fun isCertificateProblem(e: Throwable): Boolean =
+        e is SSLPeerUnverifiedException || e is CertificateException || e is CertPathValidatorException
 
     fun isClientError(error: Throwable): Boolean = responseCode(error)?.let {
         it in 400..499 && it != 408 && it != 429

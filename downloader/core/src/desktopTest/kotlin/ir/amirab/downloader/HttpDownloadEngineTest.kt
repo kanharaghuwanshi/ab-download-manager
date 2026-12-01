@@ -262,4 +262,22 @@ class HttpDownloadEngineTest {
         assertTrue((System.nanoTime() - began) / 1e9 < 5, "a 404 should be reported at once")
         assertEquals(DownloadStatus.Error, f.item(id).status)
     }
+
+    @Test
+    fun serverResettingConnectionsForAWhileIsWaitedOut() = runBlocking<Unit> {
+        val (url, spec) = server.addRandomFile("resets.bin", 6 * 1024 * 1024)
+        spec.bytesPerSecondPerConnection = 512 * 1024
+        val f = fixture()
+        val id = f.add(url, "resets.bin", connections = 4)
+        val terminal = with(f) { terminalAsync(id, 150.seconds) }
+        f.manager.resume(id)
+        f.awaitProgress(id, 1024 * 1024)
+        // cut the running connections, then reset every new one for 35 s
+        // (longer than 3 limited retries with backoff would last)
+        spec.resetConnectionsUntil = System.currentTimeMillis() + 35_000
+        server.goOffline()
+        server.goOnline()
+        spec.bytesPerSecondPerConnection = 0
+        f.assertCompletedWith(id, terminal.await(), spec.content)
+    }
 }
