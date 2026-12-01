@@ -1,0 +1,67 @@
+# Decisions
+
+Format: `D-NNN — title` · date · decision · reason. Add new ones at the bottom; never rewrite old ones,
+mark them "superseded by D-xxx" instead.
+
+## D-001 — AB Download Manager is the base · 2026-12-01
+**Decision:** Build on a fork of AB (`kanharaghuwanshi/ab-download-manager`), not from scratch.
+**Reason:** AB already has a solid segmented engine with dynamic splitting, crash-safe resume, queues,
+scheduler, categories, speed limits, browser extension and Windows installer, under Apache-2.0.
+
+## D-002 — XDM is reference only · 2026-12-01
+**Decision:** XDM (`xdm-reference`) may be read to understand ideas. No code, comments, or file structure is
+copied into AB or the extension. Ideas are written down in our own words in `docs/XDM-GRABBER-NOTES.md`
+and reimplemented in AB's style.
+**Reason:** XDM is GPL-3.0; AB is Apache-2.0. Copying would force GPL on the whole project.
+
+## D-003 — Small, separated changes to stay sync-able with upstream · 2026-12-01
+**Decision:** Prefer new files/packages/modules and registration points (`DownloaderRegistry`,
+`DownloaderInUiRegistry`, completion-action providers, DI) over editing large upstream files. Branch per phase:
+`phase-N/<name>`. Periodic upstream merges on `sync/upstream-<date>` branches.
+**Reason:** Keeps merge conflicts small when pulling upstream AB fixes.
+
+## D-004 — Default branch is `master` · 2026-12-01
+**Decision:** The fork's default branch is `master` (inherited from upstream). "Merge to main" in our docs/prompts
+means merge to `master`. Not renaming it.
+**Reason:** Renaming would diverge from upstream and break `origin/HEAD` and tooling for no gain.
+
+## D-005 — JDK 25 (Oracle) is accepted for local builds · 2026-12-01
+**Decision:** Build with the already-installed Oracle JDK 25.0.4.1 (`jvm.toolchain=25` in `gradle.properties`).
+JetBrains Runtime 25 (what upstream CI uses) is optional; switch to it only if a JBR-specific issue appears
+(e.g. window decorations via `jbr-api`).
+**Reason:** Build and run verified working with Oracle JDK 25; fewer tools to install.
+
+## D-006 — FFmpeg as an external process for muxing/conversion · 2026-12-01
+**Decision:** Merge/remux of HLS/DASH and post-download conversion call an external `ffmpeg.exe` (user-installed or
+fetched into `.abdm/system/tools`), not a linked library and not a home-made transmuxer (for now).
+**Reason:** Free, robust, handles every container/codec; process boundary avoids licence mixing (FFmpeg
+LGPL/GPL builds) and native-library packaging. A pure-Kotlin TS concat stays as fallback when FFmpeg is absent.
+
+## D-007 — No DRM bypass, ever · 2026-12-01
+**Decision:** Widevine/PlayReady/FairPlay/EME-protected content is detected and reported as unsupported. HLS
+AES-128 with a key the server openly serves is standard encryption, not DRM, and is supported.
+**Reason:** Project rule; legal.
+
+## D-008 — External tools run as separate processes · 2026-12-01
+**Decision:** yt-dlp (Unlicense), FFmpeg, 7-Zip, and (if chosen) aria2c are invoked as child processes, never
+bundled as linked code. Tool binaries live in `.abdm/system/tools`, with version check/update in-app.
+**Reason:** Licence isolation, easy updates (yt-dlp changes weekly), small app.
+
+## D-009 — Local-only ignores go in `.git/info/exclude` · 2026-12-01
+**Decision:** IDE output folders (`bin/` from the VS Code/Eclipse Java extension) are excluded via
+`.git/info/exclude`, not by editing upstream `.gitignore`.
+**Reason:** Avoid needless diffs with upstream.
+
+## D-010 — Secrets never go into the repo or docs · 2026-12-01
+**Decision:** SSH key passphrases, API keys, tokens are never written into CLAUDE.md, docs, commits or memory.
+Claude does not type passphrases; the user runs `git push` (or uses ssh-agent) themselves.
+**Reason:** Repo is pushed to GitHub; safety rule.
+
+## D-011 — Windows desktop only; Android left as-is · 2026-12-01
+**Decision:** Target Windows 11 desktop. Keep `android:app` untouched and compiling where cheap, but don't
+develop or test it. Desktop builds skip Android (`SKIP_ANDROID_BUILD=true` for CI-style release builds).
+**Reason:** Personal Windows tool; Android SDK adds setup cost.
+
+## D-012 — Language · 2026-12-01
+**Decision:** Chat replies in Hinglish; code, comments, commits and docs in English.
+**Reason:** User preference.

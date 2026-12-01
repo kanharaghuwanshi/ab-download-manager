@@ -1,0 +1,146 @@
+# Architecture — AB Download Manager (our fork)
+
+Snapshot of upstream AB at `f15b691c` (Dec 2026, version line 1.11.x). Kotlin, Compose
+Multiplatform (desktop + Android), Koin DI, Decompose navigation, kotlinx.serialization,
+OkHttp for networking, Ktor (CIO) for the local integration server.
+
+## Repositories in the workspace
+
+| Folder (under `MyIDM/`) | Role | Licence |
+|---|---|---|
+| `ab-download-manager` | **Main app** (this repo). Fork: `kanharaghuwanshi/ab-download-manager`, upstream `amir1376/ab-download-manager` | Apache-2.0 |
+| `ab-download-manager-browser-integration` | Browser extension (Chrome MV3 / Firefox). Fork: `kanharaghuwanshi/ab-download-manager-browser-integration` | Apache-2.0 |
+| `xdm-reference` | XDM source, **read-only reference** for the video grabber | GPL-3.0 — never copy |
+
+## Gradle modules
+
+| Module | What lives there |
+|---|---|
+| `downloader:core` | The download engine. KMP (`commonMain` + `desktopMain`/`androidMain`). Download items, jobs, parts, destinations, queues, scheduler, speed limiter, JSON file DB. Package `ir.amirab.downloader`. |
+| `downloader:monitor` | Read-only UI-facing state of downloads (`DownloadMonitor`, `IDownloadItemState`, `ProcessingDownloadItemState`, speed calc). |
+| `integration:server` | Ktor CIO server on `127.0.0.1:<port>` (default **15151**) that the browser extension / CLI talk to. |
+| `shared:app` | Platform-neutral app layer: `DownloadSystem`, categories, settings definitions, "downloader in UI" adapters (`HttpDownloaderInUi`, `HLSDownloaderInUi`), shared Compose pages, `DefinedPaths`. |
+| `shared:utils`, `shared:compose-utils`, `shared:config`, `shared:resources(+contracts)` | Utilities, Compose helpers, datastore config, strings/icons. |
+| `shared:updater`, `shared:auto-start` | Self-update and OS auto-start. |
+| `desktop:app` | Desktop entry point, DI (`di/Di.kt`), all desktop pages, CLI, native-messaging host, tray, power actions. Package `com.abdownloadmanager.desktop`. |
+| `desktop:shared`, `desktop:app-utils`, `desktop:mac_utils`, `desktop:slf4j-impl` | Desktop helpers. |
+| `android:app` | Android app (not a goal for us; keep it compiling but don't invest). |
+| `compositeBuilds/plugins`, `compositeBuilds/shared`, `buildSrc` | Build logic: git-version plugin, installer (NSIS) plugin, platform helpers. Version comes from git tag/branch. |
+
+Packaging uses the **Nucleus** plugin (`dev.nucleusframework`, a Compose-desktop packaging fork). Three
+launchers are produced: the GUI app, `ABDownloadManagerCli`, and `ABDownloadManagerNativeMessagingHost`.
+
+## Download engine (`downloader/core/src/commonMain/kotlin/ir/amirab/downloader/`)
+
+Core types:
+
+- `IDownloadItem` (`downloaditem/IDownloadItem.kt`) — persisted item: id, folder, name, link, contentLength,
+  status, preferredConnectionCount, speedLimit, fileChecksum. Implementations:
+  `http/HttpDownloadItem.kt`, `hls/HLSDownloadItem.kt` (polymorphic JSON).
+- `Downloader<Item, Job, Credentials>` (`Downloader.kt`) + `DownloaderRegistry` — plugin point. **A new download
+  type (yt-dlp, torrent, DASH…) = a new `Downloader` + `DownloadJob` + `IDownloadItem` + a `DownloaderInUi`
+  in `shared:app`, registered in `desktop/app/.../di/Di.kt`.** Currently registered: `HttpDownloader`, `HLSDownloader`.
+- `DownloadJob` (`downloaditem/DownloadJob.kt`) — live object per download: boot / resume / pause / reset,
+  auto-saver (every 1 s), status flow, `onDownloadFinished` → `destination.onAllPartsCompleted`.
+- `DownloadManager` (`DownloadManager.kt`) — owns jobs, add/delete/pause/resume, duplicate strategy, global
+  `SpeedLimiter`, emits `DownloadManagerEvents` (`OnJobAdded/Starting/Started/Canceled/Completed/Changed/Removed`).
+
+HTTP path (`downloaditem/http/HttpDownloadJob.kt`, ~775 lines — the heart of the engine):
+
+1. `fetchDownloadInfoAndValidate()` — `client.test()` (HEAD/GET probe via `OkHttpHttpDownloaderClient`),
+   learns `resumeSupport`, length, ETag, Last-Modified. On resume it throws
+   `FileChangedException` if length/ETag changed and `ServerResumeSupportChangeException` if resume support vanished.
+2. `createPartsIfNotCreated()` — `splitToRange(minPartSize, connectionCount, size)` → list of `RangedPart(from,to,current)`.
+   Unknown length → one blind part.
+3. `prepareDestination()` — `SimpleDownloadDestination` creates the file (sparse allocation via
+   `EmptyFileCreator`, optional `.abdm`-style incomplete extension).
+4. `beginDownloadParts()` — starts up to N `HttpPartDownloader`s. **Dynamic segmentation (IDM-style):** when a part
+   finishes and fewer than N are active, the part with the largest remaining length is split
+   (`PartSplitSupport`) and a new connection takes the second half.
+5. Each `PartDownloader` (`part/PartDownloader.kt`) retries itself with a delay, reports `injured()`; when all active
+   parts are injured the job does `downloadFailedRetryOrPause()` (job-level retry, 3 s delay, `maxDownloadRetryCount`).
+6. Speed limit: each part reads through a list of `SpeedLimiter`s (global + per-job) using
+   `utils/speedlimiter/OkioCustomizedThrottler.kt`.
+7. Crash-safe resume: auto-saver calls `saveState()` → `destination.flush()` **then** writes parts JSON, so saved
+   progress never exceeds bytes on disk. Writes use `TransactionalFileSaver` (write `x.json.tmp`, atomic move).
+
+HLS path (`downloaditem/hls/`): `HLSDownloadJob` uses `io.lindstrom:m3u8-parser`, each media segment is a
+`MediaSegment` part downloaded to a temp folder (`downloadData/<id>/`) by `HLSPartDownloader`, then
+`SegmentedDownloadDestination` concatenates them. **Limitations (see `HLSResponseInfo.kt`):** media playlists only
+(no master/variant choice), `.ts` segments only (no fMP4/`EXT-X-MAP`), no AES-128, no separate audio rendition,
+no DASH at all, no remux (output is raw concatenated TS).
+
+Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
+`ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
+
+## On-disk data
+
+Data dir = `%USERPROFILE%\.abdm` (or a portable dir next to the exe). **Running from source uses the same
+folder as an installed AB** — don't run both at once. Layout (`shared/app/.../util/DefinedPaths.kt`):
+
+```
+.abdm/
+  config/
+    appSettings.json            app settings (datastore)
+    download_db/
+      downloadlist/<id>.json    one IDownloadItem per file (+ lastId)
+      parts/<id>.json           RangedParts / MediaSegments progress
+      queues/                   queue definitions
+      categories/categories.json
+      extra_download_settings/  per-download extras (e.g. power action on finish)
+    options/                    proxy, dns, per-host settings
+    app.lock, app.port          single-instance lock + live port
+  system/
+    downloadData/<id>/          HLS segment temp files
+    log/, update/, native-cache/
+```
+
+## Desktop app (`desktop/app/src/main/kotlin/com/abdownloadmanager/desktop/`)
+
+- `App.kt` → `main`, single-instance check (`utils/singleInstance`), Koin start, `AppComponent`.
+- `AppComponent.kt` — root Decompose component: opens windows (add download, settings, queues, categories,
+  checksum, batch download, per-host settings, power-action alert, updater…). `externalCredentialComingIntoApp()`
+  is where links from browser/CLI/clipboard enter the UI.
+- `di/Di.kt` — the whole object graph (DBs, `DownloadManager`, registries, `Integration`, `QueueManager`…).
+- `pages/` — Compose UI: `home` (main list, category & queue sidebars), `addDownload` (single / multiple),
+  `settings`, `queue`, `category`, `checksum`, `batchdownload`, `poweractionalert`, `perhostsettings`, `singleDownloadPage`.
+- `actions/onevennts/` — on-download-completion and on-queue-event actions (power action, cleanup). **Hook point
+  for post-download actions (checksum auto-verify, extract, FFmpeg).**
+- `integration/IntegrationHandlerImp.kt` — implements `IntegrationHandler` for the Ktor server.
+- `nativemessaging/` + `cli/nativemessaging` — native messaging host + manifest installer for browsers.
+- `cli/` — `ABDownloadManagerCli` commands (add http/hls, pause, resume, remove, show, gui).
+
+## Browser integration
+
+Extension repo: `ab-download-manager-browser-integration` (Vite + React + TS, `@samrum/vite-plugin-web-extension`).
+
+- Manifest: Chrome **MV3** (service worker), Firefox MV2. Permissions: webRequest, downloads, cookies, tabs,
+  contextMenus, storage, notifications; host `*://*/*`.
+- `src/linkgrabber/DownloadLinkInterceptor.ts` — catches downloads:
+  `webRequest.onSendHeaders` (records request headers, follows redirects) → `onHeadersReceived` (main/sub frame,
+  GET, 2xx, not `text/*`, extension in registered list, size ≥ min, not blacklisted, bypass key not held) →
+  sends to app, and `downloads.onCreated` cancels + erases the browser's own download. MV3 cannot block responses,
+  so the browser download is cancelled after it starts.
+- Media: `onResponseStarted` for URLs matching `*.m3u8` → HLS; any `video/*`/`audio/*` content-type → direct media.
+  Stored per tab (`src/media/MediaOnTab.ts`, `MediaRegistry.ts`) and shown in the popup.
+  No `.mpd`/DASH, no content-type-only HLS detection, no master-playlist parsing in the app.
+- Transport (`src/backend/`): HTTP `POST http://localhost:<port>/add` (500 ms timeout, optional API key header) or
+  native messaging (`NativeMessagingApi`), via `CompositeAppApi`.
+
+Server endpoints (`integration/server/.../Endpoints.kt`): `POST /add` (shows the add-download UI, supports
+`silentAdd`/`silentStart`), `GET /queues`, `POST /ping`, `POST /start-headless-download` (API key required).
+Payload items are polymorphic: `"http"` or `"hls"` with link, headers, downloadPage, suggestedName.
+
+## End-to-end flow of one browser download
+
+1. User clicks a link → browser request. Extension `onSendHeaders` stores headers (cookies, referer, UA).
+2. `onHeadersReceived` decides it is a download → builds `DownloadRequestItem` → `POST /add` (or native messaging).
+3. Ktor `Endpoints.kt` → `IntegrationHandlerImp.addDownloadByGui()` → `AppComponent.externalCredentialComingIntoApp()`.
+4. Add-download window (`pages/addDownload/single`) probes the link (`HttpDownloaderInUi`), user picks folder,
+   category, queue → `DownloadSystem.addDownload()` (`shared/app/.../util/DownloadSystem.kt`) → `DownloadManager.addDownload()`
+   (validate, de-duplicate, assign id, write `downloadlist/<id>.json`, create + boot job).
+5. Start now / queue → `DownloadManager.resume(id)` → `HttpDownloadJob.resume()` (steps 1–7 above).
+6. `DownloadMonitor` turns job state into UI state (progress, speed, parts) for the list and progress window.
+7. All parts complete → `onDownloadFinished` → status `Completed` → `OnJobCompleted` event →
+   completion actions (power action, cleanup) and notification.
+8. Extension side: `downloads.onCreated` cancels and erases the browser's duplicate download.
