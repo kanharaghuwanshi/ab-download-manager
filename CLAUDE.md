@@ -12,8 +12,8 @@ All under `C:\Users\Admin\OneDrive\Desktop\Coding\Coding Projects\Web-dev Projec
 
 | Folder | Role |
 |---|---|
-| `ab-download-manager` | **Main app (this repo)**. origin = `kanharaghuwanshi/ab-download-manager`, upstream = `amir1376/ab-download-manager`. Default branch `master`. |
-| `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`. Default branch `master`. |
+| `ab-download-manager` | **Main app (this repo)**. origin = `kanharaghuwanshi/ab-download-manager`, upstream = `amir1376/ab-download-manager` (upstream's branch is `master`). Our default branch: `main`. Remotes use HTTPS. |
+| `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`, upstream = `amir1376/ab-download-manager-browser-integration`. Default branch `main`. HTTPS. |
 | `xdm-reference` | XDM source — **read-only reference** for the video grabber. |
 
 Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/ARCHITECTURE.md`
@@ -30,8 +30,8 @@ Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log)
    big upstream files. Don't reformat upstream code. Don't edit upstream `.gitignore` for local junk
    (use `.git/info/exclude`).
 5. **Language:** reply to the user in Hinglish; code, comments, commit messages and docs in English.
-6. **Secrets:** never write passphrases/tokens/keys into the repo, docs or memory. Don't type SSH passphrases;
-   the user pushes (`git push`) themselves.
+6. **Secrets:** never write passphrases/tokens/keys into the repo, docs or memory. Remotes are HTTPS and
+   authenticate through Git Credential Manager; never type credentials. If a push asks for login, the user does it.
 7. Platform is Windows 11. Shell commands for the user: PowerShell. Paths contain spaces — always quote them.
 8. Record any non-obvious choice in `docs/DECISIONS.md`.
 
@@ -72,7 +72,7 @@ npm run watch:chrome      # rebuild on change during development
    what's pending, known bugs, what this session will do.
 
 **WORK**
-- One phase per session, on branch `phase-N/<name>` (e.g. `phase-2/engine-hardening`) created from `master`.
+- One phase per session, on branch `phase-N/<name>` (e.g. `phase-2/engine-hardening`) created from `main`.
 - Keep changes small and separated so the fork stays easy to sync with upstream AB.
 - Commit in logical steps with clear English messages.
 
@@ -81,6 +81,7 @@ npm run watch:chrome      # rebuild on change during development
 2. Update `docs/ROADMAP.md` status markers (and the feature-gap table if it changed).
 3. Add a `docs/PROGRESS.md` entry: date, phase, done, pending, known bugs/issues, what the next session should start with.
 4. Update `docs/ARCHITECTURE.md` / `docs/DECISIONS.md` if needed.
-5. Commit. Merge to `master` when the phase (or a stable slice of it) is done and tested. The user pushes.
+5. Commit. Merge to `main` when the phase (or a stable slice of it) is done and tested, then `git push origin main`
+   (HTTPS via Git Credential Manager; no passphrase needed).
 
 **If the session is about to run out of context, do the END steps early.**

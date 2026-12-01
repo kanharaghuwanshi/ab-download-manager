@@ -107,5 +107,5 @@ Mostly exists already; only fill gaps found while using it.
   upgrade/migration of `.abdm` data, release checklist.
 
 ## Upstream sync
-Every few phases: `git fetch upstream && git merge upstream/master` on a `sync/upstream-<date>` branch,
+Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,
 build, smoke-test, merge. Keep our code in new files/packages where possible to keep conflicts small.

@@ -20,7 +20,7 @@ and reimplemented in AB's style.
 `phase-N/<name>`. Periodic upstream merges on `sync/upstream-<date>` branches.
 **Reason:** Keeps merge conflicts small when pulling upstream AB fixes.
 
-## D-004 — Default branch is `master` · 2026-12-01
+## D-004 — Default branch is `master` · 2026-12-01 · **superseded by D-013**
 **Decision:** The fork's default branch is `master` (inherited from upstream). "Merge to main" in our docs/prompts
 means merge to `master`. Not renaming it.
 **Reason:** Renaming would diverge from upstream and break `origin/HEAD` and tooling for no gain.
@@ -54,7 +54,7 @@ bundled as linked code. Tool binaries live in `.abdm/system/tools`, with version
 
 ## D-010 — Secrets never go into the repo or docs · 2026-12-01
 **Decision:** SSH key passphrases, API keys, tokens are never written into CLAUDE.md, docs, commits or memory.
-Claude does not type passphrases; the user runs `git push` (or uses ssh-agent) themselves.
+Claude does not type passphrases or tokens. (Push method updated by D-013.)
 **Reason:** Repo is pushed to GitHub; safety rule.
 
 ## D-011 — Windows desktop only; Android left as-is · 2026-12-01
@@ -65,3 +65,10 @@ develop or test it. Desktop builds skip Android (`SKIP_ANDROID_BUILD=true` for C
 ## D-012 — Language · 2026-12-01
 **Decision:** Chat replies in Hinglish; code, comments, commits and docs in English.
 **Reason:** User preference.
+
+## D-013 — `main` branch and HTTPS remotes · 2026-12-01
+**Decision:** At the user's request, both forks (app + extension) use `main` as the working/default branch and HTTPS
+remotes (`https://github.com/...`) authenticated by Git Credential Manager, so Claude can push without an SSH
+passphrase. `upstream` remotes point to amir1376's repos over HTTPS; upstream syncs merge `upstream/master` into `main`.
+The old `master` branch on GitHub stays until the user switches the default branch to `main` in GitHub settings.
+**Reason:** Easier pushing; supersedes D-004.
