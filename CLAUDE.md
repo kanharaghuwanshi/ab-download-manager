@@ -1,0 +1,86 @@
+# CLAUDE.md — MyIDM (AB Download Manager fork)
+
+## Goal
+A personal Windows 11 download manager that matches or beats IDM, built on AB Download Manager:
+segmented multi-connection downloads with crash-safe resume; Chrome/Edge integration that catches every
+download; video grabber with HLS/DASH; queue, scheduler, speed limiter, categories, auto-shutdown; and beyond
+IDM: yt-dlp, torrent + magnet, refresh expired links, mirrors, checksum verify, post-download actions
+(extract, FFmpeg convert), LAN web UI for phone control.
+
+## Workspace
+All under `C:\Users\Admin\OneDrive\Desktop\Coding\Coding Projects\Web-dev Projects\Projects\MyIDM\`:
+
+| Folder | Role |
+|---|---|
+| `ab-download-manager` | **Main app (this repo)**. origin = `kanharaghuwanshi/ab-download-manager`, upstream = `amir1376/ab-download-manager`. Default branch `master`. |
+| `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`. Default branch `master`. |
+| `xdm-reference` | XDM source — **read-only reference** for the video grabber. |
+
+Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/ARCHITECTURE.md`
+(modules, engine, data, end-to-end flow), `docs/XDM-GRABBER-NOTES.md`, `docs/DECISIONS.md`.
+
+## Rules
+1. **XDM licence rule:** XDM is GPL-3.0, AB is Apache-2.0. Read XDM only to understand ideas (mainly the
+   video/stream grabber). **Never copy XDM code, comments or structure.** Reimplement ideas in AB's style
+   from `docs/XDM-GRABBER-NOTES.md` and public specs. Don't keep XDM files open side by side while writing code.
+2. **No DRM bypassing.** Detect DRM and report "not supported". (HLS AES-128 with a served key is fine.)
+3. **Free tools only.** External tools (FFmpeg, yt-dlp, 7-Zip, aria2c…) run as separate processes (D-006, D-008).
+4. **Keep the fork sync-able:** small, separated changes; prefer new files/packages and existing registration
+   points (`DownloaderRegistry`, `DownloaderInUiRegistry`, `di/Di.kt`, completion-action providers) over editing
+   big upstream files. Don't reformat upstream code. Don't edit upstream `.gitignore` for local junk
+   (use `.git/info/exclude`).
+5. **Language:** reply to the user in Hinglish; code, comments, commit messages and docs in English.
+6. **Secrets:** never write passphrases/tokens/keys into the repo, docs or memory. Don't type SSH passphrases;
+   the user pushes (`git push`) themselves.
+7. Platform is Windows 11. Shell commands for the user: PowerShell. Paths contain spaces — always quote them.
+8. Record any non-obvious choice in `docs/DECISIONS.md`.
+
+## Build & run (Windows)
+Prereqs: JDK 25 (`JAVA_HOME` → `C:\Program Files\Java\jdk-25.0.4.1`; JetBrains Runtime 25 also works), Git.
+Node.js 24 + npm for the extension. Gradle comes from the wrapper (9.8.0). No Android SDK needed for desktop tasks.
+
+From `ab-download-manager/`:
+
+```powershell
+.\gradlew.bat :desktop:app:classes            # compile check (first run downloads deps, several minutes)
+.\gradlew.bat :desktop:app:run                # run the desktop app from source
+.\gradlew.bat :downloader:core:desktopTest    # engine tests (if/when present)
+.\gradlew.bat :desktop:app:createDistributable   # portable app folder in desktop/app/build/...
+$env:SKIP_ANDROID_BUILD="true"; .\gradlew.bat createReleaseFolderForCi   # full release incl. NSIS installer -> build/ci-release
+```
+
+Notes:
+- Dev runs use the **same data dir as an installed AB**: `%USERPROFILE%\.abdm`. Don't run an installed AB at the
+  same time (single-instance lock `config/app.lock`). Back up `.abdm` before risky engine work.
+- Smoke test while running: `curl.exe -X POST http://127.0.0.1:15151/ping` → `pong`;
+  `curl.exe http://127.0.0.1:15151/queues` → JSON list.
+- The VS Code Java extension creates `*/bin/` folders; they are excluded locally via `.git/info/exclude`.
+
+Extension (from `ab-download-manager-browser-integration/`):
+
+```powershell
+npm ci
+npm run build:chrome      # output: dist/chrome  -> chrome://extensions or edge://extensions, "Load unpacked"
+npm run watch:chrome      # rebuild on change during development
+```
+
+## Session protocol
+**START**
+1. Read `CLAUDE.md`, `docs/ROADMAP.md`, the last 3 entries of `docs/PROGRESS.md`.
+2. Run `git log --oneline -15` (and `git status`) in this repo (and in the extension repo if the phase touches it).
+3. Summarise the current state to the user (in Hinglish) **before** starting work: current phase, what's done,
+   what's pending, known bugs, what this session will do.
+
+**WORK**
+- One phase per session, on branch `phase-N/<name>` (e.g. `phase-2/engine-hardening`) created from `master`.
+- Keep changes small and separated so the fork stays easy to sync with upstream AB.
+- Commit in logical steps with clear English messages.
+
+**END**
+1. Test what was built (build + run + the phase's own checks); report results honestly, including failures.
+2. Update `docs/ROADMAP.md` status markers (and the feature-gap table if it changed).
+3. Add a `docs/PROGRESS.md` entry: date, phase, done, pending, known bugs/issues, what the next session should start with.
+4. Update `docs/ARCHITECTURE.md` / `docs/DECISIONS.md` if needed.
+5. Commit. Merge to `master` when the phase (or a stable slice of it) is done and tested. The user pushes.
+
+**If the session is about to run out of context, do the END steps early.**
