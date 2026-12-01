@@ -17,7 +17,7 @@ import ir.amirab.downloader.utils.ExceptionUtils
  */
 object DownloadRetryPolicy {
     const val BASE_DELAY_MS = 2_000L
-    const val MAX_DELAY_MS = 30_000L
+    const val MAX_DELAY_MS = 15_000L
 
     sealed interface Decision {
         data class RetryAfter(val delayMs: Long) : Decision
