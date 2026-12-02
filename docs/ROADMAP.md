@@ -15,7 +15,7 @@ incomplete, **Missing** = not there.
 | Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | Phase 2: `downloader/core/src/desktopTest` (40 tests incl. 18 HLS, + opt-in real-internet kill test) |
+| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (74 tests incl. HLS and DASH, + opt-in real-internet kill test) |
 | Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
@@ -28,8 +28,8 @@ incomplete, **Missing** = not there.
 | Chrome/Edge integration | **Has** | 17/17 capturable test cases caught in Chrome (2026-12-02), no file lost when the app is down, slow or refusing; native messaging works. Edge last tested in Phase 3. POST/blob/data stay in the browser by design |
 | Browser context menu | **Has** | "Download with AB DM", "download selected links", Phase 3: "download all links on this page" |
 | Video grabber — direct media | **Partial** | `video/*`/`audio/*` responses listed per tab in popup |
-| Video grabber — HLS | **Has** | Phase 4a: master/quality/audio, fMP4, byte range, AES-128, FFmpeg merge. Missing: live, subtitles, one-time playlist links |
-| Video grabber — DASH | **Missing** | |
+| Video grabber — HLS | **Has** | Phase 4a: master/quality/audio, fMP4, byte range, AES-128, FFmpeg merge. 4b: links that work only once, playlists made by the page. Missing: live, subtitles |
+| Video grabber — DASH | **Has** | Phase 4b: SegmentTemplate/Timeline/List/Base, quality + audio choice. Missing: live, several periods, subtitles |
 | yt-dlp integration | **Missing** | |
 | Refresh expired links | **Partial** | User can edit a download's link manually; no automatic refresh |
 | Mirrors | **Missing** | |
@@ -81,7 +81,7 @@ Work in `ab-download-manager-browser-integration` (and app server only if needed
 - Left for later: POST-form downloads (app would need the request body), Firefox build not tested,
   per-site/user allow list UI for "capture all", automatic test of the real context menu click.
 
-### Phase 4 — Video grabber (HLS/DASH) `[in progress]`
+### Phase 4 — Video grabber (HLS/DASH) `[done]` (leftovers: 4c)
 Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 
 **4a HLS `[done]` (2026-12-02)**
@@ -93,13 +93,23 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - [x] Extension: detection by Content-Type, master + chosen variant, cookies/referer kept, no audio/I-frame entries.
 - [x] Public streams through browser + app (Mux 20 MB, Apple fMP4 40 MB): full decode without errors.
 
-**4b `[todo]`**
-- DASH: `.mpd`/`dash+xml` detection, new `DashDownloader` (SegmentBase/List/Template/Timeline).
-- Playlists that work only once: capture the text from the page (page-world fetch/XHR hook), pass it to the app and
-  keep it for a restart.
-- Subtitles; audio groups with other codecs (AC-3/EC-3) for the same video; live playlists (only the segments listed
+**4b DASH and one-time playlists `[done]` (2026-12-02)**
+- [x] DASH in the engine (D-023: same downloader as HLS): SegmentTemplate (number, time, timeline), SegmentList,
+      SegmentBase in 4 MB ranges, WebM, BaseURLs, presentationTimeOffset; DRM reported (also when only the media tells it).
+- [x] Extension: `.mpd`/`dash+xml`, qualities listed; page hook captures playlist texts (one-time links, blob: playlists,
+      links that need a Referer); the app uses them when the link does not work and keeps them until finished (D-024).
+- [x] Variants are no longer loaded by the extension itself (it could use up one-time links the player needs).
+- [x] App: pasted `.m3u8`/`.mpd` links open as "HLS / DASH" with an `.mp4` name; codec shown in the quality list.
+- [x] Fixed: download stuck forever (engine race, HTTP + HLS), audio out of sync after merging, quality swapped by the
+      edit dialog.
+- [x] Public DASH streams through browser + app: full decode without errors. DRM stream refused.
+
+**4c leftovers `[todo]`** (small, pick up when needed)
+- DASH with several periods (inserted ads) and live; subtitles; audio groups with other codecs (AC-3/EC-3) for the same video; live playlists (only the segments listed
   at the start are downloaded today); streams whose init section changes in the middle are only joined.
 - "Download video on this page" context menu; get FFmpeg automatically (D-006).
+- One-time AES-128 keys (only playlists are captured); Firefox has no page hook (MV2).
+- Qualities in the popup are in the order of the manifest, the same height twice differs only in the bitrate.
 
 ### Phase 5 — yt-dlp integration `[todo]`
 - New download type backed by an external `yt-dlp.exe` process (auto-download/update into `.abdm/system/tools`).

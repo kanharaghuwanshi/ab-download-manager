@@ -128,3 +128,21 @@ sub domain may fail, then revisit.
 **Decision:** Extends D-017: the paused browser download is resumed without waiting for the "can't connect" alert, the
 app gets 10 s to answer `/add`, and a copy that completed before the answer is deleted once the app took it.
 **Reason:** Phase 3 version left running downloads paused when the app was down, and kept a second copy when it was slow.
+
+## D-023 — DASH uses the HLS downloader · 2026-12-02
+**Decision:** No separate `DashDownloader` (as first planned). The "hls" type downloads both; the loader decides by the
+text of the manifest. Types, item class and saved data keep their HLS names.
+**Reason:** After planning, both are lists of segments per track: job, parts, retry, keys, muxing and the add/edit UI are the
+same. A copy would be ~1500 lines to keep in sync with upstream.
+
+## D-024 — Captured playlist text is only a fallback · 2026-12-02
+**Decision:** The app always asks the link first and uses the browser's text only when the server refuses or does not answer
+with a playlist. The text is saved with the download until it is finished. Playlists made by the page (blob:) get a link on
+the page itself (`#abdm-...`). The extension waits for the player's text and does not load variants on its own.
+**Reason:** A fresh playlist has fresh tokens; a link that works once must stay for the player. Pages can fake such messages,
+so they must never replace a working answer.
+
+## D-025 — Encrypted media is checked in the file, too · 2026-12-02
+**Decision:** The first part of every track is checked for encrypted MP4 sample entries (`encv`/`enca` + `sinf`/`schm`); then
+the download stops with the DRM message.
+**Reason:** Some manifests don't announce the protection; the result would be a big unplayable file.
