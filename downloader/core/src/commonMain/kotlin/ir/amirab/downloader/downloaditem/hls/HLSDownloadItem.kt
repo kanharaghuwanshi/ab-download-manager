@@ -5,7 +5,6 @@ import arrow.core.getOrElse
 import ir.amirab.downloader.downloaditem.DownloadStatus
 import ir.amirab.downloader.downloaditem.IDownloadCredentials
 import ir.amirab.downloader.downloaditem.IDownloadItem
-import ir.amirab.downloader.downloaditem.http.IHttpBasedDownloadCredentials
 import ir.amirab.util.HttpUrlUtils
 import kotlinx.serialization.Serializable
 @Serializable
@@ -28,6 +27,8 @@ data class HLSDownloadItem(
     override var password: String? = null,
     override var userAgent: String? = null,
     var duration: Double? = null,
+    override var selectedVariant: String? = null,
+    override var selectedAudio: String? = null,
 ) : IDownloadItem, IHLSCredentials {
     override fun copy(
         id: Option<Long>,
@@ -122,18 +123,22 @@ data class HLSDownloadItem(
                 speedLimit = speedLimit,
                 fileChecksum = fileChecksum,
                 duration = duration,
+                selectedVariant = credentials.selectedVariant,
+                selectedAudio = credentials.selectedAudio,
             )
         }
     }
 }
 
-private fun HLSDownloadItem.withHlsCredentials(credentials: IHttpBasedDownloadCredentials) = apply {
+private fun HLSDownloadItem.withHlsCredentials(credentials: IHLSCredentials) = apply {
     link = credentials.link
     headers = credentials.headers
     username = credentials.username
     password = credentials.password
     downloadPage = credentials.downloadPage
     userAgent = credentials.userAgent
+    selectedVariant = credentials.selectedVariant
+    selectedAudio = credentials.selectedAudio
 }
 
 fun HLSDownloadItem.applyFrom(other: HLSDownloadItem) {
@@ -143,6 +148,8 @@ fun HLSDownloadItem.applyFrom(other: HLSDownloadItem) {
     password = other.password
     downloadPage = other.downloadPage
     userAgent = other.userAgent
+    selectedVariant = other.selectedVariant
+    selectedAudio = other.selectedAudio
 
     id = other.id
     folder = other.folder

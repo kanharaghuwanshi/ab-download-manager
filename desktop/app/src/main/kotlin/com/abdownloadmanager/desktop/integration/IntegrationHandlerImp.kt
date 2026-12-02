@@ -105,6 +105,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                         link = it.link,
                         headers = it.headers,
                         downloadPage = it.downloadPage,
+                        selectedVariant = it.selectedVariant,
                     )
                 }
             }

@@ -43,6 +43,14 @@ class TestHttpServer : AutoCloseable {
          */
         @Volatile var resetConnectionsUntil: Long = 0
 
+        /** request headers (lower case name -> required substring); anything else is answered with 403 */
+        @Volatile var requiredHeaders: Map<String, String> = emptyMap()
+
+        /** always answer with this status instead of the file, 0 = off */
+        @Volatile var alwaysStatus: Int = 0
+
+        @Volatile var lastRequestHeaders: Map<String, String> = emptyMap()
+
         val requests = AtomicInteger(0)
         val rangeRequests = AtomicInteger(0)
         val activeConnections = AtomicInteger(0)
@@ -101,6 +109,15 @@ class TestHttpServer : AutoCloseable {
         return addFile(path, spec) to spec
     }
 
+    /** serves every file of [dir] under [prefix]; returns the specs by file name */
+    fun addDirectory(prefix: String, dir: java.io.File): Map<String, FileSpec> =
+        dir.listFiles()!!.filter { it.isFile }.associate { file ->
+            val type = if (file.extension == "m3u8") "application/vnd.apple.mpegurl; charset=utf-8" else "application/octet-stream"
+            val spec = FileSpec(file.readBytes(), contentType = type, etag = null)
+            addFile("$prefix/${file.name}", spec)
+            file.name to spec
+        }
+
     fun url(path: String) = "http://127.0.0.1:$port/${path.removePrefix("/")}"
 
     override fun close() {
@@ -122,6 +139,15 @@ class TestHttpServer : AutoCloseable {
         }
         if (spec.failNextRequests.getAndUpdate { if (it > 0) it - 1 else 0 } > 0) {
             exchange.sendResponseHeaders(spec.failStatus, -1)
+            return
+        }
+        spec.lastRequestHeaders = exchange.requestHeaders.entries.associate { it.key.lowercase() to it.value.joinToString() }
+        if (spec.alwaysStatus != 0) {
+            exchange.sendResponseHeaders(spec.alwaysStatus, -1)
+            return
+        }
+        if (spec.requiredHeaders.any { (k, v) -> spec.lastRequestHeaders[k]?.contains(v) != true }) {
+            exchange.sendResponseHeaders(403, -1)
             return
         }
         val content = spec.content

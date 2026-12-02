@@ -12,11 +12,11 @@ incomplete, **Missing** = not there.
 |---|---|---|
 | Segmented multi-connection HTTP | **Has** | `HttpDownloadJob`; default 8, UI allows up to 256 |
 | Dynamic segment splitting (IDM-style) | **Has** | `PartSplitSupport`, `dynamicPartCreationMode` |
-| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. **Proven** (Phase 2): hard-kill tests locally and on real 758 MB / 1 GB downloads |
+| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
 | Engine automated tests | **Has** | Phase 2: `downloader/core/src/desktopTest` (22 tests + opt-in real-internet kill test) |
-| Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop Java-TLS + browser-UA requests. Works with a custom UA in settings; automatic UA fallback is todo |
+| Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
 | Scheduler (days + start/stop time) | **Has** | `ScheduleTimes` per queue |
@@ -46,7 +46,7 @@ incomplete, **Missing** = not there.
 
 ### Phase 2 — Download engine hardening `[done]` (2026-12-01)
 - [x] Engine test harness (`TestHttpServer` on JDK HttpServer, `EngineFixture`), 15 end-to-end scenarios.
-- [x] Hard-kill crash/resume test (`CrashHarness`/`CrashWorker`): saved progress always matches bytes on disk.
+- [x] Hard-kill crash/resume test (`CrashHarness`/`CrashWorker`): saved progress matches bytes on disk (local test).
 - [x] Network-loss handling: `DownloadRetryPolicy` (backoff 2–15 s, indefinite wait on any transport error,
       first-attempt 5xx retried, 4xx dead links fail fast). Fixed 3 real bugs found by tests/real downloads.
 - [x] Real downloads with 3 hard kills each + hash/size check (Debian ISO 758 MB with official SHA-256, Hetzner 1 GB).

@@ -5,12 +5,15 @@ import ir.amirab.downloader.Downloader
 import ir.amirab.downloader.connection.HttpDownloaderClient
 import ir.amirab.downloader.downloaditem.IDownloadCredentials
 import ir.amirab.downloader.downloaditem.IDownloadItem
+import ir.amirab.downloader.media.MediaMuxer
 import kotlinx.serialization.KSerializer
 import kotlin.reflect.KClass
 
 
 class HLSDownloader(
-    client: Lazy<HttpDownloaderClient>
+    client: Lazy<HttpDownloaderClient>,
+    // MyIDM: merges separate audio / converts the container, null = not supported on this platform
+    private val muxer: MediaMuxer? = null,
 ) : Downloader<HLSDownloadItem, HLSDownloadJob, HLSDownloadCredentials> {
 
     val client: HttpDownloaderClient by client
@@ -23,6 +26,7 @@ class HLSDownloader(
             downloadItem = item,
             downloadManager = downloadManager,
             client = client,
+            muxer = muxer,
         )
     }
 

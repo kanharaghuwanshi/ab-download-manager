@@ -17,9 +17,13 @@ import ir.amirab.downloader.db.TransactionalFileSaver
 import ir.amirab.downloader.downloaditem.EmptyContext
 import ir.amirab.downloader.downloaditem.IDownloadCredentials
 import ir.amirab.downloader.downloaditem.IDownloadItem
+import ir.amirab.downloader.downloaditem.hls.HLSDownloadCredentials
+import ir.amirab.downloader.downloaditem.hls.HLSDownloadItem
+import ir.amirab.downloader.downloaditem.hls.HLSDownloader
 import ir.amirab.downloader.downloaditem.http.HttpDownloadCredentials
 import ir.amirab.downloader.downloaditem.http.HttpDownloadItem
 import ir.amirab.downloader.downloaditem.http.HttpDownloader
+import ir.amirab.downloader.media.MediaMuxer
 import ir.amirab.downloader.part.RangedParts
 import ir.amirab.downloader.utils.EmptyFileCreator
 import ir.amirab.downloader.utils.IDiskStat
@@ -50,6 +54,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 class EngineFixture(
     val root: File,
+    private val mediaMuxer: MediaMuxer? = null,
     val settings: DownloadSettings = DownloadSettings(
         defaultThreadCount = 8,
         minPartSize = 64 * 1024L,
@@ -84,6 +89,7 @@ class EngineFixture(
 
     private val registry = DownloaderRegistry().apply {
         add(HttpDownloader(lazy { client }))
+        add(HLSDownloader(lazy { client }, mediaMuxer))
     }
 
     val json = Json {
@@ -92,6 +98,7 @@ class EngineFixture(
         serializersModule = SerializersModule {
             polymorphic(IDownloadItem::class) {
                 subclass(HttpDownloadItem::class, HttpDownloadItem.serializer())
+                subclass(HLSDownloadItem::class, HLSDownloadItem.serializer())
             }
             polymorphic(IDownloadCredentials::class) {
                 subclass(HttpDownloadCredentials::class, HttpDownloadCredentials.serializer())
@@ -136,6 +143,23 @@ class EngineFixture(
                     name = name,
                     preferredConnectionCount = connections,
                     speedLimit = speedLimit,
+                ),
+                extraConfig = null,
+                onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,
+                context = EmptyContext,
+            )
+        )
+    }
+
+    suspend fun addHls(credentials: HLSDownloadCredentials, name: String, connections: Int? = null): Long {
+        return manager.addDownload(
+            NewDownloadItemProps(
+                downloadItem = HLSDownloadItem.createWithCredentials(
+                    credentials = credentials,
+                    id = -1,
+                    folder = downloadsFolder.absolutePath,
+                    name = name,
+                    preferredConnectionCount = connections,
                 ),
                 extraConfig = null,
                 onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,

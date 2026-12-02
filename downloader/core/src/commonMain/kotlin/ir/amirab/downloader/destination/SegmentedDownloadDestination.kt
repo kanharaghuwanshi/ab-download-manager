@@ -7,7 +7,7 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
 
-class SegmentedDownloadDestination(
+open class SegmentedDownloadDestination(
     // a directory unique for this item!
     val tempDirectory: File,
     val getFileName: (DownloadPart) -> String,
@@ -79,6 +79,11 @@ class SegmentedDownloadDestination(
     }
 
     override fun onAllPartsCompleted(onProgressUpdate: (Int?) -> Unit) {
+        assembleOutput(onProgressUpdate)
+        super.onAllPartsCompleted(onProgressUpdate)
+    }
+
+    protected open fun assembleOutput(onProgressUpdate: (Int?) -> Unit) {
         assemble(
             getAllParts()
                 .sortedBy { it.getID() }
@@ -86,7 +91,6 @@ class SegmentedDownloadDestination(
             outputFile,
             onProgressUpdate
         )
-        super.onAllPartsCompleted(onProgressUpdate)
     }
 
     fun assemble(

@@ -17,7 +17,9 @@ data class HLSDownloadCredentials(
     override val password: String? = null,
     override val userAgent: String? = null,
     override val link: String,
-    override val downloadPage: String? = null
+    override val downloadPage: String? = null,
+    override val selectedVariant: String? = null,
+    override val selectedAudio: String? = null,
 ) : IHLSCredentials {
     override fun copy(
         link: Option<String>,
@@ -45,6 +47,8 @@ data class HLSDownloadCredentials(
                         password = password,
                         downloadPage = downloadPage,
                         userAgent = userAgent,
+                        selectedVariant = selectedVariant,
+                        selectedAudio = selectedAudio,
                     )
                 }
             }

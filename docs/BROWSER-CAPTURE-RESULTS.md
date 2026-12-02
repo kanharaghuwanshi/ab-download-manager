@@ -9,6 +9,9 @@ the app cannot fetch, stay in the browser · **MISSED** = browser downloaded it,
 **LOST** = nobody downloaded it · **FALLBACK OK** = app down/refused and the browser downloaded it itself ·
 **OPENED IN TAB** = app down and the browser showed the file (video) in the tab.
 
+> **Correction (2026-12-02):** the `large-mp4` row below was reported as OK, but the tab also opened the video
+> (double traffic): really 15 OK + 1 double. Addressed in Phase 4, see `docs/PROGRESS.md`.
+
 ## Summary
 
 | Run | Before Phase 3 (upstream extension) | After Phase 3 |
