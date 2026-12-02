@@ -147,3 +147,43 @@ Phase 4 (video grabber, HLS/DASH): read `docs/XDM-GRABBER-NOTES.md`; extend `e2e
 media, fMP4, AES-128) and DASH test streams first, then: extension detection by Content-Type and `.mpd`, app-side
 master playlist + quality picker, fMP4/AES-128 in `HLSDownloadJob`, then DASH. Decide FFmpeg handling (D-006)
 before merging tracks. Before that, the user should load the extension by hand (CLAUDE.md steps) and try it.
+
+## 2026-12-02 — Phase 4a: Video grabber, HLS
+**Branch:** `phase-4/hls-grabber` in both repos → merged into `main` in both.
+
+**Corrections of earlier reports** (details in the Phase 2/3 entries above): OVH story of bug 3, per-kill check of the
+real downloads, Hetzner User-Agent cause, 15/16 instead of 16/16 captured.
+
+**Fixed from earlier phases:**
+- Phase 2 regression: a bad/expired HLS playlist was retried forever (its exception was an `IOException`).
+- Phase 3 bugs: with the app down, a download still in progress stayed paused (the handover waited for the alert);
+  with a slow app the file was downloaded twice; a captured video also opened in the tab.
+- Upstream race: two parts finishing together ran "download finished" twice and could end in Error.
+- Upstream: failed HLS segments counted as cancelled (never retried); segments got no cookies/referer; changed HLS links
+  kept the old segment links.
+
+**Done:** see ROADMAP 4a. Tests: 40 engine tests pass, 1 opt-in skipped (18 new HLS tests; three runs in a row green; they
+need FFmpeg on the PATH and compare decoded frames with the source). Chrome e2e: capture matrix (see
+`BROWSER-CAPTURE-RESULTS.md`) and `e2e/media-e2e.mjs` (14 checks with the mock app).
+Real app (packaged) + Chrome + extension, ffprobe + full decode:
+- local: 240p, 120p (both with separate audio merged), AES-128 behind a login cookie
+- Mux `x36xhzz` 184p: 20.0 MB, 634.6 s; Apple fMP4 example 270p + separate AAC: 40.0 MB, 600.0 s
+Test files deleted, `.abdm` restored, the 3 HKCU native messaging values put back (all absent before).
+
+**Pending:**
+- Look at the quality/audio choice in the add dialog (only compiled; the silent path with a chosen variant is tested).
+- Edge: automation can't start it (exits with code 0 while the user's Edge runs in the background). Firefox untested.
+- `android:app` was not compiled.
+- 4b list in ROADMAP; Phase 2 engine follow-ups (UA fallback, retry switch, per-host connections, tail slowdown).
+- Planned for 4a but moved to 4b: one-time playlist links, `.mpd` detection.
+
+**Known bugs / issues:**
+- Without FFmpeg a `.ts` stream saved as `.mp4` is joined TS data (plays, wrong extension).
+- A missing segment (404) takes about 50 s until the download shows an error.
+- Extension type check: 27 old errors, unchanged.
+- GitHub default branch of both forks is still `master` (user action).
+
+**Next session should start with:**
+Phase 4b: ask the user whether the quality picker looks right, then DASH. Extend `HLSTestStreams` with DASH output
+(`ffmpeg -f dash`), write failing tests, build `DashDownloader` on the same parts/muxer, then `.mpd` detection in
+the extension and the one-time playlist text. Close Edge fully (startup boost) before the Edge e2e runs.

@@ -69,11 +69,19 @@ HTTP path (`downloaditem/http/HttpDownloadJob.kt`, ~775 lines — the heart of t
 7. Crash-safe resume: auto-saver calls `saveState()` → `destination.flush()` **then** writes parts JSON, so saved
    progress never exceeds bytes on disk. Writes use `TransactionalFileSaver` (write `x.json.tmp`, atomic move).
 
-HLS path (`downloaditem/hls/`): `HLSDownloadJob` uses `io.lindstrom:m3u8-parser`, each media segment is a
-`MediaSegment` part downloaded to a temp folder (`downloadData/<id>/`) by `HLSPartDownloader`, then
-`SegmentedDownloadDestination` concatenates them. **Limitations (see `HLSResponseInfo.kt`):** media playlists only
-(no master/variant choice), `.ts` segments only (no fMP4/`EXT-X-MAP`), no AES-128, no separate audio rendition,
-no DASH at all, no remux (output is raw concatenated TS).
+HLS path (`downloaditem/hls/`, mostly rewritten in Phase 4a):
+- `HLSPlaylistLoader` loads the link; a master playlist is resolved to the chosen (`selectedVariant`/`selectedAudio`
+  of `IHLSCredentials`) or best variant plus its audio → `HLSResponseInfo(tracks, master)`. DRM and non-playlists throw
+  critical `DownloadValidationException`s.
+- `HLSSegmentPlanner` turns the tracks into `MediaSegment` parts (absolute links, init sections, byte ranges, key link
+  + IV, `track` 0 = video, 1.. = audio). Part ids: track * 1e9 + position.
+- `HLSRequests` decides which captured headers go to segments/keys/sub playlists (cookies only on the same host).
+- `HLSKeyStore` fetches AES-128 keys once, keeps them in `downloadData/<id>/keys`, decrypts while downloading.
+- `HLSPartDownloader` downloads one part into `downloadData/<id>/<partId>`; `HLSDownloadDestination` joins the parts per
+  track and calls `media/MediaMuxer` (`FFmpegMediaMuxer`: `system/tools/ffmpeg.exe`, then PATH; stream copy, input
+  format fixed by content sniffing) when there are several tracks or another container is wanted.
+- UI: `shared/app/.../downloaderinui/hls/add/HLSQualityConfigurables.kt`.
+- Not supported: live, subtitles, DASH (see ROADMAP 4b).
 
 Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
 `ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
@@ -149,8 +157,8 @@ Extension repo: `ab-download-manager-browser-integration` (Vite + React + TS, `@
 - MyIDM `e2e/` (own `package.json`, puppeteer-core): local test page with 19 cases, mock app, matrix runner for
   Chrome/Edge (`run.mjs`), native messaging check, real end-to-end check. Results: `docs/BROWSER-CAPTURE-RESULTS.md`.
 - Media: `onResponseStarted` for URLs matching `*.m3u8` → HLS; any `video/*`/`audio/*` content-type → direct media.
-  Stored per tab (`src/media/MediaOnTab.ts`, `MediaRegistry.ts`) and shown in the popup.
-  No `.mpd`/DASH, no content-type-only HLS detection, no master-playlist parsing in the app.
+  Stored per tab (`src/media/MediaOnTab.ts`, `MediaRegistry.ts`) and shown in the popup. Phase 4a: HLS is also found by
+  Content-Type; variants are sent as master link + `selectedVariant`. No `.mpd`/DASH.
 - Transport (`src/backend/`): HTTP `POST http://localhost:<port>/add` (500 ms timeout, optional API key header) or
   native messaging (`NativeMessagingApi`), via `CompositeAppApi`.
 
