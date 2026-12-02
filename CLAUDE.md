@@ -63,6 +63,10 @@ Notes:
   ```
   Optional env: `ABDM_REAL_SHA256`, `ABDM_REAL_CONNECTIONS`, `ABDM_REAL_DIR`, `ABDM_REAL_KEEP`, `ABDM_TEST_USER_AGENT`.
   Avoid proof.ovh.net (blocks the IP after heavy multi-connection use).
+- HLS tests generate their streams with FFmpeg and are **skipped** without `ffmpeg`/`ffprobe` on the PATH; check that they
+  really ran.
+- Test with files that are still running when something happens, not only tiny ones, and read failed/unexpected rows
+  before committing (both were missed in Phase 3).
 
 Extension (from `ab-download-manager-browser-integration/`):
 
@@ -72,7 +76,8 @@ npm run build:chrome      # output: dist/chrome  -> chrome://extensions or edge:
 npm run watch:chrome      # rebuild on change during development
 cd e2e; npm ci; node run.mjs   # capture matrix in throwaway Chrome/Edge profiles (close the app first: needs port 15151)
 ```
-See `e2e/README.md` for `--app-mode reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
+Media detection: `node media-e2e.mjs` (mock app), `--real-app` with the packaged app.
+See `e2e/README.md` for `--app-mode slow|reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
 
 Load our extension in your own Chrome/Edge (one time, by hand):
 1. `npm run build:chrome` in the extension repo.

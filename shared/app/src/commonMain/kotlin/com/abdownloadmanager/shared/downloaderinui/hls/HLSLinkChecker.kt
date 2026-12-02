@@ -5,6 +5,7 @@ import com.abdownloadmanager.shared.downloaderinui.LinkChecker
 import com.abdownloadmanager.shared.util.FilenameFixer
 import ir.amirab.downloader.connection.HttpDownloaderClient
 import ir.amirab.downloader.downloaditem.hls.HLSDownloadCredentials
+import ir.amirab.downloader.downloaditem.hls.HLSPlaylistLoader
 import ir.amirab.downloader.downloaditem.hls.HLSResponseInfo
 import ir.amirab.util.HttpUrlUtils
 import ir.amirab.util.flow.mapStateFlow
@@ -32,7 +33,6 @@ class HLSLinkChecker(
     }
 
     override suspend fun actualCheck(credentials: HLSDownloadCredentials): HLSResponseInfo {
-        return client.connect(credentials, null, null)
-            .use { HLSResponseInfo.fromConnection(it) }
+        return HLSPlaylistLoader(client).load(credentials)
     }
 }

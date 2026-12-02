@@ -142,6 +142,7 @@ import ir.amirab.util.config.datastore.createSchemaBasedDatastore
 import ir.amirab.util.config.datastore.kotlinxSerializationDataStore
 import ir.amirab.util.startup.AbstractStartupManager
 import ir.amirab.util.startup.Startup
+import ir.amirab.downloader.media.FFmpegMediaMuxer
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import okhttp3.Protocol
@@ -230,7 +231,8 @@ val downloaderModule = module {
         )
     }
     single {
-        HLSDownloader(inject())
+        val toolsFolder = get<DefinedPaths>().systemDir.resolve("tools").toFile()
+        HLSDownloader(inject(), FFmpegMediaMuxer { toolsFolder })
     }
     single {
         HLSDownloaderInUi(get(), get())

@@ -1,6 +1,5 @@
 package ir.amirab.downloader.downloaditem.hls
 
-import io.lindstrom.m3u8.model.MediaPlaylist
 import ir.amirab.downloader.DownloadManager
 import ir.amirab.downloader.connection.HttpDownloaderClient
 import ir.amirab.downloader.destination.DownloadDestination
@@ -13,6 +12,7 @@ import ir.amirab.downloader.downloaditem.DownloadStatus
 import ir.amirab.downloader.downloaditem.IDownloadItem
 import ir.amirab.downloader.exception.DownloadValidationException
 import ir.amirab.downloader.exception.TooManyErrorException
+import ir.amirab.downloader.media.MediaMuxer
 import ir.amirab.downloader.part.*
 import ir.amirab.downloader.utils.*
 import ir.amirab.downloader.utils.speedlimiter.SpeedLimiter
@@ -35,6 +35,7 @@ class HLSDownloadJob(
     override val downloadItem: HLSDownloadItem,
     downloadManager: DownloadManager,
     val client: HttpDownloaderClient,
+    private val muxer: MediaMuxer? = null,
 ) : DownloadJob(
     downloadManager = downloadManager,
 ) {
@@ -60,18 +61,23 @@ class HLSDownloadJob(
 
     override fun initializeDestination() {
         val outFile = downloadManager.calculateOutputFile(downloadItem)
-        destination = SegmentedDownloadDestination(
+        destination = HLSDownloadDestination(
             outputFile = outFile,
-            getAllParts = {
+            getParts = {
                 getParts()
             },
-            tempDirectory = downloadManager.downloadDataFolder.resolve(id.toString()),
-            getFileName = {
-                it.getID().toString()
-            },
-            appendMode = false,
+            tempDirectory = tempDirectory,
+            muxer = muxer,
         )
     }
+
+    private val tempDirectory get() = downloadManager.downloadDataFolder.resolve(id.toString())
+    private val playlistLoader = HLSPlaylistLoader(client)
+    private val keyStore = HLSKeyStore(client) { tempDirectory.resolve("keys") }
+
+    // the link was changed (expired): the saved segment links have to be replaced too
+    @Volatile
+    private var reloadPlaylist = false
 
     private fun setParts(list: List<MediaSegment>) {
         this.parts.clear()
@@ -218,6 +224,7 @@ class HLSDownloadJob(
             onPreferredConnectionCountChanged()
         }
         if (previousItem.link != downloadItem.link) {
+            reloadPlaylist = true
             onLinkChanged()
         }
         applySpeedLimit()
@@ -476,7 +483,8 @@ class HLSDownloadJob(
         synchronized(partDownloaderList) {
             return partDownloaderList.getOrPut(part.getID()) {
                 HLSPartDownloader(
-                    baseURL = downloadItem.link,
+                    credentials = downloadItem,
+                    keyStore = keyStore,
                     part = part,
                     getDestWriter = {
                         destination.getWriterFor(part)
@@ -507,8 +515,9 @@ class HLSDownloadJob(
 
     private suspend fun fetchDownloadInfoAndValidate(
     ) {
-        if (parts.isEmpty()) {
+        if (parts.isEmpty() || reloadPlaylist) {
             initialParts()
+            reloadPlaylist = false
         }
         // at this point we have all the parts we need either by hitting remote or they are already in destination
         // before proceed we should check the downloaded parts and remove the "isCompleted" flag if they are missing
@@ -520,6 +529,7 @@ class HLSDownloadJob(
                     it.isCompleted = false
                 }
             }
+        keyStore.prepare(downloadItem, parts)
 
         saveState()
     }
@@ -527,19 +537,12 @@ class HLSDownloadJob(
     // new segments received
     // we should compare those and update them
     // we reset the whole if we found different duration
-    fun updateParts(
-        playlist: MediaPlaylist
+    private fun updateParts(
+        tracks: List<HLSTrack>
     ) {
-        val newParts = playlist.mediaSegments()
-            .mapIndexed { index, segment ->
-                MediaSegment(
-                    segmentIndex = playlist.mediaSequence() + index,
-                    link = segment.uri(),
-                    duration = segment.duration()
-                )
-            }
+        val newParts = HLSSegmentPlanner.plan(tracks)
         val currentParts = parts
-        downloadItem.duration = newParts.sumOf { it.duration }
+        downloadItem.duration = newParts.filter { it.track == 0 }.sumOf { it.duration }
         if (currentParts.isEmpty()) {
             setParts(newParts)
             return
@@ -558,23 +561,20 @@ class HLSDownloadJob(
                     )
                 } else {
                     // inconsistencies found! reset the parts to the new one
+                    clearPartDownloaderList()
                     setParts(newParts)
                     return
                 }
             }
             newPartsToSave.add(newPartToAdd)
         }
+        clearPartDownloaderList()
+        setParts(newPartsToSave)
     }
 
     private suspend fun initialParts(): HLSResponseInfo {
-        val response = client.connect(
-            downloadItem, null, null
-        ).use {
-            HLSResponseInfo.fromConnection(it)
-        }
-        updateParts(
-            response.hlsManifest
-        )
+        val response = playlistLoader.load(downloadItem)
+        updateParts(response.tracks)
         return response
     }
 
@@ -660,9 +660,12 @@ class HLSDownloadJob(
 
     override suspend fun extraConfigsReceived(config: DownloadJobExtraConfig) {
         if (config !is HLSDownloadJobExtraConfig) return
-        config.hlsManifest?.let {
-            updateParts(it)
-            saveParts()
+        config.tracks?.let {
+            // a running download keeps its parts
+            if (parts.isEmpty() || !isDownloadActive.value) {
+                updateParts(it)
+                saveParts()
+            }
         }
     }
 }

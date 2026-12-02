@@ -29,6 +29,8 @@ data class HLSDownloadCredentialsFromIntegration(
     val headers: Map<String, String>? = null,
     override val downloadPage: String? = null,
     override val suggestedName: String? = null,
+    // MyIDM: link of the chosen variant when [link] is a master playlist
+    val selectedVariant: String? = null,
 ) : IDownloadCredentialsFromIntegration
 
 @Serializable

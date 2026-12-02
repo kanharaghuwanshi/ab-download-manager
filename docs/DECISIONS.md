@@ -111,3 +111,20 @@ POST, blob: and data: downloads always stay in the browser (the app cannot fetch
 **Decision:** `e2e/` in the extension repo has its own `package.json` (puppeteer-core only) and drives the
 installed Chrome/Edge with throwaway profiles; no browser binaries are downloaded, upstream `package.json` is untouched.
 **Reason:** Repeatable measurements without touching the user's browser profiles and with no upstream diff.
+
+## D-020 — FFmpeg input is never guessed · 2026-12-02
+**Decision:** `FFmpegMediaMuxer` picks the input demuxer itself from the first bytes (`-f mpegts|mov|...`) and allows
+only the `file` protocol. ffmpeg is taken from `.abdm/system/tools` or absolute PATH folders, never the working directory.
+**Reason:** The segments come from the internet; a "segment" that is really a playlist could otherwise make ffmpeg read
+local files or other addresses.
+
+## D-021 — Captured cookies stay on their host · 2026-12-02
+**Decision:** `Cookie`/`Authorization` (and basic auth) are sent only to the host of the playlist; Referer, Origin and
+User-Agent go to all segment hosts. Range, conditional, `Sec-*`, `Proxy-*` and `Host` headers are never replayed.
+**Reason:** Segments often live on other CDNs; login cookies must not leak there. Sites that need cookies on a sibling
+sub domain may fail, then revisit.
+
+## D-022 — The handover never waits for the user · 2026-12-02
+**Decision:** Extends D-017: the paused browser download is resumed without waiting for the "can't connect" alert, the
+app gets 10 s to answer `/add`, and a copy that completed before the answer is deleted once the app took it.
+**Reason:** Phase 3 version left running downloads paused when the app was down, and kept a second copy when it was slow.

@@ -7,6 +7,7 @@ import ir.amirab.downloader.exception.DownloadIsInUnstableStateException
 import ir.amirab.downloader.utils.ExceptionUtils
 import ir.amirab.downloader.utils.throwIfCancelled
 import ir.amirab.util.suspendGuardedEntry
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,19 +131,27 @@ abstract class DownloadJob(
         downloadManager.onDownloadCanceled(downloadItem, throwable)
     }
 
+    // MyIDM: two parts that complete at the same moment both see "all parts completed"
+    private val finishing = AtomicBoolean(false)
+
     protected fun onDownloadFinished() {
+        if (_status.value == DownloadJobStatus.Finished || !finishing.compareAndSet(false, true)) {
+            return
+        }
         scope.launch {
             try {
                 getDestination().onAllPartsCompleted {
                     _status.value = DownloadJobStatus.PreparingFile(it)
                 }
             } catch (e: Exception) {
+                finishing.set(false)
                 pause(e)
                 return@launch
             }
             downloadItem.status = DownloadStatus.Completed
             downloadItem.completeTime = System.currentTimeMillis()
             _status.value = DownloadJobStatus.Finished
+            finishing.set(false)
             _isDownloadActive.update { false }
             onDownloadFinishedBeforeSave()
             saveState()

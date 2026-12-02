@@ -9,6 +9,9 @@ the app cannot fetch, stay in the browser · **MISSED** = browser downloaded it,
 **LOST** = nobody downloaded it · **FALLBACK OK** = app down/refused and the browser downloaded it itself ·
 **OPENED IN TAB** = app down and the browser showed the file (video) in the tab.
 
+> **Correction (2026-12-02):** the `large-mp4` row below was reported as OK, but the tab also opened the video
+> (double traffic): really 15 OK + 1 double. Addressed in Phase 4, see `docs/PROGRESS.md`.
+
 ## Summary
 
 | Run | Before Phase 3 (upstream extension) | After Phase 3 |
@@ -104,3 +107,18 @@ Chrome and Edge.
 | tiny | Tiny file (1 KB) that finishes instantly | FALLBACK OK | no | completed | - | 0 | tiny.zip |
 | cross-redirect | Redirect to another origin (like GitHub -> CDN) | FALLBACK OK | no | completed | - | 0 | cdn.zip |
 | large-mp4 | Video file link (.mp4) | OPENED IN TAB | no | none | - | 0 | - |
+
+## Phase 4 re-run (2026-12-02, Chrome 159 only, 20 cases, extension at `phase-4/hls-grabber`)
+
+A slow 6 MB case and a "slow app" mode (answers after 2 s) were added. They showed two bugs of the Phase 3 version:
+running downloads stayed **paused** when the app was down, and a slow app caused **two copies**. After the fixes:
+
+| App | Result |
+|---|---|
+| accepts | 17 OK (mp4 no longer also opens in the tab), 3 stay in the browser (POST, blob, data) |
+| accepts after 2 s | 2 OK, 15 OK where the small file had already completed in the browser and its copy was removed, 3 browser |
+| refuses | 19 downloaded by the browser, 1 (mp4) opened in the tab |
+| not running | 19 downloaded by the browser, 1 (mp4) opened in the tab |
+
+Edge could not be started by automation in this session (it exits at once with code 0, also without the extension,
+while the user's Edge runs in the background), so Edge is **not** re-tested.

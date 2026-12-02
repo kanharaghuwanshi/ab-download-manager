@@ -14,6 +14,13 @@ data class MediaSegment(
     var length: Long? = null,
     @Transient
     override var current: Long = 0,
+    // MyIDM: 0 = video (or everything), others = separate audio
+    val track: Int = 0,
+    val rangeStart: Long? = null,
+    val rangeLength: Long? = null,
+    // MyIDM: AES-128, the key itself is in HLSKeyStore
+    val keyLink: String? = null,
+    val iv: String? = null,
 ) : DownloadPart {
 
     override fun howMuchProceed() = current

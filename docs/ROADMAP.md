@@ -12,11 +12,11 @@ incomplete, **Missing** = not there.
 |---|---|---|
 | Segmented multi-connection HTTP | **Has** | `HttpDownloadJob`; default 8, UI allows up to 256 |
 | Dynamic segment splitting (IDM-style) | **Has** | `PartSplitSupport`, `dynamicPartCreationMode` |
-| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. **Proven** (Phase 2): hard-kill tests locally and on real 758 MB / 1 GB downloads |
+| Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | Phase 2: `downloader/core/src/desktopTest` (22 tests + opt-in real-internet kill test) |
-| Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop Java-TLS + browser-UA requests. Works with a custom UA in settings; automatic UA fallback is todo |
+| Engine automated tests | **Has** | Phase 2: `downloader/core/src/desktopTest` (40 tests incl. 18 HLS, + opt-in real-internet kill test) |
+| Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
 | Scheduler (days + start/stop time) | **Has** | `ScheduleTimes` per queue |
@@ -25,10 +25,10 @@ incomplete, **Missing** = not there.
 | Per-host settings, proxy (incl. PAC/system), DNS-over-HTTPS, custom UA | **Has** | settings pages |
 | Batch download (pattern links), clipboard, CLI, QR share | **Has** | |
 | Checksum | **Partial** | Expected checksum stored per item + manual checker page; **no auto-verify on finish** |
-| Chrome/Edge integration | **Has** | Phase 3: 16/16 capturable test cases caught in Chrome + Edge, no file lost when the app is down, native messaging works. POST/blob/data stay in the browser by design |
+| Chrome/Edge integration | **Has** | 17/17 capturable test cases caught in Chrome (2026-12-02), no file lost when the app is down, slow or refusing; native messaging works. Edge last tested in Phase 3. POST/blob/data stay in the browser by design |
 | Browser context menu | **Has** | "Download with AB DM", "download selected links", Phase 3: "download all links on this page" |
 | Video grabber — direct media | **Partial** | `video/*`/`audio/*` responses listed per tab in popup |
-| Video grabber — HLS | **Partial** | Media playlists with `.ts` only; no master/quality choice, no fMP4, no AES-128, no separate audio, no remux |
+| Video grabber — HLS | **Has** | Phase 4a: master/quality/audio, fMP4, byte range, AES-128, FFmpeg merge. Missing: live, subtitles, one-time playlist links |
 | Video grabber — DASH | **Missing** | |
 | yt-dlp integration | **Missing** | |
 | Refresh expired links | **Partial** | User can edit a download's link manually; no automatic refresh |
@@ -46,7 +46,7 @@ incomplete, **Missing** = not there.
 
 ### Phase 2 — Download engine hardening `[done]` (2026-12-01)
 - [x] Engine test harness (`TestHttpServer` on JDK HttpServer, `EngineFixture`), 15 end-to-end scenarios.
-- [x] Hard-kill crash/resume test (`CrashHarness`/`CrashWorker`): saved progress always matches bytes on disk.
+- [x] Hard-kill crash/resume test (`CrashHarness`/`CrashWorker`): saved progress matches bytes on disk (local test).
 - [x] Network-loss handling: `DownloadRetryPolicy` (backoff 2–15 s, indefinite wait on any transport error,
       first-attempt 5xx retried, 4xx dead links fail fast). Fixed 3 real bugs found by tests/real downloads.
 - [x] Real downloads with 3 hard kills each + hash/size check (Debian ISO 758 MB with official SHA-256, Hetzner 1 GB).
@@ -81,14 +81,25 @@ Work in `ab-download-manager-browser-integration` (and app server only if needed
 - Left for later: POST-form downloads (app would need the request body), Firefox build not tested,
   per-site/user allow list UI for "capture all", automatic test of the real context menu click.
 
-### Phase 4 — Video grabber (HLS/DASH) `[todo]`
+### Phase 4 — Video grabber (HLS/DASH) `[in progress]`
 Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
-- Extension: HLS by Content-Type too; DASH detection (`.mpd`, `dash+xml`); page-world playlist-body capture.
-- App: HLS master playlist → quality + audio picker; fMP4/`EXT-X-MAP`; AES-128; separate audio rendition.
-- New `DashDownloader` (SegmentBase/List/Template/Timeline).
-- Merge/remux with FFmpeg (external, user-installed or auto-fetched) — D-006.
-- DRM detection → clear "not supported" message.
-- May need 2 sessions: 4a HLS completeness, 4b DASH + merge.
+
+**4a HLS `[done]` (2026-12-02)**
+- [x] Engine: master playlists (best or chosen variant + separate audio), fMP4/`EXT-X-MAP`, byte ranges, AES-128,
+      captured headers for segments/keys, segment errors retried/reported, DRM reported at once.
+- [x] FFmpeg merge to MP4 (external process). Without FFmpeg a stream with separate audio stops with a clear error,
+      keeps its segments and finishes after FFmpeg is installed.
+- [x] App: quality and audio choice in the add dialog (compiled, **not yet looked at in a running window**).
+- [x] Extension: detection by Content-Type, master + chosen variant, cookies/referer kept, no audio/I-frame entries.
+- [x] Public streams through browser + app (Mux 20 MB, Apple fMP4 40 MB): full decode without errors.
+
+**4b `[todo]`**
+- DASH: `.mpd`/`dash+xml` detection, new `DashDownloader` (SegmentBase/List/Template/Timeline).
+- Playlists that work only once: capture the text from the page (page-world fetch/XHR hook), pass it to the app and
+  keep it for a restart.
+- Subtitles; audio groups with other codecs (AC-3/EC-3) for the same video; live playlists (only the segments listed
+  at the start are downloaded today); streams whose init section changes in the middle are only joined.
+- "Download video on this page" context menu; get FFmpeg automatically (D-006).
 
 ### Phase 5 — yt-dlp integration `[todo]`
 - New download type backed by an external `yt-dlp.exe` process (auto-download/update into `.abdm/system/tools`).

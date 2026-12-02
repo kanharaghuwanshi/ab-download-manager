@@ -84,7 +84,7 @@ class HLSNewDownloadInputs(
     override val downloadJobConfig: StateFlow<DownloadJobExtraConfig?> = downloadUiChecker.responseInfo.mapStateFlow {
         it?.let {
             HLSDownloadJobExtraConfig(
-                hlsManifest = it.hlsManifest
+                tracks = it.tracks
             )
         }
     }
@@ -99,7 +99,14 @@ class HLSNewDownloadInputs(
         )
     }
 
-    override val configurableList = listOf(
+    // MyIDM: choices of a master playlist
+    private val qualityConfigurables = HLSQualityConfigurables(
+        responseInfo = downloadUiChecker.responseInfo,
+        credentials = credentials,
+        scope = scope,
+    )
+
+    override val configurableList = qualityConfigurables.list + listOf(
         ToggleableSpeedLimitConfigurable(
             Res.string.download_item_settings_speed_limit.asStringSource(),
             Res.string.download_item_settings_speed_limit_description.asStringSource(),
