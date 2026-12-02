@@ -65,7 +65,7 @@ class DownloaderInUiRegistry
     }
 
     fun bestMatchForThisLink(link: String): TADownloaderInUI? {
-        return list.firstOrNull {
+        return list.firstOrNull { it.prefersThisLink(link) } ?: list.firstOrNull {
             it.supportsThisLink(link)
         }
     }

@@ -352,17 +352,15 @@ class HttpDownloadJob(
 
     //    private val c = AtomicInteger(0)
     private fun beginDownloadParts() {
-        if (partLoopLock.isLocked) {
-            return
-        }
         activeDownloadScope?.launch {
-            if (!partLoopLock.tryLock()) {
-                return@launch
-            }
+            // MyIDM: wait for a running loop instead of skipping; it may have looked before this part was finished,
+            // then nobody would start the next one
+            partLoopLock.lock()
 //            c.incrementAndGet()
             try {
                 val activeCount = getPartDownloaderList()
-                    .count { it.active }
+                    // MyIDM: a completed part stays active for a moment, it must not take the place of the next one
+                    .count { it.active && !it.part.isCompleted }
                 val howMuchCreate = getRequestedPartitionCount() - activeCount
                 if (howMuchCreate > 0) {
                     val mutableInactivePartDownloaderList = getPartDownloaderList()
@@ -413,7 +411,7 @@ class HttpDownloadJob(
                 if (howMuchCreate < 0) {
                     partDownloaderList.values
                         .toList()
-                        .filter { it.active }
+                        .filter { it.active && !it.part.isCompleted }
                         .sortedByDescending { it.part.from }
                         .take(-howMuchCreate)
                         .onEach {

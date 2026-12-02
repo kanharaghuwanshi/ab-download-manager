@@ -238,6 +238,26 @@ class HLSDownloadEngineTest {
     }
 
     @Test
+    fun oneConnectionNeverStalls() = runBlocking<Unit> {
+        // the next segment must start although the finished one is still marked active for a moment
+        val playlist = buildString {
+            appendLine("#EXTM3U\n#EXT-X-TARGETDURATION:1")
+            repeat(400) {
+                server.addFile("many/$it.ts", TestHttpServer.FileSpec(ByteArray(188) { 0x47 }, etag = null))
+                appendLine("#EXTINF:1,\n$it.ts")
+            }
+            appendLine("#EXT-X-ENDLIST")
+        }
+        server.addFile("many/index.m3u8", TestHttpServer.FileSpec(playlist.toByteArray()))
+        repeat(3) { run ->
+            val f = fixture(null)
+            val id = f.addHls(credentials("many/index.m3u8"), "many$run.bin", connections = 1)
+            assertIs<DownloadManagerEvents.OnJobCompleted>(f.startAndAwait(id, 45.seconds))
+            assertEquals(400L * 188, f.outputFile(id).length())
+        }
+    }
+
+    @Test
     fun missingSegmentEndsInAnError() = runBlocking<Unit> {
         val files = server.addDirectory("ts", streams.ts())
         files.getValue("index2.ts").alwaysStatus = 404

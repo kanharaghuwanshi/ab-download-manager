@@ -29,6 +29,7 @@ data class HLSDownloadItem(
     var duration: Double? = null,
     override var selectedVariant: String? = null,
     override var selectedAudio: String? = null,
+    override var capturedPlaylists: Map<String, String>? = null,
 ) : IDownloadItem, IHLSCredentials {
     override fun copy(
         id: Option<Long>,
@@ -125,6 +126,7 @@ data class HLSDownloadItem(
                 duration = duration,
                 selectedVariant = credentials.selectedVariant,
                 selectedAudio = credentials.selectedAudio,
+                capturedPlaylists = credentials.capturedPlaylists,
             )
         }
     }
@@ -139,6 +141,7 @@ private fun HLSDownloadItem.withHlsCredentials(credentials: IHLSCredentials) = a
     userAgent = credentials.userAgent
     selectedVariant = credentials.selectedVariant
     selectedAudio = credentials.selectedAudio
+    capturedPlaylists = credentials.capturedPlaylists
 }
 
 fun HLSDownloadItem.applyFrom(other: HLSDownloadItem) {
@@ -150,6 +153,7 @@ fun HLSDownloadItem.applyFrom(other: HLSDownloadItem) {
     userAgent = other.userAgent
     selectedVariant = other.selectedVariant
     selectedAudio = other.selectedAudio
+    capturedPlaylists = other.capturedPlaylists
 
     id = other.id
     folder = other.folder

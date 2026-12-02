@@ -66,6 +66,10 @@ class HLSDownloaderInUi(
         return HttpUrlUtils.isValidUrl(link)
     }
 
+    override fun prefersThisLink(link: String): Boolean {
+        return HLSLinkChecker.isStreamLink(link)
+    }
+
     override fun createMinimumCredentials(link: String): HLSDownloadCredentials {
         return HLSDownloadCredentials(link = link)
     }
@@ -94,7 +98,7 @@ class HLSDownloaderInUi(
         )
     }
 
-    override val name: StringSource = "HLS".asStringSource()
+    override val name: StringSource = "HLS / DASH".asStringSource()
 
     override fun createLinkChecker(initialCredentials: HLSDownloadCredentials): HLSLinkChecker {
         return HLSLinkChecker(

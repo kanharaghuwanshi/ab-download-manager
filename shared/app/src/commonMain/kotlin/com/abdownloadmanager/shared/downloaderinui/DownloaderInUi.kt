@@ -53,6 +53,9 @@ abstract class DownloaderInUi<
 
     abstract fun acceptDownloadCredentials(item: IDownloadCredentials): Boolean
     abstract fun supportsThisLink(link: String): Boolean
+
+    /** MyIDM: the link is clearly for this downloader, so it is asked before the others */
+    open fun prefersThisLink(link: String): Boolean = false
     abstract fun createMinimumCredentials(link: String): TCredentials
     abstract fun createBareDownloadItem(
         credentials: TCredentials,

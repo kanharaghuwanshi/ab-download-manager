@@ -19,7 +19,7 @@ class HLSTestStreams(val root: File) {
             )
         }
     }
-    private val referenceLow: File by lazy {
+    val referenceLow: File by lazy {
         File(root, "reference-low.mp4").also {
             ffmpeg(
                 "-i", reference.path, "-vf", "scale=80:60", "-c:v", "libx264", "-preset", "ultrafast", "-g", "25",
@@ -73,6 +73,8 @@ class HLSTestStreams(val root: File) {
         return dir
     }
 
+    fun audioMd5(file: File): String = ffmpeg("-i", file.path, "-map", "0:a", "-f", "md5", "-").trim().lines().last()
+
     fun referenceVideoMd5() = videoMd5(reference)
     fun referenceLowVideoMd5() = videoMd5(referenceLow)
 
@@ -98,13 +100,18 @@ class HLSTestStreams(val root: File) {
 
         /** md5 of all decoded video frames */
         fun videoMd5(file: File): String =
-            ffmpeg("-i", file.path, "-map", "0:v", "-pix_fmt", "yuv420p", "-fps_mode", "passthrough", "-f", "md5", "-").trim()
+            ffmpeg("-i", file.path, "-map", "0:v", "-pix_fmt", "yuv420p", "-fps_mode", "passthrough", "-f", "md5", "-").trim().lines().last()
 
         /** "video,audio" style list of stream types */
         fun streamTypes(file: File): List<String> {
             val (_, out) = run(listOf("ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", file.path))
             return out.lines().map { it.trim().trim(',') }.filter { it.isNotEmpty() }.distinct()
         }
+
+        /** in seconds; [type]: v or a */
+        fun startTime(file: File, type: String): Double = run(
+            listOf("ffprobe", "-v", "error", "-select_streams", type, "-show_entries", "stream=start_time", "-of", "csv=p=0", file.path)
+        ).second.trim().trim(',').toDouble()
 
         fun format(file: File): String =
             run(listOf("ffprobe", "-v", "error", "-show_entries", "format=format_name", "-of", "csv=p=0", file.path)).second.trim()

@@ -6,6 +6,7 @@ import com.abdownloadmanager.integration.IntegrationHandler
 import com.abdownloadmanager.integration.model.*
 import com.abdownloadmanager.shared.downloaderinui.BasicDownloadItem
 import com.abdownloadmanager.shared.downloaderinui.DownloaderInUiRegistry
+import com.abdownloadmanager.shared.downloaderinui.hls.HLSLinkChecker
 import com.abdownloadmanager.shared.pages.adddownload.AddDownloadCredentialsInUiProps
 import com.abdownloadmanager.shared.pages.adddownload.ImportOptions
 import com.abdownloadmanager.shared.pages.adddownload.SilentImportOptions
@@ -62,7 +63,10 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
             basicDownloadItem = BasicDownloadItem(
                 folder = task.folder ?: appSettings.saveLocation.value,
                 name = task.name ?: addDownloaderInUiProps.extraConfig.suggestedName
-                ?: task.downloadSource.link.substringAfterLast("/"),
+                ?: task.downloadSource.link.let {
+                    if (addDownloaderInUiProps.credentials is HLSDownloadCredentials) HLSLinkChecker.streamNameOf(null, it)
+                    else it.substringAfterLast("/")
+                },
             ),
         )
         val id = downloadSystem.addDownload(
@@ -106,6 +110,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                         headers = it.headers,
                         downloadPage = it.downloadPage,
                         selectedVariant = it.selectedVariant,
+                        capturedPlaylists = it.playlists,
                     )
                 }
             }

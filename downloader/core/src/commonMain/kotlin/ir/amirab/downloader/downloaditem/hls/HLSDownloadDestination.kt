@@ -4,6 +4,7 @@ import ir.amirab.downloader.destination.DownloadDestination
 import ir.amirab.downloader.destination.SegmentedDownloadDestination
 import ir.amirab.downloader.media.MediaContainer
 import ir.amirab.downloader.media.MediaMuxer
+import ir.amirab.downloader.media.MediaTrack
 import ir.amirab.downloader.media.MuxerNotAvailableException
 import ir.amirab.downloader.part.DownloadPart
 import ir.amirab.downloader.part.MediaSegment
@@ -27,9 +28,14 @@ class HLSDownloadDestination(
     appendMode = false,
     outputFile = outputFile,
 ) {
+    fun isEncryptedMp4(part: MediaSegment): Boolean = runCatching {
+        MediaContainer.isEncryptedMp4(tempDirectory.resolve(part.getID().toString()))
+    }.getOrDefault(false)
+
     override fun assembleOutput(onProgressUpdate: (Int?) -> Unit) {
         val tracks = getParts().sortedBy { it.getID() }.groupBy { it.track }.toSortedMap().values
             .map { parts -> parts.map { tempDirectory.resolve(it.getID().toString()) } }
+        val timeOffsets = getParts().filter { StreamTrack.isFirstPart(it) }.associate { it.track to (it.timeOffset ?: 0.0) }
         if (tracks.size == 1 && !needsRemux(tracks.single().first())) {
             assemble(tracks.single(), outputFile, onProgressUpdate)
             return
@@ -43,7 +49,8 @@ class HLSDownloadDestination(
         }
         DownloadDestination.prepareDestinationFolder(outputFile)
         val joined = tracks.mapIndexed { index, files ->
-            tempDirectory.resolve("track-$index").also { assemble(files, it, onProgressUpdate) }
+            val file = tempDirectory.resolve("track-$index").also { assemble(files, it, onProgressUpdate) }
+            MediaTrack(file, timeOffsets[index] ?: 0.0)
         }
         onProgressUpdate(null)
         // written under another name, so a half written file never has the final name
@@ -53,7 +60,7 @@ class HLSDownloadDestination(
             Files.move(partial.toPath(), outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             partial.delete()
-            joined.forEach { it.delete() }
+            joined.forEach { it.file.delete() }
         }
     }
 

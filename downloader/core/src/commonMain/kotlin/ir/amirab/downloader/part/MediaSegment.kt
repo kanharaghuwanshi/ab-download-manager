@@ -21,6 +21,10 @@ data class MediaSegment(
     // MyIDM: AES-128, the key itself is in HLSKeyStore
     val keyLink: String? = null,
     val iv: String? = null,
+    // MyIDM: which quality/audio this belongs to, see StreamTrack.key
+    val trackKey: String? = null,
+    // MyIDM: seconds on the media timeline where the track starts to be played (first part of a track only)
+    val timeOffset: Double? = null,
 ) : DownloadPart {
 
     override fun howMuchProceed() = current
