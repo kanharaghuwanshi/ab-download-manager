@@ -9,8 +9,11 @@ import io.lindstrom.m3u8.parser.ParsingMode
 import ir.amirab.downloader.connection.HttpDownloaderClient
 import ir.amirab.downloader.connection.response.HttpResponseInfo
 import ir.amirab.downloader.connection.response.expectSuccess
+import ir.amirab.downloader.downloaditem.dash.DashLoader
+import ir.amirab.downloader.downloaditem.dash.DashManifest
 import ir.amirab.downloader.downloaditem.http.HttpDownloadCredentials
 import ir.amirab.downloader.exception.DownloadValidationException
+import ir.amirab.downloader.exception.UnSuccessfulResponseException
 import ir.amirab.downloader.part.MediaSegment
 import ir.amirab.util.HttpUrlUtils
 import okio.Buffer
@@ -19,14 +22,27 @@ import okio.Buffer
 data class HLSTrack(
     val url: String,
     val playlist: MediaPlaylist,
-)
+    override val key: String? = null,
+) : StreamTrack {
+    override val duration get() = playlist.mediaSegments().sumOf { it.duration() }
+    override fun plan(trackIndex: Int) = HLSSegmentPlanner.plan(this, trackIndex)
+}
 
-/** MyIDM: the choices of a master playlist, best quality first. All links are absolute. */
+/**
+ * MyIDM: the choices of a master playlist (links are absolute) or a DASH manifest (links are only keys),
+ * best quality first.
+ */
 data class HLSMaster(
     val variants: List<HLSVariant>,
     val audios: List<HLSAudio>,
 ) {
-    fun variantOf(link: String?): HLSVariant = variants.find { it.link == link } ?: variants.first()
+    fun variantOf(link: String?): HLSVariant = variants.find { it.link == link }
+        // same file with another token
+        ?: link?.let { variants.filter { v -> samePath(v.link, it) }.singleOrNull() }
+        ?: variants.first()
+
+    private fun samePath(a: String?, b: String?) =
+        a != null && b != null && a.substringBefore('?') == b.substringBefore('?')
 
     /** audio that can be played with [variant]; those without a link are inside the video itself */
     fun audiosOf(variant: HLSVariant): List<HLSAudio> = audios.filter { it.groupId == variant.audioGroup }
@@ -34,6 +50,7 @@ data class HLSMaster(
     fun audioOf(variant: HLSVariant, link: String?): HLSAudio? {
         val choices = audiosOf(variant)
         return choices.find { link != null && it.link == link }
+            ?: choices.filter { samePath(it.link, link) }.singleOrNull()
             ?: choices.find { it.isDefault }
             ?: choices.firstOrNull()
     }
@@ -46,7 +63,10 @@ data class HLSVariant(
     val height: Int?,
     val frameRate: Double?,
     val audioGroup: String?,
-)
+    val codec: String? = null,
+) {
+    val key get() = "v:$height:$bandwidth"
+}
 
 data class HLSAudio(
     val link: String?,
@@ -54,7 +74,9 @@ data class HLSAudio(
     val name: String,
     val language: String?,
     val isDefault: Boolean,
-)
+) {
+    val key get() = "a:$groupId:$name:$language"
+}
 
 class HLSDrmProtectedException(method: String) : DownloadValidationException(
     "This stream is DRM protected or uses an unsupported encryption ($method). It can't be downloaded."
@@ -81,21 +103,40 @@ class HLSPlaylistLoader(
 
     suspend fun load(credentials: IHLSCredentials): HLSResponseInfo {
         val first = fetch(credentials, credentials.link)
+        if (DashManifest.isDash(first.text)) {
+            val dash = DashLoader(client).load(credentials, first.url, first.text)
+            return HLSResponseInfo(first.info, dash.tracks, dash.master)
+        }
         if (!isMaster(first.text)) {
             return HLSResponseInfo(first.info, listOf(HLSTrack(first.url, parseMedia(first.text))), null)
         }
         val master = parseMaster(first)
         val variant = master.variantOf(credentials.selectedVariant)
         val audio = master.audioOf(variant, credentials.selectedAudio)
-        val links = listOfNotNull(variant.link, audio?.link).distinct()
-        val tracks = links.map { link ->
+        val links = listOfNotNull(variant.link to variant.key, audio?.link?.let { it to audio.key }).distinctBy { it.first }
+        val tracks = links.map { (link, key) ->
             val loaded = fetch(credentials, link)
-            HLSTrack(loaded.url, parseMedia(loaded.text))
+            HLSTrack(loaded.url, parseMedia(loaded.text), key)
         }
         return HLSResponseInfo(first.info, tracks, master)
     }
 
     private suspend fun fetch(credentials: IHLSCredentials, link: String): Loaded {
+        return try {
+            fetchFromServer(credentials, link)
+        } catch (e: Exception) {
+            // a playlist that works only once (or is made by the page): use the text the browser got
+            val refused = e is UnSuccessfulResponseException || e is BadHLSResponseException
+            val captured = credentials.capturedPlaylists?.get(link)?.let(::clean)
+            if (!refused || captured == null || !isPlaylist(captured)) throw e
+            Loaded(HttpResponseInfo(statusCode = 200, message = "captured by the browser", requestUrl = link), captured)
+        }
+    }
+
+    private fun clean(text: String) = text.removePrefix("\uFEFF").trimStart()
+    private fun isPlaylist(text: String) = text.startsWith("#EXTM3U") || DashManifest.isDash(text)
+
+    private suspend fun fetchFromServer(credentials: IHLSCredentials, link: String): Loaded {
         return client.connect(HLSRequests.forLink(credentials, link), null, null).use { connection ->
             connection.responseInfo.expectSuccess()
             val buffer = Buffer()
@@ -103,12 +144,12 @@ class HLSPlaylistLoader(
                 if (connection.source.read(buffer, 64 * 1024) == -1L) break
             }
             if (buffer.size > MAX_PLAYLIST_SIZE) {
-                throw BadHLSResponseException("the response is too big for a HLS playlist")
+                throw BadHLSResponseException("the response is too big for a HLS or DASH playlist")
             }
-            val text = buffer.readUtf8().removePrefix("﻿").trimStart()
-            if (!text.startsWith("#EXTM3U")) {
+            val text = clean(buffer.readUtf8())
+            if (!isPlaylist(text)) {
                 throw BadHLSResponseException(
-                    "the link does not return a HLS playlist (content type: ${connection.responseInfo.responseHeaders["content-type"]})"
+                    "the link does not return a HLS or DASH playlist (content type: ${connection.responseInfo.responseHeaders["content-type"]})"
                 )
             }
             Loaded(connection.responseInfo, text)
@@ -212,14 +253,9 @@ object HLSRequests {
 
 /** MyIDM: turns the media playlists of a stream into the parts to download */
 object HLSSegmentPlanner {
-    /** ids of one track; far more than any playlist has */
-    private const val TRACK_ID_STEP = 1_000_000_000L
-
-    fun plan(tracks: List<HLSTrack>): List<MediaSegment> = tracks.flatMapIndexed { index, track -> plan(track, index) }
-
-    private fun plan(track: HLSTrack, trackIndex: Int): List<MediaSegment> {
+    fun plan(track: HLSTrack, trackIndex: Int): List<MediaSegment> {
         val result = mutableListOf<MediaSegment>()
-        fun nextId() = trackIndex * TRACK_ID_STEP + result.size
+        fun nextId() = StreamTrack.firstPartId(trackIndex) + result.size
         var key: Pair<String, String?>? = null // link, IV
         var lastMap: String? = null
         var lastRangeLink: String? = null
@@ -247,6 +283,7 @@ object HLSSegmentPlanner {
                         rangeLength = range?.length(),
                         keyLink = key?.first,
                         iv = key?.second,
+                        trackKey = track.key,
                     )
                 }
             }
@@ -269,6 +306,7 @@ object HLSSegmentPlanner {
                 rangeLength = range?.length(),
                 keyLink = key?.first,
                 iv = key?.let { it.second ?: sequence.toString(16) },
+                trackKey = track.key,
             )
         }
         return result

@@ -8,6 +8,9 @@ import com.abdownloadmanager.shared.downloaderinui.hls.HLSLinkChecker
 import ir.amirab.downloader.downloaditem.hls.HLSResponseInfo
 import com.abdownloadmanager.shared.util.DownloadSystem
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 
 class HLSNewDownloadUIChecker(
     initCredentials: HLSDownloadCredentials,
@@ -24,4 +27,9 @@ class HLSNewDownloadUIChecker(
     downloadSystem = downloadSystem,
     scope = scope,
 ) {
+    init {
+        linkChecker.streamName.onEach { streamName ->
+            if (streamName != null) name.update { it.ifBlank { streamName } }
+        }.launchIn(scope)
+    }
 }

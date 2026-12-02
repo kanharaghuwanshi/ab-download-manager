@@ -74,7 +74,7 @@ class EngineFixture(
         .protocols(listOf(Protocol.HTTP_1_1))
         .build()
 
-    private val client = OkHttpHttpDownloaderClient(
+    val client = OkHttpHttpDownloaderClient(
         okHttpClient,
         object : UserAgentProvider {
             // like the app's "custom user agent" setting; null = engine default (a Chrome UA)

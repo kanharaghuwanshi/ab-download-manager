@@ -14,6 +14,10 @@ class HlsItemToCredentialMapper : CredentialAndItemMapper<
             username = item.username,
             password = item.password,
             userAgent = item.userAgent,
+            // MyIDM: without these the edit dialog would load (and then download) another quality
+            selectedVariant = item.selectedVariant,
+            selectedAudio = item.selectedAudio,
+            capturedPlaylists = item.capturedPlaylists,
         )
     }
 

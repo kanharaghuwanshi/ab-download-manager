@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 
 /**
- * MyIDM: quality and audio choice for a HLS master playlist. Both are hidden when there is nothing to choose.
+ * MyIDM: quality and audio choice for a HLS master playlist or DASH manifest. Both are hidden when there is nothing to choose.
  * The possible values are only known after the playlist was loaded, so they are snapshot lists filled later.
  */
 class HLSQualityConfigurables(
@@ -103,9 +103,10 @@ class HLSQualityConfigurables(
             variant.height?.let { "${it}p" },
             variant.frameRate?.takeIf { it > 30.5 }?.let { "${Math.round(it)} fps" },
             "%.1f Mbps".format(variant.bandwidth / 1_000_000.0),
+            variant.codec,
         ).joinToString(" · ").asStringSource()
 
         fun describe(audio: HLSAudio): StringSource =
-            listOfNotNull(audio.name, audio.language?.takeIf { it != audio.name }).joinToString(" · ").asStringSource()
+            listOfNotNull(audio.language?.takeIf { it != audio.name }, audio.name).joinToString(" · ").asStringSource()
     }
 }

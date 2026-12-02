@@ -81,7 +81,13 @@ HLS path (`downloaditem/hls/`, mostly rewritten in Phase 4a):
   track and calls `media/MediaMuxer` (`FFmpegMediaMuxer`: `system/tools/ffmpeg.exe`, then PATH; stream copy, input
   format fixed by content sniffing) when there are several tracks or another container is wanted.
 - UI: `shared/app/.../downloaderinui/hls/add/HLSQualityConfigurables.kt`.
-- Not supported: live, subtitles, DASH (see ROADMAP 4b).
+- DASH (Phase 4b, `downloaditem/dash/`): the same downloader, `HLSPlaylistLoader` looks at the text. `DashManifest` parses
+  it into representations (exposed as the same `HLSMaster` choices, keys `dash:<representation id>`), `DashLoader` makes
+  `DashTrack`s; `StreamTrack` is the common interface of HLS and DASH tracks (`key` = which quality, parts of another
+  key are never reused). Single files are split into 4 MB ranges.
+- `capturedPlaylists` (credentials/item): playlist texts from the browser, used when the link does not answer with a playlist.
+- Merging: `FFmpegMediaMuxer` reads the start time of every track and delays the later ones (`-itsoffset`).
+- Not supported: live, subtitles, DASH with several periods (see ROADMAP 4c).
 
 Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
 `ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
@@ -158,13 +164,18 @@ Extension repo: `ab-download-manager-browser-integration` (Vite + React + TS, `@
   Chrome/Edge (`run.mjs`), native messaging check, real end-to-end check. Results: `docs/BROWSER-CAPTURE-RESULTS.md`.
 - Media: `onResponseStarted` for URLs matching `*.m3u8` → HLS; any `video/*`/`audio/*` content-type → direct media.
   Stored per tab (`src/media/MediaOnTab.ts`, `MediaRegistry.ts`) and shown in the popup. Phase 4a: HLS is also found by
-  Content-Type; variants are sent as master link + `selectedVariant`. No `.mpd`/DASH.
-- Transport (`src/backend/`): HTTP `POST http://localhost:<port>/add` (500 ms timeout, optional API key header) or
+  Content-Type; variants are sent as master link + `selectedVariant`.
+- Phase 4b: DASH (`DashUtils.ts`, sent as type `hls` with variant `dash:<id>`). `public/page-hook.js` (page world) and
+  `public/page-relay.js`, registered by `src/media/PageHook.ts` (`scripting` permission, Chrome/Edge only), pass the text of
+  playlists the player loads to `MediaOnTab.processCaptured`; they are added to the request (`playlists`) when the user
+  downloads. Messages from the page are untrusted: size and count limits, blacklists as for other media.
+- Transport (`src/backend/`): HTTP `POST http://localhost:<port>/add` (10 s timeout, optional API key header) or
   native messaging (`NativeMessagingApi`), via `CompositeAppApi`.
 
 Server endpoints (`integration/server/.../Endpoints.kt`): `POST /add` (shows the add-download UI, supports
 `silentAdd`/`silentStart`), `GET /queues`, `POST /ping`, `POST /start-headless-download` (API key required).
-Payload items are polymorphic: `"http"` or `"hls"` with link, headers, downloadPage, suggestedName.
+Payload items are polymorphic: `"http"` or `"hls"` with link, headers, downloadPage, suggestedName
+(`hls` also `selectedVariant`, `playlists`).
 
 ## End-to-end flow of one browser download
 

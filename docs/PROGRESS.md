@@ -187,3 +187,41 @@ Test files deleted, `.abdm` restored, the 3 HKCU native messaging values put bac
 Phase 4b: ask the user whether the quality picker looks right, then DASH. Extend `HLSTestStreams` with DASH output
 (`ffmpeg -f dash`), write failing tests, build `DashDownloader` on the same parts/muxer, then `.mpd` detection in
 the extension and the one-time playlist text. Close Edge fully (startup boost) before the Edge e2e runs.
+
+## 2026-12-02 — Phase 4b: DASH and one-time playlists
+**Branch:** `phase-4/dash` in both repos → merged into `main` in both.
+
+**Bugs found and fixed:**
+- Engine race (upstream, HTTP and HLS): a finished part still counted as active for a moment, or the "start the next part"
+  request was dropped while the loop was running. With few connections a download could **hang forever**. Found because an
+  HLS resume test hung now and then; `oneConnectionNeverStalls` fails before and passes after the fix. The HTTP job had the
+  same code and got the same fix, but there is no HTTP test that fails without it. (It may also explain the Phase 2
+  "tail slowdown"; not measured.)
+- 4a: merging separate audio moved every track to 0, so an audio that starts later was out of sync (0.48 s in the test).
+- 4a: the edit dialog forgot the chosen quality and could replace the parts of a paused download by the best quality; parts of
+  two qualities with the same segment lengths could be mixed after a link change.
+
+**Done:** see ROADMAP 4b. Engine tests: 74 pass, 1 opt-in skipped (18 DASH engine tests, downloads compared frame by frame, 15 manifest
+tests, 1 stall test). `media-e2e.mjs` with the mock app: all checks of 5 cases (hls, dash, once, blob, referer); Chrome capture
+matrix unchanged in all 4 modes (accept, slow, reject, down; the runner now waits long enough for the 10 s file). Packaged app + Chrome, ffprobe + full decode: the same 5 cases; public DASH:
+- Akamai BBB 180p + audio (SegmentTemplate): 21.2 MB, 634.6 s; Shaka Angel One 144p + audio (SegmentBase): 1.8 MB, 60.0 s
+- Axinom multi-DRM: not listed in the popup, refused by the app with the DRM message
+Test files deleted, `.abdm` restored, the 3 HKCU native messaging keys written by the test app removed. (Before the run only
+the Chrome one was seen to be absent this time; the check of the others was broken by quoting.)
+
+**Pending:**
+- **Not looked at in a window:** quality/audio choice, name of pasted links, "HLS / DASH" type (compiled only).
+- Edge and Firefox not run (Firefox build compiles; no page hook there). `android:app` not compiled.
+- WebM (VP9/Opus) tested only with local streams, not from a public one.
+- ROADMAP 4c; Phase 2 engine follow-ups.
+
+**Known bugs / issues:**
+- A setting stored while the extension starts is missed until the next change (upstream `Config.boot`, only matters for tests).
+- Live streams: HLS gets the segments listed at the start, DASH is refused.
+- `.m3u8`/`.mpd` loaded inside a Web Worker or on Firefox are not captured (the app asks the link itself).
+- Older known issues of 4a still hold.
+
+**Next session should start with:**
+Phase 5 (yt-dlp): new download type around an external `yt-dlp.exe`. First ask the user how the quality list looks in the add
+dialog (Phase 4). Plan: find yt-dlp like FFmpeg (tools folder, PATH), `-J` for formats, reuse `HLSQualityConfigurables`,
+progress template output, pause = kill + `--continue`.

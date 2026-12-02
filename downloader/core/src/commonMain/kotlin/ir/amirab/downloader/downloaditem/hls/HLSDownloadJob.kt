@@ -43,7 +43,7 @@ class HLSDownloadJob(
     val partListDb by downloadManager::partListDb
     private val parts: MutableList<MediaSegment> = mutableListOf()
 
-    private lateinit var destination: SegmentedDownloadDestination
+    private lateinit var destination: HLSDownloadDestination
 
     override fun getDestination(): DownloadDestination {
         return destination
@@ -259,17 +259,15 @@ class HLSDownloadJob(
 
     //    private val c = AtomicInteger(0)
     private fun beginDownloadParts() {
-        if (partLoopLock.isLocked) {
-            return
-        }
         activeDownloadScope?.launch {
-            if (!partLoopLock.tryLock()) {
-                return@launch
-            }
+            // MyIDM: wait for a running loop instead of skipping; it may have looked before this part was finished,
+            // then nobody would start the next one
+            partLoopLock.lock()
 //            c.incrementAndGet()
             try {
                 val activeCount = getPartDownloaderList()
-                    .count { it.active }
+                    // MyIDM: a completed part stays active for a moment, it must not take the place of the next one
+                    .count { it.active && !it.part.isCompleted }
                 val howMuchCreate = getRequestedThreadCount() - activeCount
                 if (howMuchCreate > 0) {
                     val mutableInactivePartDownloaderList = getPartDownloaderList()
@@ -437,6 +435,11 @@ class HLSDownloadJob(
 
             PartDownloadStatus.Completed -> {
                 destination.onPartCancelled(partDownloader.part)
+                // MyIDM: not every manifest tells that its media is encrypted
+                if (StreamTrack.isFirstPart(partDownloader.part) && destination.isEncryptedMp4(partDownloader.part)) {
+                    scope.launch { pause(HLSDrmProtectedException("encrypted MP4")) }
+                    return
+                }
                 if (getParts().all { it.isCompleted }) {
                     onDownloadFinished()
                 } else {
@@ -538,9 +541,9 @@ class HLSDownloadJob(
     // we should compare those and update them
     // we reset the whole if we found different duration
     private fun updateParts(
-        tracks: List<HLSTrack>
+        tracks: List<StreamTrack>
     ) {
-        val newParts = HLSSegmentPlanner.plan(tracks)
+        val newParts = StreamTrack.plan(tracks)
         val currentParts = parts
         downloadItem.duration = newParts.filter { it.track == 0 }.sumOf { it.duration }
         if (currentParts.isEmpty()) {
@@ -555,7 +558,7 @@ class HLSDownloadJob(
             val oldPart = oldPartsMap[newPart.segmentIndex]
             var newPartToAdd = newPart
             if (oldPart != null) {
-                if (oldPart.duration == newPart.duration) {
+                if (oldPart.duration == newPart.duration && oldPart.trackKey == newPart.trackKey) {
                     newPartToAdd = newPart.copy(
                         isCompleted = oldPart.isCompleted
                     )
@@ -610,6 +613,8 @@ class HLSDownloadJob(
 
     override fun onDownloadFinishedBeforeSave() {
         downloadItem.contentLength = destination.outputFile.length()
+        // not needed any more, and it can be big
+        downloadItem.capturedPlaylists = null
     }
 
     @Volatile

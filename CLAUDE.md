@@ -76,7 +76,8 @@ npm run build:chrome      # output: dist/chrome  -> chrome://extensions or edge:
 npm run watch:chrome      # rebuild on change during development
 cd e2e; npm ci; node run.mjs   # capture matrix in throwaway Chrome/Edge profiles (close the app first: needs port 15151)
 ```
-Media detection: `node media-e2e.mjs` (mock app), `--real-app` with the packaged app.
+Media detection: `node media-e2e.mjs` (mock app), `--real-app` with the packaged app, `--case hls,dash,once,blob,referer`,
+`--stream <public m3u8/mpd> --pick 180p`.
 See `e2e/README.md` for `--app-mode slow|reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
 
 Load our extension in your own Chrome/Edge (one time, by hand):
