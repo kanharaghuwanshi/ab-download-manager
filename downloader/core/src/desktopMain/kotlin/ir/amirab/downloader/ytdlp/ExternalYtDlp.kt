@@ -5,6 +5,7 @@ import ir.amirab.downloader.downloaditem.ytdlp.YtDlpEvent
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpException
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpInfo
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpRequest
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpTemporaryException
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpTool
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpTrackProgress
 import ir.amirab.util.HttpUrlUtils
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import java.io.File
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -53,6 +55,7 @@ class ExternalYtDlp(
     override suspend fun download(request: YtDlpRequest, onEvent: (YtDlpEvent) -> Unit): File {
         requireLink(request.link)
         var file: File? = null
+        rollBack(request.folder)
         // without it yt-dlp leaves video and audio in two files
         val ffmpeg = ffmpeg() ?: throw YtDlpException.FFmpegMissing()
         val arguments = YtDlpArguments.download(request, cacheFolder, jsRuntime(), ffmpeg)
@@ -67,10 +70,35 @@ class ExternalYtDlp(
             info(request.link) // tells the reason
             throw YtDlpException.Live()
         }
-        if (result.exitCode != 0) throw YtDlpErrors.of(result.stderr, result.exitCode)
+        if (result.exitCode != 0) {
+            val error = YtDlpErrors.of(result.stderr, result.exitCode)
+            if ("HTTP Error 416" in error.message.orEmpty()) {
+                // more on the disk than on the server: the file there is another one now
+                partialFiles(request.folder).forEach { it.delete() }
+                throw YtDlpTemporaryException(error.message.orEmpty())
+            }
+            throw error
+        }
         val folder = request.folder.canonicalFile
         return file?.canonicalFile?.takeIf { it.isFile && it.parentFile == folder }
             ?: throw YtDlpException.Failed("yt-dlp has not written a file")
+    }
+
+    /**
+     * yt-dlp continues a partial file at its end. The end is loaded again: after a power cut it may be damaged, and when
+     * the file was already complete servers refuse the empty rest (HTTP 416) and the download could never be finished.
+     */
+    private fun rollBack(folder: File) {
+        partialFiles(folder).forEach { file ->
+            val length = file.length() - ROLL_BACK
+            if (length <= 0) file.delete() else RandomAccessFile(file, "rw").use { it.setLength(length) }
+        }
+    }
+
+    // a partial file with a state file consists of fragments, its length belongs to the state
+    private fun partialFiles(folder: File): List<File> = folder.listFiles().orEmpty().filter {
+        it.isFile && it.name.startsWith("media.") && it.name.endsWith(".part") &&
+                !File(folder, it.name.removeSuffix(".part") + ".ytdl").exists()
     }
 
     private fun requireLink(link: String) {
@@ -160,6 +188,7 @@ class ExternalYtDlp(
 
     internal companion object {
         private const val MAX_LOG = 20_000
+        private const val ROLL_BACK = 64 * 1024L
         private val json = Json { ignoreUnknownKeys = true }
 
         fun parse(line: String): YtDlpEvent? {

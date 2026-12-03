@@ -91,7 +91,11 @@ object Worker {
             else """${MARK}I|[{"format_id": "v$height", "filesize": ${video.size}}, {"format_id": "a|7", "filesize": null, "filesize_approx": ${audio.size}.5}]"""
         )
         val out = File(folder, "media.v$height.mp4")
-        if (!out.exists()) {
+        if (mode == "fragments") {
+            val part = File(folder, "media.frag.mp4.part")
+            fragments(part, video)
+            out.writeBytes(part.readBytes())
+        } else if (!out.exists()) {
             val v = track(File(folder, "media.v$height.part"), "v$height", video, if (mode == "slow" || mode == "slowest") 30 else 8)
             if (single) out.writeBytes(v.readBytes()) else {
                 val a = track(File(folder, "media.a.part"), "a", audio, 8)
@@ -104,9 +108,27 @@ object Worker {
         println("${MARK}F|${if (mode == "outside") File(folder.parentFile, "evil.mp4").apply { writeText("x") } else out}")
     }
 
+    // like a fragmented download: the state file says what is in the partial file, not its length
+    private fun fragments(file: File, data: ByteArray) {
+        val state = File(file.path.removeSuffix(".part") + ".ytdl")
+        var position = state.takeIf { it.exists() }?.readText()?.toInt() ?: 0
+        if (position > 0 && file.length().toInt() != position) fail("ERROR: the fragments are damaged")
+        while (position < data.size) {
+            val count = minOf(50_000, data.size - position)
+            file.appendBytes(data.copyOfRange(position, position + count))
+            position += count
+            state.writeText("$position")
+            println("${MARK}P|frag|downloading|$position|NA|${data.size}.0")
+            Thread.sleep(20)
+        }
+        state.delete()
+    }
+
     private fun track(file: File, id: String, data: ByteArray, delay: Long): File {
         RandomAccessFile(file, "rw").use { out ->
             var position = out.length().toInt()
+            // what a server answers to yt-dlp when there is nothing left to ask for
+            if (position >= data.size) fail("ERROR: unable to download video data: HTTP Error 416: Requested range not satisfiable")
             out.seek(position.toLong())
             while (position < data.size) {
                 val count = minOf(50_000, data.size - position)

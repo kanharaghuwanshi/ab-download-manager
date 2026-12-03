@@ -219,6 +219,56 @@ class YtDlpEngineTest {
         assertFinished(f, id, f.startAndAwait(id), FakeYtDlp.expected(720))
     }
 
+    private suspend fun pausedInTheMiddle(f: EngineFixture): Pair<Long, File> {
+        val id = f.addYtDlp(link("slow"), "v.mp4")
+        f.manager.resume(id)
+        waitFor("some progress") { partial(id).length() > 500_000 }
+        f.manager.pause(id)
+        return id to partial(id)
+    }
+
+    @Test
+    fun killedWhenATrackWasJustComplete() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = pausedInTheMiddle(f)
+        // killed after the last byte, before the file got its final name (seen with YouTube: HTTP 416 for ever)
+        part.writeBytes(FakeYtDlp.track(FakeYtDlp.VIDEO_SIZE, 1080))
+        assertFinished(f, id, f.startAndAwait(id))
+    }
+
+    @Test
+    fun damagedEndOfAPartialFileIsLoadedAgain() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = pausedInTheMiddle(f)
+        // after a power cut the end of a file may be zeros
+        java.io.RandomAccessFile(part, "rw").use {
+            it.seek(it.length() - 30_000)
+            it.write(ByteArray(30_000))
+        }
+        assertFinished(f, id, f.startAndAwait(id))
+    }
+
+    @Test
+    fun tooLongPartialFileStartsAgain() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = pausedInTheMiddle(f)
+        part.writeBytes(ByteArray(FakeYtDlp.VIDEO_SIZE + 500_000))
+        assertFinished(f, id, f.startAndAwait(id))
+    }
+
+    @Test
+    fun fragmentsAreNotTouched() = runBlocking<Unit> {
+        val f = fixture()
+        val id = f.addYtDlp(link("fragments"), "v.mp4")
+        f.manager.resume(id)
+        val part = File(root, "data/$id/media.frag.mp4.part")
+        waitFor("some fragments") { part.length() > 500_000 }
+        f.manager.pause(id)
+        // a kill between the fragment and its state is a matter of yt-dlp
+        File(part.path.removeSuffix(".part") + ".ytdl").writeText("${part.length()}")
+        assertFinished(f, id, f.startAndAwait(id), FakeYtDlp.track(FakeYtDlp.VIDEO_SIZE, 1080))
+    }
+
     @Test
     fun newSpeedLimitIsUsedWithoutAPause() = runBlocking<Unit> {
         val f = fixture()
