@@ -23,6 +23,9 @@ import ir.amirab.downloader.downloaditem.hls.HLSDownloader
 import ir.amirab.downloader.downloaditem.http.HttpDownloadCredentials
 import ir.amirab.downloader.downloaditem.http.HttpDownloadItem
 import ir.amirab.downloader.downloaditem.http.HttpDownloader
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpDownloadItem
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpDownloader
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpTool
 import ir.amirab.downloader.media.MediaMuxer
 import ir.amirab.downloader.part.RangedParts
 import ir.amirab.downloader.utils.EmptyFileCreator
@@ -55,6 +58,7 @@ import kotlin.time.Duration.Companion.seconds
 class EngineFixture(
     val root: File,
     private val mediaMuxer: MediaMuxer? = null,
+    private val ytDlp: YtDlpTool? = null,
     val settings: DownloadSettings = DownloadSettings(
         defaultThreadCount = 8,
         minPartSize = 64 * 1024L,
@@ -90,6 +94,7 @@ class EngineFixture(
     private val registry = DownloaderRegistry().apply {
         add(HttpDownloader(lazy { client }))
         add(HLSDownloader(lazy { client }, mediaMuxer))
+        ytDlp?.let { add(YtDlpDownloader(it)) }
     }
 
     val json = Json {
@@ -99,6 +104,7 @@ class EngineFixture(
             polymorphic(IDownloadItem::class) {
                 subclass(HttpDownloadItem::class, HttpDownloadItem.serializer())
                 subclass(HLSDownloadItem::class, HLSDownloadItem.serializer())
+                subclass(YtDlpDownloadItem::class, YtDlpDownloadItem.serializer())
             }
             polymorphic(IDownloadCredentials::class) {
                 subclass(HttpDownloadCredentials::class, HttpDownloadCredentials.serializer())
@@ -160,6 +166,24 @@ class EngineFixture(
                     folder = downloadsFolder.absolutePath,
                     name = name,
                     preferredConnectionCount = connections,
+                ),
+                extraConfig = null,
+                onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,
+                context = EmptyContext,
+            )
+        )
+    }
+
+    suspend fun addYtDlp(link: String, name: String, format: String? = null, speedLimit: Long = 0): Long {
+        return manager.addDownload(
+            NewDownloadItemProps(
+                downloadItem = YtDlpDownloadItem(
+                    id = -1,
+                    folder = downloadsFolder.absolutePath,
+                    name = name,
+                    link = link,
+                    selectedFormat = format,
+                    speedLimit = speedLimit,
                 ),
                 extraConfig = null,
                 onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,
