@@ -22,6 +22,7 @@ import kotlinx.serialization.json.doubleOrNull
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -36,6 +37,11 @@ class ExternalYtDlp(
     private val command: suspend () -> List<String>,
     private val proxyEnvironment: (link: String) -> Map<String, String> = { emptyMap() },
 ) : YtDlpTool {
+    // the app is closed in the middle of a download
+    private val running = ConcurrentHashMap.newKeySet<ProcessHandle>().also { set ->
+        Runtime.getRuntime().addShutdownHook(thread(start = false, name = "end-yt-dlp") { set.forEach(::endTree) })
+    }
+
     private val cacheFolder get() = File(toolsFolder, "yt-dlp-cache")
 
     // YouTube needs one, see https://github.com/yt-dlp/yt-dlp/wiki/EJS
@@ -129,6 +135,7 @@ class ExternalYtDlp(
         cacheFolder.mkdirs()
         builder.directory(folder ?: cacheFolder)
         val process = builder.start()
+        running += process.toHandle()
         try {
             folder?.let { rememberProcess(it, process.toHandle()) }
             process.outputStream.close()
@@ -149,6 +156,7 @@ class ExternalYtDlp(
             withContext(NonCancellable) {
                 // a normal end, too: something it has started may still be there
                 endTree(process.toHandle())
+                running -= process.toHandle()
                 folder?.let { pidFile(it).delete() }
             }
         }

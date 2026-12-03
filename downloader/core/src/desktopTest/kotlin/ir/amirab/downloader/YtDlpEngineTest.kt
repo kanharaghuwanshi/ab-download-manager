@@ -152,6 +152,16 @@ class YtDlpEngineTest {
     }
 
     @Test
+    fun closingTheAppEndsYtDlp() = runBlocking<Unit> {
+        val engine = YtDlpCrashWorker.start(root, link("slowest"), File(root, "worker.log"), exitAtBytes = 500_000)
+        assertTrue(engine.waitFor(30, TimeUnit.SECONDS))
+        // now, not some time later when it has finished by itself
+        assertFalse(workerAlive())
+        val size = root.resolve("data").listFiles().orEmpty().maxOf { partial(it.name.toLongOrNull() ?: -1).length() }
+        assertTrue(size in 500_000 until FakeYtDlp.VIDEO_SIZE, "stopped at $size")
+    }
+
+    @Test
     fun anotherProgramWithTheSamePidIsNotEnded() {
         val other = ProcessBuilder(FakeYtDlp.command().first(), "-cp", System.getProperty("java.class.path"), "ir.amirab.downloader.testutil.Sleeper").start()
         try {
