@@ -18,6 +18,7 @@ import ir.amirab.downloader.monitor.ProcessingDownloadItemFactoryInputs
 import ir.amirab.downloader.monitor.ProcessingDownloadItemState
 import ir.amirab.util.compose.StringSource
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.Duration
 
 /**
  * This is a class that represent a downloader implementation details tight to the Application not just the downloader logic
@@ -56,6 +57,8 @@ abstract class DownloaderInUi<
 
     /** MyIDM: the link is clearly for this downloader, so it is asked before the others */
     open fun prefersThisLink(link: String): Boolean = false
+    /** MyIDM: how long a silent download may wait for its name, null = it comes with the request or at once */
+    open val silentNameTimeout: Duration? = null
     abstract fun createMinimumCredentials(link: String): TCredentials
     abstract fun createBareDownloadItem(
         credentials: TCredentials,

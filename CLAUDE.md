@@ -78,6 +78,8 @@ cd e2e; npm ci; node run.mjs   # capture matrix in throwaway Chrome/Edge profile
 ```
 Media detection: `node media-e2e.mjs` (mock app), `--real-app` with the packaged app, `--case hls,dash,once,blob,referer`,
 `--stream <public m3u8/mpd> --pick 180p`.
+`node ytdlp-e2e.mjs` (mock app), `--real-app` (local page, real yt-dlp; needs a clean `.abdm`). Real yt-dlp test in the engine:
+`ABDM_YTDLP_URL` (uses traffic, see `RealYtDlpTest`). Keep test rounds short: key tests and one end-to-end run per phase.
 See `e2e/README.md` for `--app-mode slow|reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
 
 Load our extension in your own Chrome/Edge (one time, by hand):

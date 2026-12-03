@@ -146,3 +146,19 @@ so they must never replace a working answer.
 **Decision:** The first part of every track is checked for encrypted MP4 sample entries (`encv`/`enca` + `sinf`/`schm`); then
 the download stops with the DRM message.
 **Reason:** Some manifests don't announce the protection; the result would be a big unplayable file.
+
+## D-026 — yt-dlp is an external program that the app controls completely · 2026-12-03
+**Decision:** Own download type around `yt-dlp.exe`. The user's yt-dlp configuration and plugins are ignored, the link is always
+the last argument after `--`, formats are only accepted in fixed forms. The app prefers its own copy (official GitHub release,
+SHA-256 from the release's checksum file, checked for updates every 7 days) to one on the PATH.
+**Reason:** A download must do what the app shows; nothing from a page or the browser may become an option.
+
+## D-027 — A killed yt-dlp download is rolled back before it continues · 2026-12-03
+**Decision:** Pausing kills the whole process tree. Before the next start the last 64 KB of a partial file are dropped, and
+fragmented downloads are put together again from their complete fragments (`--keep-fragments`).
+**Reason:** yt-dlp appends a fragment before it writes its state; a kill could leave a fragment in the file twice without any
+decode error.
+
+## D-028 — No cookies for yt-dlp · 2026-12-03
+**Decision:** The extension sends only the link of the page.
+**Reason:** yt-dlp talks to many hosts of a site, and a login should not be stored in a download. Videos behind a login fail.

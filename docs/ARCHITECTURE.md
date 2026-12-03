@@ -89,6 +89,12 @@ HLS path (`downloaditem/hls/`, mostly rewritten in Phase 4a):
 - Merging: `FFmpegMediaMuxer` reads the start time of every track and delays the later ones (`-itsoffset`).
 - Not supported: live, subtitles, DASH with several periods (see ROADMAP 4c).
 
+yt-dlp path (Phase 5): `downloaditem/ytdlp/` (common: item, credentials, `YtDlpFormat`, `YtDlpDownloadJob`, interface
+`YtDlpTool`) and `ytdlp/` (desktop: `ExternalYtDlp` runs the process, `YtDlpArguments`, `YtDlpInstaller`, `ToolFinder`).
+Media is downloaded into `downloadData/<id>`, the finished file is moved to the output. `desktop/ytdlp/YtDlpFactory.kt` connects
+it with the app's proxy and HTTP client. UI: `shared/app/.../downloaderinui/ytdlp/`. A silent add waits up to 2 minutes for the
+title (`DownloaderInUi.silentNameTimeout`). Extension: `src/ytdlp/YtDlp.ts`, payload type `"ytdlp"`.
+
 Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
 `ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
 

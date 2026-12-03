@@ -1,5 +1,8 @@
 package com.abdownloadmanager.desktop.integration
 
+import com.abdownloadmanager.integration.model.YtDlpCredentialsFromIntegration
+import com.abdownloadmanager.shared.downloaderinui.ytdlp.YtDlpNames
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpCredentials
 import com.abdownloadmanager.desktop.AppComponent
 import com.abdownloadmanager.desktop.repository.AppRepository
 import com.abdownloadmanager.integration.IntegrationHandler
@@ -64,7 +67,9 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                 folder = task.folder ?: appSettings.saveLocation.value,
                 name = task.name ?: addDownloaderInUiProps.extraConfig.suggestedName
                 ?: task.downloadSource.link.let {
-                    if (addDownloaderInUiProps.credentials is HLSDownloadCredentials) HLSLinkChecker.streamNameOf(null, it)
+                    val credentials = addDownloaderInUiProps.credentials
+                    if (credentials is HLSDownloadCredentials) HLSLinkChecker.streamNameOf(null, it)
+                    else if (credentials is YtDlpCredentials) YtDlpNames.of(null, credentials)
                     else it.substringAfterLast("/")
                 },
             ),
@@ -111,6 +116,14 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                         downloadPage = it.downloadPage,
                         selectedVariant = it.selectedVariant,
                         capturedPlaylists = it.playlists,
+                    )
+                }
+
+                is YtDlpCredentialsFromIntegration -> {
+                    YtDlpCredentials(
+                        link = it.link,
+                        downloadPage = it.downloadPage,
+                        selectedFormat = it.selectedFormat,
                     )
                 }
             }

@@ -33,6 +33,7 @@ import com.abdownloadmanager.desktop.utils.proxy.DesktopSystemProxySelectorProvi
 import com.abdownloadmanager.desktop.utils.proxy.ProxyCachingConfig
 import com.abdownloadmanager.desktop.utils.renderapi.CustomRenderApi
 import com.abdownloadmanager.integration.model.HLSDownloadCredentialsFromIntegration
+import com.abdownloadmanager.integration.model.YtDlpCredentialsFromIntegration
 import com.abdownloadmanager.integration.model.HttpDownloadCredentialsFromIntegration
 import com.abdownloadmanager.integration.model.IDownloadCredentialsFromIntegration
 import com.arkivanov.decompose.DefaultComponentContext
@@ -49,6 +50,8 @@ import com.abdownloadmanager.resources.ABDMLanguageResources
 import com.abdownloadmanager.shared.IApplicationBackgroundTracker
 import com.abdownloadmanager.shared.downloaderinui.DownloaderInUiRegistry
 import com.abdownloadmanager.shared.downloaderinui.hls.HLSDownloaderInUi
+import com.abdownloadmanager.shared.downloaderinui.ytdlp.YtDlpDownloaderInUi
+import com.abdownloadmanager.desktop.ytdlp.YtDlpFactory
 import com.abdownloadmanager.shared.downloaderinui.http.HttpDownloaderInUi
 import com.abdownloadmanager.shared.pagemanager.SettingsPageManager
 import com.abdownloadmanager.shared.platformApplicationBackgroundTracker
@@ -127,6 +130,7 @@ import ir.amirab.downloader.downloaditem.DownloadJob
 import ir.amirab.downloader.downloaditem.IDownloadCredentials
 import ir.amirab.downloader.downloaditem.IDownloadItem
 import ir.amirab.downloader.downloaditem.hls.HLSDownloader
+import ir.amirab.downloader.downloaditem.ytdlp.YtDlpDownloader
 import ir.amirab.downloader.downloaditem.http.HttpDownloadCredentials
 import ir.amirab.downloader.downloaditem.http.HttpDownloadItem
 import ir.amirab.downloader.downloaditem.http.HttpDownloader
@@ -237,6 +241,15 @@ val downloaderModule = module {
     single {
         HLSDownloaderInUi(get(), get())
     }
+    // MyIDM
+    single {
+        val toolsFolder = get<DefinedPaths>().systemDir.resolve("tools").toFile()
+        // lazy: the settings need the json, and that needs all downloaders
+        YtDlpDownloader(YtDlpFactory.create(toolsFolder.absoluteFile, inject(), inject(), inject()))
+    }
+    single {
+        YtDlpDownloaderInUi(get(), get())
+    }
     single {
         HttpDownloader(inject())
     }
@@ -247,12 +260,14 @@ val downloaderModule = module {
         DownloaderInUiRegistry().apply {
             add(get<HttpDownloaderInUi>())
             add(get<HLSDownloaderInUi>())
+            add(get<YtDlpDownloaderInUi>())
         }
     }.bind<DownloadItemStateFactory<IDownloadItem, DownloadJob>>()
     single {
         DownloaderRegistry().apply {
             add(get<HttpDownloader>())
             add(get<HLSDownloader>())
+            add(get<YtDlpDownloader>())
         }
     }
     single {
@@ -418,6 +433,10 @@ val jsonModule = module {
                     subclass(
                         HLSDownloadCredentialsFromIntegration::class,
                         HLSDownloadCredentialsFromIntegration.serializer()
+                    )
+                    subclass(
+                        YtDlpCredentialsFromIntegration::class,
+                        YtDlpCredentialsFromIntegration.serializer()
                     )
                     defaultDeserializer {
                         HttpDownloadCredentialsFromIntegration.serializer()

@@ -225,3 +225,34 @@ the Chrome one was seen to be absent this time; the check of the others was brok
 Phase 5 (yt-dlp): new download type around an external `yt-dlp.exe`. First ask the user how the quality list looks in the add
 dialog (Phase 4). Plan: find yt-dlp like FFmpeg (tools folder, PATH), `-J` for formats, reuse `HLSQualityConfigurables`,
 progress template output, pause = kill + `--continue`.
+
+## 2026-12-03 — Phase 5: yt-dlp
+**Branch:** `phase-5/yt-dlp` in both repos → merged into `main` in both. Work of two sessions; the first one was stopped by the
+user before its END steps.
+
+**Done:** see ROADMAP Phase 5.
+
+**Tested** (the user asked for fewer tests):
+- First session: whole engine suite 106 pass, 3 opt-in skipped (**before** the last commit and the app-exit hook). Real kill tests (YouTube 240p
+  and audio, archive.org, PeerTube): hash equal to a download without kills. A 480p run was only decoded, not hash checked.
+- Second session: yt-dlp tests 33 pass (26 engine, 7 unit) incl. `closingTheAppEndsYtDlp`; its failure without the hook was not
+  shown. `ytdlp-e2e.mjs` with the mock app: all checks. Packaged app + Chrome + real yt-dlp on a local page: 15.2 MB, 60 s,
+  decodes without errors. Capture matrix only `down`: 19 fallback + 1 opened in tab, nothing lost.
+- The first session had seen 16 LOST in `down`. Not seen again without the native messaging keys. Its guess, not proven: the
+  registered native host woke the real app, which took the downloads. Run the matrix only without these keys.
+
+**Pending:**
+- **Nobody has looked at the dialogs** (quality lists of HLS/DASH and yt-dlp, audio only, edit dialog).
+- The whole engine suite and the modes accept/slow/reject were not run again after the last change. Edge, Firefox, Android: not run.
+- No internet video was downloaded in the second session.
+
+**Known bugs / issues:**
+- A silent add whose file name is already in the list opens the add dialog (by design); it looked like a lost download in a
+  test because of an entry left from an earlier run. Clean `.abdm` before e2e runs.
+- yt-dlp without login: private/age-restricted videos fail. Playlist pages are refused.
+- The first session used about 450 MB for videos and 260 MB for repeated yt-dlp downloads (estimated; 300 MB were agreed).
+- Test runs of the packaged app registered its build folder for autostart (HKCU Run, "AB Download Manager"); asked the user.
+
+**Next session should start with:**
+Phase 6 (queue, scheduler, categories, auto-shutdown): ask the user which of these they miss while using the app, and whether
+the quality lists look right. Run the whole engine suite once first.
