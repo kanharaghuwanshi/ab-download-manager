@@ -30,7 +30,7 @@ incomplete, **Missing** = not there.
 | Video grabber — direct media | **Partial** | `video/*`/`audio/*` responses listed per tab in popup |
 | Video grabber — HLS | **Has** | Phase 4a: master/quality/audio, fMP4, byte range, AES-128, FFmpeg merge. 4b: links that work only once, playlists made by the page. Missing: live, subtitles |
 | Video grabber — DASH | **Has** | Phase 4b: SegmentTemplate/Timeline/List/Base, quality + audio choice. Missing: live, several periods, subtitles |
-| yt-dlp integration | **Missing** | |
+| yt-dlp integration | **Has** | Phase 5: own download type, quality/audio choice, pause/resume, installs and updates yt-dlp itself, browser button. Missing: logins (cookies), playlists, live, subtitles |
 | Refresh expired links | **Partial** | User can edit a download's link manually; no automatic refresh |
 | Mirrors | **Missing** | |
 | Torrent + magnet | **Missing** | |
@@ -111,10 +111,13 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - One-time AES-128 keys (only playlists are captured); Firefox has no page hook (MV2).
 - Qualities in the popup are in the order of the manifest, the same height twice differs only in the bitrate.
 
-### Phase 5 — yt-dlp integration `[todo]`
-- New download type backed by an external `yt-dlp.exe` process (auto-download/update into `.abdm/system/tools`).
-- Format list → picker (reuse Phase 4 dialog); progress parsing; pause = kill + `--continue`.
-- Browser button "Download with yt-dlp" for supported sites.
+### Phase 5 — yt-dlp integration `[done]` (2026-12-03)
+- [x] New download type with an external `yt-dlp.exe` (installed and updated into `.abdm/system/tools`, SHA-256 checked).
+- [x] Quality or audio only (m4a/mp3) in the add dialog (**not yet looked at in a window**); progress; pause ends the whole
+      process tree, resume continues the partial files; a yt-dlp left over from a crash is ended first; the app's proxy is used.
+- [x] Links of well-known video pages open as yt-dlp; extension: button in the popup and context menu "Download video on this
+      page" (only the link is sent, no cookies).
+- Later: logins (cookies), playlists, live, subtitles, PAC proxy.
 
 ### Phase 6 — Queue, scheduler, categories, auto-shutdown polish `[todo]`
 Mostly exists already; only fill gaps found while using it.
