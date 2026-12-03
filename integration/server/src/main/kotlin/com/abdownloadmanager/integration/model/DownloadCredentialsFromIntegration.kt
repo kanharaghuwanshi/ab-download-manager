@@ -35,6 +35,16 @@ data class HLSDownloadCredentialsFromIntegration(
     val playlists: Map<String, String>? = null,
 ) : IDownloadCredentialsFromIntegration
 
+// MyIDM: a page whose video is downloaded with yt-dlp
+@SerialName("ytdlp")
+@Serializable
+data class YtDlpCredentialsFromIntegration(
+    override val link: String,
+    override val downloadPage: String? = null,
+    override val suggestedName: String? = null,
+    val selectedFormat: String? = null,
+) : IDownloadCredentialsFromIntegration
+
 @Serializable
 data class AddDownloadOptionsFromIntegration(
     val silentAdd: Boolean = false,
