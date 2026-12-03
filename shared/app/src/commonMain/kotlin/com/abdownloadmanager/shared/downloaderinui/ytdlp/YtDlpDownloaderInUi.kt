@@ -22,6 +22,7 @@ import ir.amirab.util.compose.StringSource
 import ir.amirab.util.compose.asStringSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration.Companion.minutes
 
 /** MyIDM: the yt-dlp download type in the app */
 class YtDlpDownloaderInUi(
@@ -44,6 +45,8 @@ class YtDlpDownloaderInUi(
     override fun acceptDownloadCredentials(item: IDownloadCredentials) = item is IYtDlpCredentials
     override fun supportsThisLink(link: String) = HttpUrlUtils.isValidUrl(link)
     override fun prefersThisLink(link: String) = YtDlpNames.isVideoPage(link)
+    // the title, also the first download of yt-dlp itself
+    override val silentNameTimeout = 2.minutes
     override fun createMinimumCredentials(link: String) = YtDlpCredentials(link)
     override fun createLinkChecker(initialCredentials: YtDlpCredentials) =
         YtDlpLinkChecker(initialCredentials, downloader.tool)

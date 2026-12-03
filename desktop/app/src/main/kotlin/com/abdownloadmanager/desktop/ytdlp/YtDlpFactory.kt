@@ -22,11 +22,12 @@ object YtDlpFactory {
 
     fun create(
         toolsFolder: File,
-        client: OkHttpClient,
-        proxies: ProxyStrategyProvider,
-        scope: CoroutineScope,
+        client: Lazy<OkHttpClient>,
+        proxyProvider: Lazy<ProxyStrategyProvider>,
+        scope: Lazy<CoroutineScope>,
     ): YtDlpTool {
-        val installer = YtDlpInstaller(toolsFolder, { clientFor(client, proxies) }, scope)
+        val proxies by proxyProvider
+        val installer by lazy { YtDlpInstaller(toolsFolder, { clientFor(client.value, proxies) }, scope.value) }
         return ExternalYtDlp(
             toolsFolder = toolsFolder,
             command = {

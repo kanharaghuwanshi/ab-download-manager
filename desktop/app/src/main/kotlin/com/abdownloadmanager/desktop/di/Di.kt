@@ -244,7 +244,8 @@ val downloaderModule = module {
     // MyIDM
     single {
         val toolsFolder = get<DefinedPaths>().systemDir.resolve("tools").toFile()
-        YtDlpDownloader(YtDlpFactory.create(toolsFolder.absoluteFile, get(), get(), get()))
+        // lazy: the settings need the json, and that needs all downloaders
+        YtDlpDownloader(YtDlpFactory.create(toolsFolder.absoluteFile, inject(), inject(), inject()))
     }
     single {
         YtDlpDownloaderInUi(get(), get())

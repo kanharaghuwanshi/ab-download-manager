@@ -66,7 +66,7 @@ abstract class BaseAddSingleDownloadComponent(
     queueManager: QueueManager,
     importOptions: ImportOptions,
     id: String,
-    downloaderInUi: DownloaderInUi<IDownloadCredentials, *, *, *, *, *, *, *, *, *>,
+    private val downloaderInUi: DownloaderInUi<IDownloadCredentials, *, *, *, *, *, *, *, *, *>,
     initialCredentials: AddDownloadCredentialsInUiProps,
 ) : AddDownloadComponent(
     ctx = ctx,
@@ -419,6 +419,20 @@ abstract class BaseAddSingleDownloadComponent(
 
     fun handleSilentImport(silentImport: SilentImportOptions) {
         scope.launch {
+            // MyIDM: some downloaders have to ask for the name
+            val nameTimeout = downloaderInUi.silentNameTimeout
+            if (nameTimeout != null) {
+                val named = withTimeoutOrNull(nameTimeout) {
+                    combine(name, downloadChecker.responseResult) { name, result ->
+                        name.isNotEmpty() || result?.isFailure == true
+                    }.first { it }
+                }
+                if (named == null || name.value.isEmpty()) {
+                    // the user has to see why, the download must not get lost
+                    _shouldShowWindow.value = true
+                    return@launch
+                }
+            }
             try {
                 withTimeout(2.seconds) {
                     // ensure all values are set!
