@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Opt-in, real internet: `ABDM_YTDLP_URL` = a video page. Installs yt-dlp from its release into a temp folder, kills the
  * engine hard three times during the download, finishes it and decodes the whole file.
+ * Uses traffic: the video is downloaded twice. `ABDM_YTDLP_TOOLS` = folder to keep yt-dlp in.
  * Optional: `ABDM_YTDLP_FORMAT` (video:360, audio:m4a ...), `ABDM_YTDLP_NAME` (v.mp4), `ABDM_YTDLP_KILLS`.
  */
 class RealYtDlpTest {
@@ -102,7 +103,8 @@ class RealYtDlpTest {
 
     companion object {
         fun tool(root: File): ExternalYtDlp {
-            val tools = File(root, "tools").absoluteFile
+            // kept between runs when set, so yt-dlp is not downloaded every time
+            val tools = (System.getenv("ABDM_YTDLP_TOOLS")?.let(::File) ?: File(root, "tools")).absoluteFile
             val installer = YtDlpInstaller(tools, { okhttp3.OkHttpClient() }, CoroutineScope(SupervisorJob()))
             return ExternalYtDlp(tools, {
                 val (file, failure) = installer.findOrInstall()

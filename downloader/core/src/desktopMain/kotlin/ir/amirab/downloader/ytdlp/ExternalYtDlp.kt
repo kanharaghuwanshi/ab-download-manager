@@ -85,21 +85,26 @@ class ExternalYtDlp(
     }
 
     /**
-     * yt-dlp continues a partial file at its end. The end is loaded again: after a power cut it may be damaged, and when
-     * the file was already complete servers refuse the empty rest (HTTP 416) and the download could never be finished.
+     * Every end of yt-dlp may be a hard one (pause, crash), so only what is safe is continued:
+     * - One partial file is continued at its end. The end is loaded again: after a power cut it may be damaged, and when the
+     *   file was already complete servers refuse the empty rest (HTTP 416) and the download could never be finished.
+     * - Fragments: yt-dlp appends a fragment first and writes its state after that, in between the fragment would be added
+     *   twice. Complete fragments have their final name, so the file is put together again from them (--keep-fragments).
      */
     private fun rollBack(folder: File) {
+        val names = folder.list().orEmpty().filter { it.startsWith("media.") }
+        val fragmented = names.filter { it.endsWith(".ytdl") }.map { it.removeSuffix(".ytdl") + ".part" } +
+                names.filter { it.contains(FRAGMENT) }.map { it.substringBefore(FRAGMENT) + ".part" }
+        names.filter { it.endsWith(".ytdl") || it in fragmented || it.contains(FRAGMENT) && it.endsWith(".part") }
+            .forEach { File(folder, it).delete() }
         partialFiles(folder).forEach { file ->
             val length = file.length() - ROLL_BACK
             if (length <= 0) file.delete() else RandomAccessFile(file, "rw").use { it.setLength(length) }
         }
     }
 
-    // a partial file with a state file consists of fragments, its length belongs to the state
-    private fun partialFiles(folder: File): List<File> = folder.listFiles().orEmpty().filter {
-        it.isFile && it.name.startsWith("media.") && it.name.endsWith(".part") &&
-                !File(folder, it.name.removeSuffix(".part") + ".ytdl").exists()
-    }
+    private fun partialFiles(folder: File): List<File> = folder.listFiles().orEmpty()
+        .filter { it.isFile && it.name.startsWith("media.") && it.name.endsWith(".part") && !it.name.contains(FRAGMENT) }
 
     private fun requireLink(link: String) {
         if (!HttpUrlUtils.isValidUrl(link)) throw YtDlpException.Failed("only http(s) links are supported")
@@ -189,6 +194,7 @@ class ExternalYtDlp(
     internal companion object {
         private const val MAX_LOG = 20_000
         private const val ROLL_BACK = 64 * 1024L
+        private const val FRAGMENT = ".part-Frag"
         private val json = Json { ignoreUnknownKeys = true }
 
         fun parse(line: String): YtDlpEvent? {

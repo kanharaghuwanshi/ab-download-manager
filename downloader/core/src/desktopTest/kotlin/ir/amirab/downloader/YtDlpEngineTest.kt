@@ -256,17 +256,45 @@ class YtDlpEngineTest {
         assertFinished(f, id, f.startAndAwait(id))
     }
 
-    @Test
-    fun fragmentsAreNotTouched() = runBlocking<Unit> {
-        val f = fixture()
+    private suspend fun fragmentsInTheMiddle(f: EngineFixture): Pair<Long, File> {
         val id = f.addYtDlp(link("fragments"), "v.mp4")
         f.manager.resume(id)
         val part = File(root, "data/$id/media.frag.mp4.part")
-        waitFor("some fragments") { part.length() > 500_000 }
+        waitFor("some fragments") { part.length() > 1_000_000 }
         f.manager.pause(id)
-        // a kill between the fragment and its state is a matter of yt-dlp
-        File(part.path.removeSuffix(".part") + ".ytdl").writeText("${part.length()}")
+        return id to part
+    }
+
+    @Test
+    fun killedBetweenAFragmentAndItsState() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = fragmentsInTheMiddle(f)
+        // the fragment is in the file, the state does not know it: it would be there twice
+        val state = File(part.path.removeSuffix(".part") + ".ytdl")
+        state.writeText("${part.length() / 50_000 - 1}")
         assertFinished(f, id, f.startAndAwait(id), FakeYtDlp.track(FakeYtDlp.VIDEO_SIZE, 1080))
+    }
+
+    @Test
+    fun killedWhileAFragmentIsAppendedOrLoaded() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = fragmentsInTheMiddle(f)
+        part.appendBytes(ByteArray(12_345))
+        val next = part.parentFile.listFiles()!!.mapNotNull { Regex("-Frag(\\d+)$").find(it.name)?.groupValues?.get(1)?.toInt() }.max() + 1
+        File("${part.path}-Frag$next.part").writeBytes(ByteArray(100))
+        assertFinished(f, id, f.startAndAwait(id), FakeYtDlp.track(FakeYtDlp.VIDEO_SIZE, 1080))
+    }
+
+    @Test
+    fun loadedFragmentsAreNotLoadedAgain() = runBlocking<Unit> {
+        val f = fixture()
+        val (id, part) = fragmentsInTheMiddle(f)
+        val first = File("${part.path}-Frag1")
+        val time = first.lastModified()
+        f.manager.resume(id)
+        waitFor("more fragments") { part.length() > 1_500_000 }
+        assertEquals(time, first.lastModified())
+        f.manager.pause(id)
     }
 
     @Test

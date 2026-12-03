@@ -2,6 +2,7 @@ package ir.amirab.downloader.testutil
 
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.file.Files
 import kotlin.system.exitProcess
 
 /**
@@ -93,7 +94,7 @@ object Worker {
         val out = File(folder, "media.v$height.mp4")
         if (mode == "fragments") {
             val part = File(folder, "media.frag.mp4.part")
-            fragments(part, video)
+            fragments(part, video, "--keep-fragments" in args)
             out.writeBytes(part.readBytes())
         } else if (!out.exists()) {
             val v = track(File(folder, "media.v$height.part"), "v$height", video, if (mode == "slow" || mode == "slowest") 30 else 8)
@@ -108,18 +109,28 @@ object Worker {
         println("${MARK}F|${if (mode == "outside") File(folder.parentFile, "evil.mp4").apply { writeText("x") } else out}")
     }
 
-    // like a fragmented download: the state file says what is in the partial file, not its length
-    private fun fragments(file: File, data: ByteArray) {
-        val state = File(file.path.removeSuffix(".part") + ".ytdl")
-        var position = state.takeIf { it.exists() }?.readText()?.toInt() ?: 0
-        if (position > 0 && file.length().toInt() != position) fail("ERROR: the fragments are damaged")
-        while (position < data.size) {
-            val count = minOf(50_000, data.size - position)
-            file.appendBytes(data.copyOfRange(position, position + count))
-            position += count
-            state.writeText("$position")
-            println("${MARK}P|frag|downloading|$position|NA|${data.size}.0")
-            Thread.sleep(20)
+    /**
+     * The way yt-dlp handles fragments: every one is loaded into a file of its own (renamed when complete), then appended
+     * to the partial file, and only after that the state file is written. Without a state file it appends from the first
+     * fragment on, to whatever there is.
+     */
+    private fun fragments(part: File, data: ByteArray, keep: Boolean) {
+        val state = File(part.path.removeSuffix(".part") + ".ytdl")
+        val size = 50_000
+        for (index in (state.takeIf { it.exists() }?.readText()?.toInt() ?: 0) until data.size / size) {
+            val fragment = File("${part.path}-Frag${index + 1}")
+            if (!fragment.exists()) {
+                val loading = File("${fragment.path}.part")
+                loading.writeBytes(data.copyOfRange(index * size, index * size + size / 2))
+                Thread.sleep(10)
+                loading.appendBytes(data.copyOfRange(index * size + size / 2, (index + 1) * size))
+                Files.move(loading.toPath(), fragment.toPath())
+            }
+            part.appendBytes(fragment.readBytes())
+            println("${MARK}P|frag|downloading|${part.length()}|NA|${data.size}.0")
+            Thread.sleep(10)
+            state.writeText("${index + 1}")
+            if (!keep) fragment.delete()
         }
         state.delete()
     }

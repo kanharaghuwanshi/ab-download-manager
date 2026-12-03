@@ -28,7 +28,8 @@ internal object YtDlpArguments {
         addAll(common(cacheFolder, jsRuntime))
         // a missing fragment would be skipped silently by default
         add("--abort-on-unavailable-fragments")
-        addAll(listOf("--continue", "--no-mtime", "--retries", "5", "--fragment-retries", "10"))
+        // the fragments are needed to continue safely, see ExternalYtDlp.rollBack
+        addAll(listOf("--continue", "--keep-fragments", "--no-mtime", "--retries", "5", "--fragment-retries", "10"))
         addAll(listOf("--concurrent-fragments", request.fragmentConnections.toString()))
         if (request.bytesPerSecond > 0) addAll(listOf("--limit-rate", request.bytesPerSecond.toString()))
         addAll(listOf("--break-match-filters", "!is_live & !playlist_index", "--playlist-items", "1"))
