@@ -167,7 +167,7 @@ decode error.
 **Decision:** The power action of a queue (shut down, sleep...) runs only when its last event was a finished download and
 nothing failed or was paused. A failed or paused item gives a notification instead. Removing the last item is not an end.
 **Reason:** Before, pausing or a dead link at the end could shut the PC down; a user leaving the PC overnight rather wants to
-see the failed item than a PC that is off. (Shutdown with a failed item would be the IDM way; revisit if wanted.)
+see the failed item than a PC that is off. IDM shuts down anyway; the user confirmed on 2026-12-04 that they want it this way.
 
 ## D-030 — The scheduler looks at the clock, and the global schedule is only a default · 2026-12-04
 **Decision:** Every queue waits at most 20 s and then compares the clock with its schedule; only the latest change since the
