@@ -145,6 +145,8 @@ class LinkRefreshManager(
                         )
                     ),
                     NotificationType.Warning,
+                    // own tag: the "Link refreshed" of the right file must not replace this warning
+                    kind = "otherFile",
                 )
                 return@withLock false
             }
@@ -174,9 +176,10 @@ class LinkRefreshManager(
         title: ir.amirab.util.compose.StringSource,
         description: ir.amirab.util.compose.StringSource,
         type: NotificationType,
+        kind: String = "state",
     ) {
         runCatching {
-            notificationSender().sendNotification("refreshLink=$id", title, description, type)
+            notificationSender().sendNotification("refreshLink=$id:$kind", title, description, type)
         }
     }
 

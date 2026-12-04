@@ -314,7 +314,9 @@ only docs changed since).
   2. Second copy without mirrors, paused at ~25%, "Refresh Link" → "Waiting for a new link" (user confirmed). The browser part was
      sent by curl to `/add` (same `addDownloadByGui` as the extension's HTTP and native messaging paths): first a file of another
      size (not taken), then `mini.iso` from mirrors.kernel.org with a Referer → the item took the new link and header, resumed,
-     completed, checksum OK (SHA-256). The notifications themselves were not confirmed by the user at the time of writing.
+     completed, checksum OK (SHA-256). User confirmed: "Waiting" and "Link refreshed" notifications came; the wrong file opened the
+     normal add dialog and did not touch the item, but "Not the same file" was not seen. Cause: all refresh notifications used one
+     tag, so "Link refreshed" 6 s later replaced it. Fixed after the test (own tag for that warning); compiled, **not run again**.
 - `.abdm` backed up to `%USERPROFILE%\.abdm-backup-phase7-20261204-1125` before the app run; the test downloads are still in the list
   (two `mini.iso` in `Downloads\ABDM\Compressed`).
 
@@ -326,7 +328,7 @@ only docs changed since).
 
 **Known bugs / issues:**
 - Right after the first download the "All" list looked empty in the user's screenshot (the item was saved as Completed); after an
-  app restart it was shown (under "Compressed"). Cause unknown, not reproduced; maybe upstream.
+  app restart it is shown in "All" too (user confirmed). Cause unknown, not reproduced; maybe upstream.
 - The new Checksum column is hidden for users with a saved table layout; turn it on by right-clicking the header.
 - Refresh Link matches by name or "the only waiting item"; with two waiting items and other names the next download is not taken.
 - Mirrors are probed at every start/retry (a few small requests); a slow mirror is not measured, only failures move parts away.
