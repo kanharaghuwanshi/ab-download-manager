@@ -15,13 +15,13 @@ incomplete, **Missing** = not there.
 | Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (74 tests incl. HLS and DASH, + opt-in real-internet kill test) |
+| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (127 tests incl. HLS, DASH, yt-dlp, queues; 3 opt-in real-internet tests) |
 | Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
-| Scheduler (days + start/stop time) | **Has** | `ScheduleTimes` per queue |
-| Categories (by extension, folder per category) | **Has** | `shared/app/.../util/category` |
-| Auto-shutdown after download / queue | **Has** | `PowerActionConfig.Type.Shutdown`, power-action alert window |
+| Scheduler (days + start/stop time) | **Has** | `ScheduleTimes` per queue; Phase 6: by the clock (sleep), over midnight, missed starts made up, scheduler for all queues |
+| Categories (by extension, folder per category) | **Has** | `shared/app/.../util/category`; URL patterns, a host name matches that host and its sub domains (Phase 6) |
+| Auto-shutdown after download / queue | **Has** | Phase 6: shut down, sleep, hibernate or exit the app; only when the queue really completed |
 | Per-host settings, proxy (incl. PAC/system), DNS-over-HTTPS, custom UA | **Has** | settings pages |
 | Batch download (pattern links), clipboard, CLI, QR share | **Has** | |
 | Checksum | **Partial** | Expected checksum stored per item + manual checker page; **no auto-verify on finish** |
@@ -119,10 +119,17 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
       page" (only the link is sent, no cookies).
 - Later: logins (cookies), playlists, live, subtitles, PAC proxy.
 
-### Phase 6 — Queue, scheduler, categories, auto-shutdown polish `[todo]`
-Mostly exists already; only fill gaps found while using it.
-- Global scheduler (not only per-queue), more power actions (sleep/hibernate/exit app), category rules by
-  URL/host, sound/notification options, "download later".
+### Phase 6 — Queue, scheduler, categories, auto-shutdown polish `[done]` (2026-12-04)
+- [x] Fixed: a queue whose last item failed or was paused counted as complete (could shut the PC down); quick queue
+      events were lost by the debounce; an item downloaded outside the queue was not waited for.
+- [x] Scheduler by the clock (a long delay did not count PC sleep), stop time over midnight belongs to the start day, a start
+      missed while the app was closed is made up (not when the user stopped the queue in that window).
+- [x] Scheduler for all queues (Settings > Download Engine), for queues without their own; empty queues are left alone.
+- [x] "When Done": nothing, shut down, sleep, hibernate, exit the app (queue and single download); the alert can't run twice.
+- [x] Notification when a queue is done (completed/failed/paused counts, can be turned off); "Later" button in the add dialog
+      (Main queue, not started); category URL patterns: host names match only that host and its sub domains.
+- Not done / later: sleep and hibernate never really run (this PC has Modern Standby); dialogs not looked at in a window;
+  "download later" in the multi-add dialog; a power action stops downloads of other queues too (as before).
 
 ### Phase 7 — Link refresh, mirrors, checksum verify `[todo]`
 - Refresh expired link: re-open source page/redirect link with captured cookies; "refresh address" flow like IDM
