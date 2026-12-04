@@ -294,3 +294,44 @@ the native messaging keys come back (they had been missing since 03:19, cause un
 **Next session should start with:**
 Ask the user to look at the new settings/dialogs (and the old quality dialogs) and to try sleep once by hand. Then Phase 7
 (link refresh, mirrors, checksum verify). Run the whole engine suite once first.
+
+## 2026-12-04 — Phase 7: Link refresh, mirrors, checksum verify
+**Branch:** `phase-7/links-mirrors-checksum` → merged into `main` (app repo only; the extension was not changed).
+
+**Before the phase:** the whole engine suite was not run again at the start (user's choice: it ran at the end of Phase 6 and
+only docs changed since).
+
+**Done:** see ROADMAP Phase 7, D-031, D-032, D-033.
+
+**Tested** (short, as the user wants):
+- Engine suite after the engine change: 133 pass, 0 fail, 3 opt-in skipped (HLS/DASH tests ran). New `MirrorDownloadTest` (6):
+  parts on both servers, main server goes offline in the middle, main link 503 at start, mirror with another size not used,
+  cookies stay on their host, a resting link is skipped. Not shown that they fail on the old code (the feature did not exist).
+- Real internet, opt-in `RealMirrorTest`, Debian `mini.iso` (64 MB), SHA-256 equal to Debian's SHA256SUMS:
+  4 links (deb.debian.org + 3 mirrors) 20 s; first link dead (404) + 2 mirrors 29 s. Bytes per mirror were not measured there.
+- Packaged app, user clicked in the window (computer use can't reach the app: it is not in the Start menu):
+  1. Add dialog with checksum + Mirrors field → completed in 17 s, Checksum column "OK (SHA-256)" (user confirmed with a screenshot).
+  2. Second copy without mirrors, paused at ~25%, "Refresh Link" → "Waiting for a new link" (user confirmed). The browser part was
+     sent by curl to `/add` (same `addDownloadByGui` as the extension's HTTP and native messaging paths): first a file of another
+     size (not taken), then `mini.iso` from mirrors.kernel.org with a Referer → the item took the new link and header, resumed,
+     completed, checksum OK (SHA-256). The notifications themselves were not confirmed by the user at the time of writing.
+- `.abdm` backed up to `%USERPROFILE%\.abdm-backup-phase7-20261204-1125` before the app run; the test downloads are still in the list
+  (two `mini.iso` in `Downloads\ABDM\Compressed`).
+
+**Pending:**
+- A real click in Chrome on a page for "Refresh Link" (and the download page opening) was not done; extension unchanged.
+- The "Verify Checksum" menu action, a mismatch result and the edit dialog's Mirrors field were not tried in the window.
+- Still not looked at: Phase 4/5/6 dialogs listed in earlier entries (quality lists, When Done, Later, scheduler settings).
+- Android code compiles? Not checked (`HttpDownloadItem` got a new field with a default; Android does not construct it by name).
+
+**Known bugs / issues:**
+- Right after the first download the "All" list looked empty in the user's screenshot (the item was saved as Completed); after an
+  app restart it was shown (under "Compressed"). Cause unknown, not reproduced; maybe upstream.
+- The new Checksum column is hidden for users with a saved table layout; turn it on by right-clicking the header.
+- Refresh Link matches by name or "the only waiting item"; with two waiting items and other names the next download is not taken.
+- Mirrors are probed at every start/retry (a few small requests); a slow mirror is not measured, only failures move parts away.
+- Strings of Phase 7 are only in English.
+
+**Next session should start with:**
+Phase 8 (torrent + magnet): decide the engine first in DECISIONS (libtorrent binding vs external aria2c; licence check). Ask the
+user whether "All" shows the downloads now, and to try Refresh Link once from a real page in Chrome.
