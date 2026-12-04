@@ -319,6 +319,8 @@ class DownloadManager(
         return status is DownloadJobStatus.CanBeResumed
     }
 
+    override fun isJobActive(id: Long): Boolean = getJobStatusOf(id) is DownloadJobStatus.IsActive
+
     suspend fun stopAll(
         context: DownloadItemContext = EmptyContext,
     ) {

@@ -4,6 +4,7 @@ import arrow.optics.copy
 import com.abdownloadmanager.desktop.storage.DesktopExtraDownloadItemSettings
 import com.abdownloadmanager.desktop.storage.PageStatesStorage
 import com.abdownloadmanager.resources.Res
+import com.abdownloadmanager.desktop.pages.settings.QueueSettings
 import com.abdownloadmanager.shared.pagemanager.DownloadErrorDialogManager
 import com.abdownloadmanager.shared.repository.BaseAppRepository
 import com.abdownloadmanager.shared.singledownloadpage.BaseSingleDownloadComponent
@@ -69,25 +70,13 @@ class DesktopSingleDownloadComponent(
 
     val onCompletion by lazy {
         listOf(
-            BooleanConfigurable(
-                title = Res.string.download_item_settings_shutdown_on_completion.asStringSource(),
-                description = Res.string.download_item_settings_shutdown_on_completion_description.asStringSource(),
+            // MyIDM: shut down, sleep, hibernate or exit the app
+            QueueSettings.powerActionOnCompletion(
+                description = Res.string.power_action_on_completion_download_description.asStringSource(),
                 backedBy = extraDownloadItemSettingsFlow.mapTwoWayStateFlow(
-                    map = {
-                        it.powerActionTypeOnFinish != null
-                    },
-                    unMap = {
-                        copy(
-                            powerActionTypeOnFinish = when (it) {
-                                true -> PowerActionConfig.Type.Shutdown
-                                false -> null
-                            },
-                        )
-                    }
+                    map = { it.powerActionTypeOnFinish },
+                    unMap = { copy(powerActionTypeOnFinish = it) },
                 ),
-                describe = {
-                    it.asToggledStringSource()
-                },
             ),
             BooleanConfigurable(
                 title = Res.string.download_item_settings_show_download_completion_dialog.asStringSource(),

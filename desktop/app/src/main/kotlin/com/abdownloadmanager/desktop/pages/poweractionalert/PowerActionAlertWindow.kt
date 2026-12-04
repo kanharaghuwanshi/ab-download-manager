@@ -38,6 +38,9 @@ import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.util.ui.theme.LocalUiScale
 import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 import ir.amirab.util.compose.asStringSource
+import ir.amirab.util.compose.StringSource
+import ir.amirab.util.desktop.poweraction.PowerActionConfig
+import ir.amirab.resources.contracts.MyStringResource
 import ir.amirab.util.compose.resources.myStringResource
 import ir.amirab.util.desktop.screen.applyUiScale
 
@@ -71,7 +74,7 @@ private fun PowerActionAlertWindow(
         onRequestMinimize = null,
         onRequestToggleMaximize = null,
         windowController = rememberWindowController(
-            title = myStringResource(Res.string.shutdown_alert),
+            title = PowerActionTexts.of(component.powerActionConfig.type).title.rememberString(),
         ),
     ) {
         PowerActionAlertPage(component)
@@ -86,6 +89,7 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
     val cancel = component::performCancel
     val performPowerActionNow = component::performPowerAction
     val remainingSeconds = remainingTime / 1000
+    val texts = PowerActionTexts.of(component.powerActionConfig.type)
     Column {
         Row(
             Modifier
@@ -145,9 +149,9 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
             Column {
                 Text(
                     if (powerActionError == null) {
-                        myStringResource(Res.string.system_shutdown_soon)
+                        texts.soon.rememberString()
                     } else {
-                        myStringResource(Res.string.system_shutdown_failed)
+                        texts.failed.rememberString()
                     },
                     fontSize = myTextSizes.x3l,
                     fontWeight = FontWeight.Bold,
@@ -162,7 +166,7 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
                 ) {
                     Spacer(Modifier.height(4.dp))
                     val description = if (powerActionError == null) {
-                        myStringResource(Res.string.system_shutdown_soon_description)
+                        texts.description.rememberString()
                     } else {
                         (powerActionError
                             .localizedMessage
@@ -193,6 +197,7 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
         Actions(
             modifier = Modifier,
             isShuttingDown = component.isShuttingDown.collectAsState().value,
+            nowText = texts.now.rememberString(),
             cancel = cancel,
             performPowerActionNow = performPowerActionNow,
         )
@@ -203,6 +208,7 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
 private fun Actions(
     modifier: Modifier,
     isShuttingDown: Boolean,
+    nowText: String,
     cancel: () -> Unit,
     performPowerActionNow: () -> Unit,
 ) {
@@ -223,7 +229,7 @@ private fun Actions(
             horizontalArrangement = Arrangement.End,
         ) {
             ActionButton(
-                Res.string.shutdown_now.asStringSource().rememberString(),
+                nowText,
                 enabled = !isShuttingDown,
                 modifier = Modifier,
                 onClick = performPowerActionNow,
@@ -235,5 +241,45 @@ private fun Actions(
                 onClick = cancel,
             )
         }
+    }
+}
+
+/** MyIDM: the alert is for every power action, not only for shut down */
+private class PowerActionTexts(
+    val title: StringSource,
+    val soon: StringSource,
+    val description: StringSource,
+    val failed: StringSource,
+    val now: StringSource,
+) {
+    companion object {
+        fun of(type: PowerActionConfig.Type): PowerActionTexts = when (type) {
+            PowerActionConfig.Type.Shutdown -> PowerActionTexts(
+                Res.string.shutdown_alert.asStringSource(),
+                Res.string.system_shutdown_soon.asStringSource(),
+                Res.string.system_shutdown_soon_description.asStringSource(),
+                Res.string.system_shutdown_failed.asStringSource(),
+                Res.string.shutdown_now.asStringSource(),
+            )
+
+            PowerActionConfig.Type.Sleep -> other(
+                Res.string.power_action_sleep, Res.string.power_action_sleep_soon, Res.string.power_action_sleep_soon_description,
+            )
+
+            PowerActionConfig.Type.Hibernate -> other(
+                Res.string.power_action_hibernate, Res.string.power_action_hibernate_soon,
+                Res.string.power_action_hibernate_soon_description,
+            )
+
+            PowerActionConfig.Type.ExitApp -> other(
+                Res.string.power_action_exit_app, Res.string.power_action_exit_app_soon,
+                Res.string.power_action_exit_app_soon_description,
+            )
+        }
+
+        private fun other(title: MyStringResource, soon: MyStringResource, description: MyStringResource) = PowerActionTexts(
+            title.asStringSource(), soon.asStringSource(), description.asStringSource(),
+            Res.string.power_action_failed.asStringSource(), Res.string.power_action_now.asStringSource(),
+        )
     }
 }

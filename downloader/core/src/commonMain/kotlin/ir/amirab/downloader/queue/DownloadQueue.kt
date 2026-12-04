@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTime::class)
+
 package ir.amirab.downloader.queue
 
 import ir.amirab.downloader.DownloadManagerEvents
@@ -13,8 +15,12 @@ import ir.amirab.util.coroutines.debounce
 import ir.amirab.util.guardedEntry
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import ir.amirab.downloader.utils.ExceptionUtils
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
 
 
 class DownloadQueue(
@@ -22,6 +28,9 @@ class DownloadQueue(
     val persistedData: DownloadQueuePersistedDataAccess,
     val downloadEvents: DownloadManagerMinimalControl,
     val onQueueEvent: (QueueEvent) -> Unit,
+    // MyIDM: used when this queue has no schedule of its own; null = there is none
+    private val globalSchedule: StateFlow<ScheduleTimes?> = MutableStateFlow(null),
+    private val clock: Clock = Clock.System,
 ) {
     private val scope = CoroutineScope(SupervisorJob())
 
@@ -47,6 +56,16 @@ class DownloadQueue(
     private val canceledItems = mutableSetOf<Long>()
     private val trimmedItems = mutableSetOf<Long>()
 
+    // MyIDM: for the summary of OnQueueBecomesEmpty
+    private val failedItems = mutableSetOf<Long>()
+    private var completedCount = 0
+
+    // what happened since the last OnQueueBecomesEmpty; kept here, an argument of the debounced call can get lost
+    private enum class Change { Finished, Canceled }
+
+    @Volatile
+    private var lastChange: Change? = null
+
     private val _queueActiveFlow = MutableStateFlow(false)
     val activeFlow = _queueActiveFlow.asStateFlow()
     val isQueueActive: Boolean get() = activeFlow.value
@@ -59,6 +78,7 @@ class DownloadQueue(
         booted.action {
             startListenerJob()
             setupAutoStartAndStop()
+            globalSchedule.drop(1).onEach { setupAutoStartAndStop() }.launchIn(scope)
             setupAutoSave()
         }
     }
@@ -67,11 +87,6 @@ class DownloadQueue(
         queueModel.onEach {
             persist()
         }.launchIn(scope)
-    }
-
-    private fun setupAutoStartAndStop() {
-        setUpAutoStartJob()
-        setUpAutoStopJob()
     }
 
     private fun setActive(v: Boolean) {
@@ -84,23 +99,25 @@ class DownloadQueue(
     }
 
     private fun onDownloadCanceled(id: Long, e: Throwable) {
-        val removed = activeItems.remove(id)
+        activeItems.remove(id)
         if (isQueueActive) {
             if (!trimmedItems.remove(id)) {
                 canceledItems.add(id)
+                if (!ExceptionUtils.isNormalCancellation(e)) failedItems.add(id)
+                lastChange = Change.Canceled
             }
         }
-        shake(
-            itemChangeHappened = removed,
-        )
+        shake()
     }
 
 
     private fun onDownloadFinished(id: Long) {
         removeFromQueue(id)
-        shake(
-            itemChangeHappened = true,
-        )
+        if (isQueueActive) {
+            completedCount++
+            lastChange = Change.Finished
+        }
+        shake()
     }
 
     fun start() {
@@ -108,6 +125,10 @@ class DownloadQueue(
 //        println("on start queue")
         canceledItems.clear()
         trimmedItems.clear()
+        failedItems.clear()
+        completedCount = 0
+        lastChange = null
+        stoppedByUserAt(null)
         ensureBooted()
         setActive(true)
 //        println("starting")
@@ -124,30 +145,40 @@ class DownloadQueue(
     }
 
     private fun shake(
-        itemChangeHappened: Boolean = false,
         delayed: Boolean = true,
     ) {
         if (delayed) {
-            debouncedShake(itemChangeHappened)
+            debouncedShake()
         } else {
-            actualShake(itemChangeHappened)
+            actualShake()
         }
     }
 
-    private fun actualShake(
-        itemChangeHappened: Boolean = false
-    ): Boolean {
+    private fun actualShake() {
 //        println("shake queue")
-        return when {
-            !isQueueActive -> false
+        when {
+            !isQueueActive -> {}
             activeItems.isEmpty() && (getDownloadableItemFromQueue() == null) -> {
+                // MyIDM: an item that the user downloads outside of the queue isn't done yet
+                if (getQueueModel().queueItems.any { it !in canceledItems && downloadEvents.isJobActive(it) }) return
                 if (stopQueueOnEmpty) {
                     stop()
                 }
-                if (itemChangeHappened) {
-                    onEvent(QueueEvent.OnQueueBecomesEmpty(id))
+                lastChange?.let { change ->
+                    lastChange = null
+                    val left = getQueueModel().queueItems.filter { it in canceledItems }
+                    onEvent(
+                        QueueEvent.OnQueueBecomesEmpty(
+                            queueId = id,
+                            completed = completedCount,
+                            failed = left.count { it in failedItems },
+                            paused = left.count { it !in failedItems },
+                            // removing the last item is not the end of the work
+                            lastOneFinished = change == Change.Finished,
+                        )
+                    )
+                    completedCount = 0
                 }
-                false
             }
 
             else -> {
@@ -156,7 +187,6 @@ class DownloadQueue(
                 } else if (activeItems.size > maxConcurrent) {
                     trim()
                 }
-                true
             }
         }
     }
@@ -169,9 +199,6 @@ class DownloadQueue(
     val debouncedShake = scope.debounce(
         fn = ::actualShake,
         delayMillis = 500,
-        previousValueMerge = { wasItemChangeHappened, itemChangeHappened ->
-            wasItemChangeHappened || itemChangeHappened
-        }
     )
 
     private var listenerJob: Job? = null
@@ -193,61 +220,74 @@ class DownloadQueue(
 
                 is DownloadManagerEvents.OnJobCompleted -> onDownloadFinished(it.downloadItem.id)
                 is DownloadManagerEvents.OnJobStarted -> {}
-                is DownloadManagerEvents.OnJobStarting -> {}
+                is DownloadManagerEvents.OnJobStarting -> {
+                    // MyIDM: resumed by the user, not a left over item any more
+                    canceledItems.remove(it.downloadItem.id)
+                    failedItems.remove(it.downloadItem.id)
+                }
                 is DownloadManagerEvents.OnJobChanged -> {}
                 is DownloadManagerEvents.OnJobRemoved -> onDownloadRemoved(it.downloadItem.id)
             }
         }.launchIn(scope)
     }
 
-    private var autoStartJob: Job? = null
-    private fun cancelAutoStartJob() {
-        autoStartJob?.cancel()
-        autoStartJob = null
-    }
+    // MyIDM: one job looks at the clock. A single long delay is not enough: it does not count the time the PC sleeps.
+    private var scheduleJob: Job? = null
 
-    private fun setUpAutoStartJob() {
-        cancelAutoStartJob()
-        val scheduleTimes = scheduleTimes
-        if (scheduleTimes.enabledStartTime) {
-            autoStartJob = scope.launch {
-                val now = System.currentTimeMillis()
-                delay((scheduleTimes.getNearestTimeToStart() - now).milliseconds)
-                val wasActive = isQueueActive
-                onEvent(QueueEvent.OnQueueStartTimeReached(id, wasActive))
-                start()
-                //wait a little
-                delay(1.seconds)
-                //for tomorrow
-                setUpAutoStartJob()
+    private fun effectiveSchedule(): ScheduleTimes? = scheduleTimes.takeIf { it.isEnabled } ?: globalSchedule.value?.takeIf { it.isEnabled }
+    private fun startsEmpty() = scheduleTimes.isEnabled
+
+    @Synchronized
+    private fun setupAutoStartAndStop() {
+        scheduleJob?.cancel()
+        val times = effectiveSchedule() ?: return
+        val schedule = QueueSchedule(times)
+        scheduleJob = scope.launch {
+            var last = clock.now()
+            while (true) {
+                val next = schedule.nextChange(last)
+                val wait = next?.let { it - clock.now() } ?: MAX_SCHEDULE_WAIT
+                delay(wait.coerceIn(100.milliseconds, MAX_SCHEDULE_WAIT))
+                val now = clock.now()
+                when (val change = schedule.changeBetween(last, now)) {
+                    is QueueSchedule.Change.Start -> startBySchedule()
+                    is QueueSchedule.Change.Stop -> {
+                        // long ago (the PC has slept): stop, but don't shut down a PC that was just woken up
+                        val onTime = now - change.at < 2.minutes
+                        val wasActive = isQueueActive
+                        stopAsync()
+                        onEvent(QueueEvent.QueueEndTimeReached(id, wasActive && onTime))
+                    }
+
+                    null -> {}
+                }
+                last = now
             }
         }
     }
 
-    private var autoStopJob: Job? = null
-    private fun cancelAutoStopJob() {
-        autoStopJob?.cancel()
-        autoStopJob = null
+    private fun startBySchedule() {
+        // the global schedule is for all queues, an empty one would start the next download that is added "for later"
+        if (getQueueModel().queueItems.isEmpty() && !startsEmpty()) return
+        onEvent(QueueEvent.OnQueueStartTimeReached(id, isQueueActive))
+        if (!isQueueActive) start()
     }
 
-    private fun setUpAutoStopJob() {
-        cancelAutoStopJob()
-        val scheduleTimes = scheduleTimes
-        if (scheduleTimes.enabledEndTime) {
-            autoStopJob = scope.launch {
-                val now = System.currentTimeMillis()
-                delay((scheduleTimes.getNearestTimeToStop() - now).milliseconds)
-                val wasActive = isQueueActive
-                onEvent(QueueEvent.QueueEndTimeReached(id, wasActive))
-                stop()
-                //wait a little
-                delay(1.seconds)
-                //for tomorrow
-                setUpAutoStopJob()
-            }
-        }
+    /** MyIDM: the app was not running at the start time. Not again when the user has stopped the queue in this time window. */
+    fun startIfScheduleWasMissed() {
+        val windowStart = effectiveSchedule()?.let { QueueSchedule(it).windowStart(clock.now()) } ?: return
+        val stoppedAt = getQueueModel().stoppedByUserAt
+        if (stoppedAt != null && stoppedAt >= windowStart.toEpochMilliseconds()) return
+        startBySchedule()
     }
 
+    /** MyIDM: [stop] by a button, see [startIfScheduleWasMissed] */
+    fun stopByUser() {
+        stoppedByUserAt(clock.now().toEpochMilliseconds())
+        stop()
+    }
+
+    private fun stoppedByUserAt(time: Long?) = _queueModel.update { it.copy(stoppedByUserAt = time) }
 
     private fun onDownloadRemoved(id: Long) {
         removeFromQueue(id)
@@ -485,9 +525,7 @@ class DownloadQueue(
                     .distinct()
             )
         }
-        shake(
-            itemChangeHappened = true
-        )
+        shake()
     }
 
     fun clearQueue() {
@@ -497,6 +535,7 @@ class DownloadQueue(
         activeItems.clear()
         canceledItems.clear()
         trimmedItems.clear()
+        failedItems.clear()
     }
 
     fun removeFromQueue(ids: List<Long>) {
@@ -511,6 +550,7 @@ class DownloadQueue(
             activeItems.remove(id)
             canceledItems.remove(id)
             trimmedItems.remove(id)
+            failedItems.remove(id)
         }
     }
 
@@ -519,10 +559,13 @@ class DownloadQueue(
     }
 
     fun dispose() {
-        cancelAutoStartJob()
-        cancelAutoStopJob()
+        scheduleJob?.cancel()
         listenerJob?.cancel()
         scope.cancel()
         listenerJob = null
+    }
+
+    private companion object {
+        val MAX_SCHEDULE_WAIT = 20.seconds
     }
 }

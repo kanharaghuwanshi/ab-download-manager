@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import ir.amirab.util.compose.IIconResolver
 import ir.amirab.util.compose.IconSource
 import ir.amirab.util.compose.LocalIconFromUriResolver
-import ir.amirab.util.wildcardMatch
+import ir.amirab.util.UrlPattern
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -75,10 +75,8 @@ data class Category(
             return true
         }
         return acceptedUrlPatterns.any {
-            wildcardMatch(
-                pattern = it,
-                input = url
-            )
+            // MyIDM: a host name matches only that host (and its sub domains)
+            UrlPattern.matches(it, url)
         }
     }
 }

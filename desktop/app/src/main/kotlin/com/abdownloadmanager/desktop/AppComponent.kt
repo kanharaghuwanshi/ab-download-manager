@@ -1,6 +1,10 @@
 package com.abdownloadmanager.desktop
 
 import com.abdownloadmanager.UpdateManager
+import com.abdownloadmanager.shared.util.queue.QueueOptionsStorage
+import ir.amirab.downloader.queue.QueueEvent
+import ir.amirab.util.compose.asStringSourceWithARgs
+import kotlinx.coroutines.flow.filterIsInstance
 import com.abdownloadmanager.desktop.pages.addDownload.multiple.DesktopAddMultiDownloadComponent
 import com.abdownloadmanager.desktop.pages.addDownload.single.DesktopAddSingleDownloadComponent
 import com.abdownloadmanager.desktop.pages.batchdownload.DesktopBatchDownloadComponent
@@ -577,12 +581,20 @@ class AppComponent(
         )
     }
 
+    // MyIDM
+    private val queueOptions: QueueOptionsStorage by inject()
+
     init {
         downloadSystem
             .downloadEvents
             .onEach {
                 onNewDownloadEvent(it)
             }
+            .launchIn(scope)
+        // MyIDM: downloads started by a queue have no notification of their own
+        queueManager.queueEvents
+            .filterIsInstance<QueueEvent.OnQueueBecomesEmpty>()
+            .onEach { onQueueDone(it) }
             .launchIn(scope)
 //        IntegrationPortBroadcaster.cleanOnClose()
         integration
@@ -607,6 +619,24 @@ class AppComponent(
                     }
                 }
             }.launchIn(scope)
+    }
+
+    private fun onQueueDone(event: QueueEvent.OnQueueBecomesEmpty) {
+        // only paused by the user: nothing to tell
+        if (!queueOptions.notifyWhenQueueIsDone.value || event.completed + event.failed == 0) return
+        val name = runCatching { queueManager.getQueue(event.queueId).getQueueModel().name }.getOrNull() ?: return
+        sendNotification(
+            tag = "queueId=${event.queueId}",
+            title = Res.string.queue_done_title.asStringSourceWithARgs(Res.string.queue_done_title_createArgs(name = name)),
+            description = Res.string.queue_done_summary.asStringSourceWithARgs(
+                Res.string.queue_done_summary_createArgs(
+                    completed = event.completed.toString(),
+                    failed = event.failed.toString(),
+                    paused = event.paused.toString(),
+                )
+            ),
+            type = if (event.failed > 0) NotificationType.Error else NotificationType.Success,
+        )
     }
 
     private fun onNewDownloadEvent(it: DownloadManagerEvents) {
@@ -1211,6 +1241,7 @@ class AppComponent(
                 onBeforePowerAction = {
                     downloadSystem.stopAnything()
                 },
+                exitApp = { exitApp() },
             )
         }
     ).subscribeAsStateFlow()

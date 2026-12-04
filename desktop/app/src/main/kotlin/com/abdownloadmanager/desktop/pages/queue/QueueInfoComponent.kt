@@ -9,6 +9,7 @@ import androidx.compose.runtime.toMutableStateList
 import com.abdownloadmanager.desktop.storage.DesktopExtraQueueSettings
 import com.abdownloadmanager.shared.storage.ExtraQueueSettingsStorage
 import com.abdownloadmanager.resources.Res
+import com.abdownloadmanager.desktop.pages.settings.QueueSettings
 import com.abdownloadmanager.shared.ui.configurable.item.BooleanConfigurable
 import com.abdownloadmanager.shared.ui.configurable.item.DayOfWeekConfigurable
 import com.abdownloadmanager.shared.ui.configurable.item.IntConfigurable
@@ -221,25 +222,13 @@ class QueueInfoComponent(
                             it.asToggledStringSource()
                         },
                     ),
-                    BooleanConfigurable(
-                        title = Res.string.queue_shutdown_on_completion.asStringSource(),
-                        description = Res.string.queue_shutdown_on_completion_description.asStringSource(),
+                    // MyIDM: shut down, sleep, hibernate or exit the app
+                    QueueSettings.powerActionOnCompletion(
+                        description = Res.string.power_action_on_completion_queue_description.asStringSource(),
                         backedBy = extraDownloadItemSettingsFlow.mapTwoWayStateFlow(
-                            map = {
-                                it.powerActionTypeOnFinish != null
-                            },
-                            unMap = {
-                                copy(
-                                    powerActionTypeOnFinish = when (it) {
-                                        true -> PowerActionConfig.Type.Shutdown
-                                        false -> null
-                                    },
-                                )
-                            },
+                            map = { it.powerActionTypeOnFinish },
+                            unMap = { copy(powerActionTypeOnFinish = it) },
                         ),
-                        describe = {
-                            it.asToggledStringSource()
-                        },
                     )
                 ),
             ),

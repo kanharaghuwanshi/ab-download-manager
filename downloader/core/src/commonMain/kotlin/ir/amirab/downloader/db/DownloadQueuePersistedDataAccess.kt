@@ -14,6 +14,8 @@ data class QueueModel(
     val queueItems: List<Long> = emptyList(),
     val scheduledTimes: ScheduleTimes = ScheduleTimes.default(),
     val stopQueueOnEmpty:Boolean=false,
+    // MyIDM: epoch milliseconds
+    val stoppedByUserAt: Long? = null,
 )
 /**
  * CRUD all queues

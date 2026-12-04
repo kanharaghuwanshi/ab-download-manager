@@ -8,6 +8,9 @@ data class PowerActionConfig(
         Shutdown,
         Hibernate,
         Sleep,
+
+        // MyIDM: only closes the app, done by the app itself
+        ExitApp,
     }
 }
 

@@ -68,6 +68,7 @@ class DownloadSystem(
             failedDownloads.boot()
             onDownloadCompletionActionRunner.startListening()
             onQueueEventActionRunner.startListening()
+            queueManager.startMissedSchedules()
         }
     }
 
