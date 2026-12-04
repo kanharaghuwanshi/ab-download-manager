@@ -36,21 +36,36 @@ class HttpPartDownloader(
     val strictMode: Boolean,
     partSplitLock: Any,
     minPartProvider: MinPartSizeProvider,
+    // MyIDM: mirrors; null = always [credentials]
+    private val sourcePicker: ((partDownloader: HttpPartDownloader) -> IHttpDownloadCredentials)? = null,
+    private val onSourceResult: ((link: String, success: Boolean) -> Unit)? = null,
 ) : PartDownloader<RangedPart>(
     part = part,
     getDestWriter = getDestWriter
 ) {
 
 
+    /** MyIDM: the link of the last connection (main link or a mirror) */
+    @Volatile
+    var currentLink: String? = null
+        private set
+
     private suspend fun establishConnection(
         from: Long,
         to: Long?,
     ): Connection<HttpResponseInfo> {
-        val connect = client.connect(credentials, from, to)
+        // MyIDM: a retry means the link used before failed (connection or transfer)
+        if (tries > 0) {
+            currentLink?.let { onSourceResult?.invoke(it, false) }
+        }
+        val selected = sourcePicker?.invoke(this) ?: credentials
+        currentLink = selected.link
+        val connect = client.connect(selected, from, to)
         // make sure this is a 2xx response
         kotlin.runCatching {
             connect.responseInfo.expectSuccess()
         }
+            .onSuccess { onSourceResult?.invoke(selected.link, true) }
             .onFailure {
                 // close connection before throwing exception
                 kotlin.runCatching {

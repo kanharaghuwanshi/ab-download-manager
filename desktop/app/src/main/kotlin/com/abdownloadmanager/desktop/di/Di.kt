@@ -205,6 +205,25 @@ val downloaderModule = module {
     single {
         QueueManager(get(), get(), get<QueueOptionsStorage>().activeGlobalSchedule)
     }
+    // MyIDM: "refresh link" (take the next captured browser download as the new link of an item)
+    single {
+        com.abdownloadmanager.desktop.linkrefresh.LinkRefreshManager(
+            scope = get(),
+            downloadSystem = get(),
+            client = get(),
+            notificationSender = { get<NotificationSender>() },
+        )
+    }
+    // MyIDM: checks the expected checksum when a download completes
+    single {
+        com.abdownloadmanager.shared.util.checksum.ChecksumVerifier(
+            downloadManager = get<DownloadManager>(),
+            scope = get(),
+            resultFile = get<DefinedPaths>().downloadDbDir.resolve("checksum_results.json").toFile(),
+            fileSaver = get(),
+            getOutputFile = { get<DownloadManager>().calculateOutputFile(it) },
+        )
+    }
     single {
         DownloadFoldersRegistry()
     }

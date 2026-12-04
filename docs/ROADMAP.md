@@ -15,7 +15,7 @@ incomplete, **Missing** = not there.
 | Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (127 tests incl. HLS, DASH, yt-dlp, queues; 3 opt-in real-internet tests) |
+| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (134 tests incl. HLS, DASH, yt-dlp, queues, mirrors; 4 opt-in real-internet tests) |
 | Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
@@ -24,15 +24,15 @@ incomplete, **Missing** = not there.
 | Auto-shutdown after download / queue | **Has** | Phase 6: shut down, sleep, hibernate or exit the app; only when the queue really completed |
 | Per-host settings, proxy (incl. PAC/system), DNS-over-HTTPS, custom UA | **Has** | settings pages |
 | Batch download (pattern links), clipboard, CLI, QR share | **Has** | |
-| Checksum | **Partial** | Expected checksum stored per item + manual checker page; **no auto-verify on finish** |
+| Checksum | **Has** | Phase 7: expected checksum (MD5/SHA-1/SHA-256/SHA-512) checked automatically when a download completes; Checksum column, notification, "Verify Checksum"; manual checker page |
 | Chrome/Edge integration | **Has** | 17/17 capturable test cases caught in Chrome (2026-12-02), no file lost when the app is down, slow or refusing; native messaging works. Edge last tested in Phase 3. POST/blob/data stay in the browser by design |
 | Browser context menu | **Has** | "Download with AB DM", "download selected links", Phase 3: "download all links on this page" |
 | Video grabber — direct media | **Partial** | `video/*`/`audio/*` responses listed per tab in popup |
 | Video grabber — HLS | **Has** | Phase 4a: master/quality/audio, fMP4, byte range, AES-128, FFmpeg merge. 4b: links that work only once, playlists made by the page. Missing: live, subtitles |
 | Video grabber — DASH | **Has** | Phase 4b: SegmentTemplate/Timeline/List/Base, quality + audio choice. Missing: live, several periods, subtitles |
 | yt-dlp integration | **Has** | Phase 5: own download type, quality/audio choice, pause/resume, installs and updates yt-dlp itself, browser button. Missing: logins (cookies), playlists, live, subtitles |
-| Refresh expired links | **Partial** | User can edit a download's link manually; no automatic refresh |
-| Mirrors | **Missing** | |
+| Refresh expired links | **Has** | Phase 7: "Refresh Link" takes the next browser download of the same size as the new link (IDM-like); no automatic refresh without the browser |
+| Mirrors | **Has** | Phase 7: Mirrors field (add/edit), parts spread over all links, failing links skipped, main link down at start handled |
 | Torrent + magnet | **Missing** | |
 | Post-download actions (extract, FFmpeg convert, run command) | **Missing** | Hook exists: `actions/onevennts/getOnDownloadCompletionAction.kt` |
 | LAN web UI for phone | **Missing** | Local Ktor server exists but bound to 127.0.0.1 with only add/ping/queues |
@@ -131,11 +131,14 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Not done / later: sleep and hibernate never really run (this PC has Modern Standby); dialogs not looked at in a window;
   "download later" in the multi-add dialog; a power action stops downloads of other queues too (as before).
 
-### Phase 7 — Link refresh, mirrors, checksum verify `[todo]`
-- Refresh expired link: re-open source page/redirect link with captured cookies; "refresh address" flow like IDM
-  (catch the new link from browser for an existing download).
-- Mirrors: multiple URLs per item, segments spread across mirrors, failover.
-- Checksum auto-verify after completion (MD5/SHA-1/SHA-256/SHA-512), result shown in list.
+### Phase 7 — Link refresh, mirrors, checksum verify `[done]` (2026-12-04)
+- [x] Checksum auto-verify after completion (MD5/SHA-1/SHA-256/SHA-512): Checksum column, notification, "Verify Checksum" (D-033).
+- [x] "Refresh Link" like IDM: opens the download page, the next browser download of the same file (same size) gives the item its
+      new link and cookies, then it resumes; another size is added as a normal download (D-031).
+- [x] Mirrors: Mirrors field in add/edit, parts spread over all links, a failing link rests (failover), main link down at start,
+      cookies only to the same host (D-032).
+- Later: automatic refresh without the browser (e.g. re-open a redirect link that hands out signed links); refresh for HLS /
+  yt-dlp items; mirrors from the browser extension / metalink files; per-link speed in the progress window.
 
 ### Phase 8 — Torrent + magnet `[todo]`
 - Pick engine (decide in DECISIONS.md first): libtorrent binding vs external aria2c process. Licence check needed.

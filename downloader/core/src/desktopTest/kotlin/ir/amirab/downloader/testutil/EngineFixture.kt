@@ -139,6 +139,7 @@ class EngineFixture(
         name: String,
         connections: Int? = null,
         speedLimit: Long = 0,
+        mirrors: List<String>? = null,
     ): Long {
         return manager.addDownload(
             NewDownloadItemProps(
@@ -149,6 +150,7 @@ class EngineFixture(
                     name = name,
                     preferredConnectionCount = connections,
                     speedLimit = speedLimit,
+                    mirrors = mirrors,
                 ),
                 extraConfig = null,
                 onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,

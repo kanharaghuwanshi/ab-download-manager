@@ -29,12 +29,20 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     val queueManager by inject<QueueManager>()
     val appSettings by inject<AppRepository>()
     private val downloaderInUiRegistry by inject<DownloaderInUiRegistry>()
+    private val linkRefreshManager by inject<com.abdownloadmanager.desktop.linkrefresh.LinkRefreshManager>()
 
     override suspend fun addDownloadByGui(
         request: AddDownloadsFromIntegration
     ) {
-        val list = request.items
         val options = request.options
+        // MyIDM: a download the user caught to refresh the link of an existing item is not added
+        val list = request.items.filterNot { item ->
+            item is HttpDownloadCredentialsFromIntegration && linkRefreshManager.tryTake(
+                HttpDownloadCredentials(link = item.link, headers = item.headers, downloadPage = item.downloadPage),
+                item.suggestedName,
+            )
+        }
+        if (list.isEmpty()) return
         appComponent.externalCredentialComingIntoApp(
             list.map {
                 convertToDownloadSystemCredentials(it)

@@ -33,6 +33,8 @@ data class HttpDownloadItem(
     override var preferredConnectionCount: Int? = null,
     override var speedLimit: Long = 0,//0 is unlimited
     override var fileChecksum: String? = null,
+    // MyIDM: other links of the same file; parts are spread over them, failing ones are skipped
+    var mirrors: List<String>? = null,
 ) : IDownloadItem, IHttpDownloadCredentials {
     override fun copy(
         id: Option<Long>,
@@ -172,6 +174,7 @@ fun HttpDownloadItem.applyFrom(other: HttpDownloadItem) {
     speedLimit = other.speedLimit
 
     fileChecksum = other.fileChecksum
+    mirrors = other.mirrors
 }
 
 fun HttpDownloadItem.withHttpCredentials(credentials: IHttpDownloadCredentials) = apply {

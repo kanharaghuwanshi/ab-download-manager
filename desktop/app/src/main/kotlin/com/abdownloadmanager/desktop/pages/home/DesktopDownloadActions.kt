@@ -18,6 +18,8 @@ import ir.amirab.util.osfileutil.FileUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import ir.amirab.downloader.monitor.isFinished
+import ir.amirab.util.flow.mapStateFlow
 
 class DesktopDownloadActions(
     scope: CoroutineScope,
@@ -60,6 +62,39 @@ class DesktopDownloadActions(
         }
     )
 
+    // MyIDM: check finished downloads against their expected checksum again
+    val verifyChecksumAction = simpleAction(
+        title = Res.string.verify_checksum.asStringSource(),
+        icon = MyIcons.check,
+        checkEnable = selections.mapStateFlow { list -> list.any { it.isFinished() } },
+        onActionPerformed = {
+            scope.launch {
+                val verifier = org.koin.mp.KoinPlatform.getKoin()
+                    .get<com.abdownloadmanager.shared.util.checksum.ChecksumVerifier>()
+                selections.value
+                    .filter { it.isFinished() }
+                    .forEach { state ->
+                        downloadSystem.getDownloadItemById(state.id)?.let { verifier.verify(it) }
+                    }
+            }
+        }
+    )
+
+    // MyIDM: take the next download caught in the browser as the new link of this item
+    val refreshLinkAction = simpleAction(
+        title = Res.string.refresh_link.asStringSource(),
+        icon = MyIcons.refresh,
+        checkEnable = selections.mapStateFlow { list -> list.size == 1 && !list.first().isFinished() },
+        onActionPerformed = {
+            scope.launch {
+                val item = selections.value.singleOrNull() ?: return@launch
+                org.koin.mp.KoinPlatform.getKoin()
+                    .get<com.abdownloadmanager.desktop.linkrefresh.LinkRefreshManager>()
+                    .startRefresh(item.id)
+            }
+        }
+    )
+
     val menu: List<MenuItem> = buildMenu {
         +openFileAction
         if (FileUtils.isOpenFileWithSupported) {
@@ -82,7 +117,9 @@ class DesktopDownloadActions(
             +copyDownloadCredentialsAsQRAction
         }
         +editDownloadAction
+        +refreshLinkAction
         +fileChecksumAction
+        +verifyChecksumAction
         +openDownloadDialogAction
     }
 }

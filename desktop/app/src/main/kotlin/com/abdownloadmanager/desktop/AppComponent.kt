@@ -583,6 +583,7 @@ class AppComponent(
 
     // MyIDM
     private val queueOptions: QueueOptionsStorage by inject()
+    private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject()
 
     init {
         downloadSystem
@@ -595,6 +596,10 @@ class AppComponent(
         queueManager.queueEvents
             .filterIsInstance<QueueEvent.OnQueueBecomesEmpty>()
             .onEach { onQueueDone(it) }
+            .launchIn(scope)
+        // MyIDM: result of the automatic checksum check
+        checksumVerifier.finishedResults
+            .onEach { (item, result) -> onChecksumChecked(item, result) }
             .launchIn(scope)
 //        IntegrationPortBroadcaster.cleanOnClose()
         integration
@@ -619,6 +624,39 @@ class AppComponent(
                     }
                 }
             }.launchIn(scope)
+    }
+
+    private fun onChecksumChecked(
+        item: IDownloadItem,
+        result: com.abdownloadmanager.shared.util.checksum.ChecksumVerifyResult,
+    ) {
+        val tag = "checksum=${item.id}"
+        when (result) {
+            is com.abdownloadmanager.shared.util.checksum.ChecksumVerifyResult.Matched -> sendNotification(
+                tag = tag,
+                title = Res.string.checksum_matched_title.asStringSource(),
+                description = Res.string.checksum_matched_description.asStringSourceWithARgs(
+                    Res.string.checksum_matched_description_createArgs(name = item.name, algorithm = result.algorithm)
+                ),
+                type = NotificationType.Success,
+            )
+
+            is com.abdownloadmanager.shared.util.checksum.ChecksumVerifyResult.Mismatched -> sendNotification(
+                tag = tag,
+                title = Res.string.checksum_mismatched_title.asStringSource(),
+                description = Res.string.checksum_mismatched_description.asStringSourceWithARgs(
+                    Res.string.checksum_mismatched_description_createArgs(name = item.name, algorithm = result.algorithm)
+                ),
+                type = NotificationType.Error,
+            )
+
+            is com.abdownloadmanager.shared.util.checksum.ChecksumVerifyResult.Failed -> sendNotification(
+                tag = tag,
+                title = Res.string.checksum_failed_title.asStringSource(),
+                description = "${item.name}: ${result.reason}".asStringSource(),
+                type = NotificationType.Warning,
+            )
+        }
     }
 
     private fun onQueueDone(event: QueueEvent.OnQueueBecomesEmpty) {

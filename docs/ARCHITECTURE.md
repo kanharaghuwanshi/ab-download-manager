@@ -106,6 +106,13 @@ it has none of its own. `QueueEvent.OnQueueBecomesEmpty` carries completed/faile
 `isComplete`. Power actions: `PowerActionConfig.Type` (+ `ExitApp`, done by `PowerActionComponent`), Windows sleep/hibernate
 via `SetSuspendState` in `PowerActionWindows`.
 
+Mirrors (MyIDM, Phase 7, D-032): `HttpDownloadItem.mirrors` (other links of the same file). `HttpDownloadJob` probes the main
+link (`probeMainLinkOrMirror`; when it fails, the first mirror that answers gives the size, ETags only from the main link) and
+then keeps the mirrors with the same size and range support (`checkMirrors`). `http/MirrorSources.kt` picks a link for every
+new connection of a part (fewest connections; a link that failed twice rests 30 s) and builds the request for a mirror
+(cookies/auth only on the same host). `HttpPartDownloader` asks it through `sourcePicker` and reports through `onSourceResult`
+(a retry counts as a failure of the link used before). Without mirrors it always returns the item itself, as upstream.
+
 ## Engine tests (MyIDM, `downloader/core/src/desktopTest`)
 
 - `testutil/TestHttpServer.kt` — JDK `HttpServer` on 127.0.0.1 with per-file knobs: range on/off, ETag, no
@@ -132,6 +139,7 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
       queues/                   queue definitions
       categories/categories.json
       extra_download_settings/  per-download extras (e.g. power action on finish)
+      checksum_results.json     MyIDM: result of the automatic checksum check per download id (D-033)
     options/                    proxy, dns, per-host settings
     app.lock, app.port          single-instance lock + live port
   system/
@@ -150,7 +158,12 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
   `settings`, `queue`, `category`, `checksum`, `batchdownload`, `poweractionalert`, `perhostsettings`, `singleDownloadPage`.
 - `actions/onevennts/` — on-download-completion and on-queue-event actions (power action, cleanup). **Hook point
   for post-download actions (checksum auto-verify, extract, FFmpeg).**
-- `integration/IntegrationHandlerImp.kt` — implements `IntegrationHandler` for the Ktor server.
+- `integration/IntegrationHandlerImp.kt` — implements `IntegrationHandler` for the Ktor server. MyIDM: browser downloads go
+  through `LinkRefreshManager.tryTake` first.
+- MyIDM Phase 7: `linkrefresh/LinkRefreshManager.kt` ("Refresh Link" menu action, D-031: wait 3 min for the same file from the
+  browser, probe size, replace link/headers/ETag, resume). `shared/app/.../util/checksum/ChecksumVerifier.kt` (booted in
+  `MainApplication`): hashes a completed download that has `fileChecksum`, results shown in the Checksum column
+  (`pages/home/sections/ChecksumCell.kt`), as a notification (`AppComponent.onChecksumChecked`) and re-run by "Verify Checksum".
 - `nativemessaging/` + `cli/nativemessaging` — native messaging host + manifest installer for browsers.
 - `cli/` — `ABDownloadManagerCli` commands (add http/hls, pause, resume, remove, show, gui).
 

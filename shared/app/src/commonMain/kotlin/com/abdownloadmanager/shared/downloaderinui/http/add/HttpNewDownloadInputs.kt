@@ -24,6 +24,7 @@ import ir.amirab.util.compose.StringSource
 import ir.amirab.util.compose.asStringSource
 import ir.amirab.util.compose.asStringSourceWithARgs
 import ir.amirab.util.flow.combineStateFlows
+import com.abdownloadmanager.shared.util.mirrors.MirrorLinks
 import ir.amirab.util.flow.createMutableStateFlowFromStateFlow
 import ir.amirab.util.flow.mapStateFlow
 import ir.amirab.util.flow.mapTwoWayStateFlow
@@ -48,7 +49,9 @@ class HttpNewDownloadInputs(
     private var threadCount = MutableStateFlow(null as Int?)
     private var speedLimit = MutableStateFlow(0L)
     private var fileChecksum = MutableStateFlow(null as FileChecksum?)
-    override val downloadItem: StateFlow<HttpDownloadItem> = combineStateFlows(
+    // MyIDM: other links of the same file
+    private val mirrorsText = MutableStateFlow("")
+    private val baseDownloadItem: StateFlow<HttpDownloadItem> = combineStateFlows(
         this.credentials,
         this.folder,
         this.name,
@@ -80,6 +83,12 @@ class HttpNewDownloadInputs(
             fileChecksum = fileChecksum?.toString()
         ).withCredentials(credentials)
     }
+    override val downloadItem: StateFlow<HttpDownloadItem> = combineStateFlows(
+        baseDownloadItem,
+        mirrorsText,
+    ) { item, mirrors ->
+        item.copy(mirrors = MirrorLinks.parse(mirrors))
+    }
 
     override val downloadJobConfig: StateFlow<DownloadJobExtraConfig?> = MutableStateFlow(null)
 
@@ -109,6 +118,12 @@ class HttpNewDownloadInputs(
             Res.string.download_item_settings_file_checksum.asStringSource(),
             Res.string.download_item_settings_file_checksum_description.asStringSource(),
             backedBy = fileChecksum,
+            describe = { EmptyStringSource }
+        ),
+        StringConfigurable(
+            Res.string.download_item_settings_mirrors.asStringSource(),
+            Res.string.download_item_settings_mirrors_description.asStringSource(),
+            backedBy = mirrorsText,
             describe = { EmptyStringSource }
         ),
         IntConfigurable(

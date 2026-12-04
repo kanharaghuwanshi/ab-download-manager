@@ -176,3 +176,28 @@ A stop time not later than the start time is on the next day. The global schedul
 never starts an empty queue. A missed start is made up at app start, but not in a window in which the user stopped the queue.
 **Reason:** A single long `delay` misses times after PC sleep; a PC woken in the morning must not shut down because of the
 night's stop time; "Download later" items must not start because an empty queue was made active.
+
+## D-031 — Refresh link takes the next captured download of the same size · 2026-12-04
+**Decision:** "Refresh Link" (HTTP downloads only) pauses the item, opens its download page and waits 3 minutes. The next
+download the browser sends belongs to it when the file name is the same, or when it is the only waiting item. The link is
+probed first: a different size (or a web page) means another file, so it is added as a normal download and the item keeps its
+old link. When the size is the same, the item takes the new link, headers (cookies) and the new ETag, then resumes.
+**Reason:** IDM's "refresh download address" works the same way. Signed CDN links of the same file often come from another
+server with another ETag; refusing them would make refresh useless, and the user asked for exactly this link. The size check
+keeps a wrong click from mixing two files.
+
+## D-032 — Mirrors: same size and range support, cookies stay on their host · 2026-12-04
+**Decision:** An HTTP item may have `mirrors` (other links of the same file). At every start the engine probes them and uses
+only those with the same size and range support. Each new connection takes the link with the fewest connections; a link that
+fails twice in a row rests 30 s (failover). When the main link does not answer at start, the first mirror that answers gives
+the size; ETags are compared only for answers of the main link. Cookie/Authorization headers and username/password are sent to
+a mirror only when it is on the same host as the main link.
+**Reason:** Real mirrors are different servers (different ETags), so only the size can be compared. Spreading by connection
+count needs no speed measurement and gives the slow server fewer bytes anyway (its parts take longer, the fast server's parts
+are split dynamically). Sending a site's cookies to another host would leak them.
+
+## D-033 — Checksum results live outside the download item · 2026-12-04
+**Decision:** The automatic checksum check stores its results in `download_db/checksum_results.json` (one map), not in the
+download item. A result is forgotten when the download starts again or is removed.
+**Reason:** Keeps the upstream item format unchanged (easier upstream sync); the result is derived data that can always be
+computed again ("Verify Checksum").
