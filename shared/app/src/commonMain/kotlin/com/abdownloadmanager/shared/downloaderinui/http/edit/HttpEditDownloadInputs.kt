@@ -25,6 +25,7 @@ import ir.amirab.util.compose.StringSource
 import ir.amirab.util.compose.asStringSource
 import ir.amirab.util.compose.asStringSourceWithARgs
 import ir.amirab.util.flow.mapTwoWayStateFlow
+import com.abdownloadmanager.shared.util.mirrors.MirrorLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -48,6 +49,18 @@ class HttpEditDownloadInputs(
     linkCheckerFactory = linkCheckerFactory,
     editDownloadCheckerFactory = editDownloadCheckerFactory,
 ) {
+
+    // MyIDM: own text state, a half typed link must stay in the field
+    private val mirrorsText = MutableStateFlow(MirrorLinks.format(currentDownloadItem.value.mirrors))
+
+    init {
+        mirrorsText.onEach { text ->
+            val mirrors = MirrorLinks.parse(text)
+            if (editedDownloadItem.value.mirrors != mirrors) {
+                editedDownloadItem.value = editedDownloadItem.value.copy(mirrors = mirrors)
+            }
+        }.launchIn(scope)
+    }
 
     override val configurableList = listOf(
         ToggleableSpeedLimitConfigurable(
@@ -83,6 +96,12 @@ class HttpEditDownloadInputs(
                     copy(fileChecksum = it?.toString())
                 }
             ),
+            describe = { EmptyStringSource }
+        ),
+        StringConfigurable(
+            Res.string.download_item_settings_mirrors.asStringSource(),
+            Res.string.download_item_settings_mirrors_description.asStringSource(),
+            backedBy = mirrorsText,
             describe = { EmptyStringSource }
         ),
         IntConfigurable(
@@ -198,6 +217,7 @@ class HttpEditDownloadInputs(
         speedLimit = edited.speedLimit
 
         fileChecksum = edited.fileChecksum
+        mirrors = edited.mirrors
     }
 
     override fun applyEditedItemTo(item: HttpDownloadItem) {

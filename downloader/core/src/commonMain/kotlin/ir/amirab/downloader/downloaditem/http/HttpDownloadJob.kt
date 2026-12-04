@@ -3,6 +3,7 @@ package ir.amirab.downloader.downloaditem.http
 import ir.amirab.downloader.DownloadManager
 import ir.amirab.downloader.connection.HttpDownloaderClient
 import ir.amirab.downloader.connection.response.expectSuccess
+import ir.amirab.downloader.connection.response.HttpResponseInfo
 import ir.amirab.downloader.destination.DownloadDestination
 import ir.amirab.downloader.destination.SimpleDownloadDestination
 import ir.amirab.downloader.downloaditem.DownloadJob
@@ -34,6 +35,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * alive object that responsible for download a file
  */
 
+private const val MIRROR_CHECK_TIMEOUT = 20_000L
+
 class HttpDownloadJob(
     override val downloadItem: HttpDownloadItem,
     downloadManager: DownloadManager,
@@ -51,6 +54,9 @@ class HttpDownloadJob(
 
     var supportsConcurrent: Boolean? = null
         private set
+
+    // MyIDM: main link + usable mirrors
+    val mirrorSources = MirrorSources(main = { downloadItem })
 
     var serverLastModified: Long? = null
         private set
@@ -285,7 +291,8 @@ class HttpDownloadJob(
         if (previousItem.preferredConnectionCount != downloadItem.preferredConnectionCount) {
             onPreferredConnectionCountChanged()
         }
-        if (previousItem.link != downloadItem.link) {
+        // MyIDM: new mirrors are checked on the next start, like a new link
+        if (previousItem.link != downloadItem.link || previousItem.mirrors != downloadItem.mirrors) {
             onLinkChanged()
         }
         applySpeedLimit()
@@ -604,7 +611,11 @@ class HttpDownloadJob(
                     ),
                     strictMode = strictDownload,
                     partSplitLock = partSplitLock,
-                    minPartProvider = { downloadManager.settings.minPartSize }
+                    minPartProvider = { downloadManager.settings.minPartSize },
+                    sourcePicker = { mirrorSources.pick(linksInUse(it)) },
+                    onSourceResult = { link, success ->
+                        if (success) mirrorSources.onSuccess(link) else mirrorSources.onFailure(link)
+                    },
                 ).also { partDownloader: HttpPartDownloader ->
                     partDownloader.onTooManyErrors = {
                         onPartHaveToManyError(it)
@@ -633,7 +644,8 @@ class HttpDownloadJob(
 //        println("fetch download ")
 
 //        thisLogger().info("fetchDownloadInfoAndValidate")
-        val response = client.test(downloadItem).expectSuccess()
+        // MyIDM: when the main link fails, a mirror can tell the size (failover)
+        val (response, fromMainLink) = probeMainLinkOrMirror()
 
         supportsConcurrent?.let { previouslyConcurrentWasSupported ->
             if (previouslyConcurrentWasSupported && !response.resumeSupport) {
@@ -673,13 +685,14 @@ class HttpDownloadJob(
         if (downloadItem.contentLength == IDownloadItem.LENGTH_UNKNOWN) {
             //new download / or restart
             downloadItem.contentLength = totalLength ?: -1
-            downloadItem.serverETag = newServerETag
+            downloadItem.serverETag = if (fromMainLink) newServerETag else null
         } else {
             // check if we file not changed from remote
             if (totalLength != downloadItem.contentLength) {
                 throw FileChangedException.LengthChangedException(downloadItem.contentLength, totalLength ?: -1)
             }
-            if (oldServerETag != null && newServerETag != null) {
+            // MyIDM: another server (mirror) names the same file with another ETag; only the main link can tell
+            if (fromMainLink && oldServerETag != null && newServerETag != null) {
                 // we already know that sizes are the same,
                 // but we also have etag header
                 // so, we have chance to compare file contents of local and server
@@ -689,7 +702,79 @@ class HttpDownloadJob(
             }
         }
 //            thisLogger().info("fetchDownloadInfoAndValidate :${response.code},${response.headers} ")
+        checkMirrors()
         saveState()
+    }
+
+    private fun mirrorLinksOfItem(): List<String> {
+        return downloadItem.mirrors.orEmpty()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && it != downloadItem.link }
+            .distinct()
+    }
+
+    /**
+     * MyIDM: probe the main link; when it fails and the item has mirrors, the first mirror that answers.
+     * @return the response and whether it came from the main link
+     */
+    private suspend fun probeMainLinkOrMirror(): Pair<HttpResponseInfo, Boolean> {
+        val mirrorLinks = mirrorLinksOfItem()
+        try {
+            return client.test(downloadItem).expectSuccess() to true
+        } catch (e: Exception) {
+            if (ExceptionUtils.isNormalCancellation(e) || mirrorLinks.isEmpty()) throw e
+            mirrorSources.markResting(downloadItem.link)
+            for (link in mirrorLinks) {
+                val response = try {
+                    client.test(MirrorSources.mirrorCredentials(downloadItem, link)).expectSuccess()
+                } catch (mirrorError: Exception) {
+                    if (ExceptionUtils.isNormalCancellation(mirrorError)) throw mirrorError
+                    mirrorSources.markResting(link)
+                    continue
+                }
+                if (response.isWebPage) {
+                    mirrorSources.markResting(link)
+                    continue
+                }
+                return response to false
+            }
+            throw e
+        }
+    }
+
+    /**
+     * MyIDM: keep only mirrors that serve the same size with range support; parts use them too.
+     */
+    private suspend fun checkMirrors() {
+        val mirrorLinks = mirrorLinksOfItem()
+        val size = downloadItem.contentLength
+        if (mirrorLinks.isEmpty() || supportsConcurrent != true || size <= 0) {
+            mirrorSources.setMirrors(emptyList())
+            return
+        }
+        val usable = coroutineScope {
+            mirrorLinks.map { link ->
+                async {
+                    val ok = withTimeoutOrNull(MIRROR_CHECK_TIMEOUT) {
+                        runCatching {
+                            val r = client.test(MirrorSources.mirrorCredentials(downloadItem, link))
+                            r.isSuccessFul && !r.isWebPage && r.resumeSupport && r.totalLength == size
+                        }.getOrDefault(false)
+                    } ?: false
+                    link.takeIf { ok }
+                }
+            }.awaitAll().filterNotNull()
+        }
+        mirrorSources.setMirrors(usable)
+    }
+
+    /** how many active connections use each link, without [except] */
+    private fun linksInUse(except: HttpPartDownloader): Map<String, Int> {
+        return getPartDownloaderList()
+            .filter { it !== except && it.active && !it.part.isCompleted }
+            .mapNotNull { it.currentLink }
+            .groupingBy { it }
+            .eachCount()
     }
 
     suspend fun cancelDownloadScope() {
