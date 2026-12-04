@@ -24,6 +24,10 @@ class OnQueueEventActionRunner(
             .onEach {
                 when (it) {
                     is QueueEvent.OnQueueBecomesEmpty -> {
+                        // MyIDM: nothing is complete when an item failed or was paused
+                        if (!it.isComplete) {
+                            return@onEach
+                        }
                         val actions = onQueueCompletionActionProvider.getOnQueueEventActions(it.queueId)
                         actions.forEach { action ->
                             action.onQueueCompleted(it.queueId)

@@ -8,6 +8,7 @@ class PowerActionLinux : PowerAction {
             PowerActionConfig.Type.Shutdown -> shutdown(config.force)
             PowerActionConfig.Type.Hibernate -> TODO()
             PowerActionConfig.Type.Sleep -> TODO()
+            PowerActionConfig.Type.ExitApp -> error("the app exits by itself")
         }
     }
 

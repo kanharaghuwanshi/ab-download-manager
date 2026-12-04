@@ -162,3 +162,17 @@ decode error.
 ## D-028 — No cookies for yt-dlp · 2026-12-03
 **Decision:** The extension sends only the link of the page.
 **Reason:** yt-dlp talks to many hosts of a site, and a login should not be stored in a download. Videos behind a login fail.
+
+## D-029 — A queue is complete only when all of its work is done · 2026-12-04
+**Decision:** The power action of a queue (shut down, sleep...) runs only when its last event was a finished download and
+nothing failed or was paused. A failed or paused item gives a notification instead. Removing the last item is not an end.
+**Reason:** Before, pausing or a dead link at the end could shut the PC down; a user leaving the PC overnight rather wants to
+see the failed item than a PC that is off. (Shutdown with a failed item would be the IDM way; revisit if wanted.)
+
+## D-030 — The scheduler looks at the clock, and the global schedule is only a default · 2026-12-04
+**Decision:** Every queue waits at most 20 s and then compares the clock with its schedule; only the latest change since the
+last look counts (after sleep: a passed stop time stops the queue but runs no power action when it is more than 2 min late).
+A stop time not later than the start time is on the next day. The global schedule applies to queues without their own and
+never starts an empty queue. A missed start is made up at app start, but not in a window in which the user stopped the queue.
+**Reason:** A single long `delay` misses times after PC sleep; a PC woken in the morning must not shut down because of the
+night's stop time; "Download later" items must not start because an empty queue was made active.

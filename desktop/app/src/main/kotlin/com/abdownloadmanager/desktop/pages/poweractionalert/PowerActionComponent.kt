@@ -26,6 +26,8 @@ class PowerActionComponent(
     private val powerActionDelay: Long,
     private val close: () -> Unit,
     private val onBeforePowerAction: suspend () -> Unit,
+    // MyIDM: for PowerActionConfig.Type.ExitApp
+    private val exitApp: suspend () -> Unit,
 ) : BaseComponent(
     ctx,
 ), KoinComponent {
@@ -43,8 +45,13 @@ class PowerActionComponent(
         start()
     }
 
+    // MyIDM: "now" and the end of the countdown must not both do it; cancel stops what has not started yet
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var countdown: kotlinx.coroutines.Job? = null
+    private var action: kotlinx.coroutines.Job? = null
+
     fun start() {
-        scope.launch {
+        countdown = scope.launch {
             var remaining = this@PowerActionComponent.powerActionDelay
             val eachStep = 1000 / 33L
             while (remaining >= 0) {
@@ -57,11 +64,15 @@ class PowerActionComponent(
     }
 
     fun performCancel() {
+        countdown?.cancel()
+        action?.cancel()
         close()
     }
 
     fun performPowerAction() {
-        applicationScope.launch {
+        if (!started.compareAndSet(false, true)) return
+        countdown?.cancel()
+        action = applicationScope.launch {
             _isPerformingPowerAction.value = true
             val success = try {
                 doPowerAction()
@@ -69,7 +80,13 @@ class PowerActionComponent(
                 _powerActionError.value = e
                 e.printStackTrace()
                 _isPerformingPowerAction.value = false
+                // it can be tried again with the button
+                started.set(false)
                 false
+            }
+            if (!success) {
+                _isPerformingPowerAction.value = false
+                started.set(false)
             }
             if (success) {
                 withContext(Dispatchers.Main) {
@@ -82,6 +99,10 @@ class PowerActionComponent(
     private suspend fun doPowerAction(): Boolean {
         onBeforePowerAction()
         delay(1.seconds)
+        if (powerActionConfig.type == PowerActionConfig.Type.ExitApp) {
+            exitApp()
+            return true
+        }
         return DesktopUtils.powerAction().initiate(powerActionConfig)
     }
 

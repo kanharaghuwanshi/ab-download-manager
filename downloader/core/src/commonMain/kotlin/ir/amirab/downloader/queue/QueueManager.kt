@@ -18,6 +18,7 @@ object DefaultQueueInfo {
 class QueueManager(
     private val queueDb: IDownloadQueueDatabase,
     private val listOfJobs: DownloadManagerMinimalControl,
+    private val globalSchedule: StateFlow<ScheduleTimes?> = MutableStateFlow(null),
 ) {
     companion object {
 
@@ -128,6 +129,11 @@ class QueueManager(
         }
     }
 
+    /** MyIDM: the app was not running at the start time of a queue; call this when the downloads can be started */
+    fun startMissedSchedules() {
+        queues.value.forEach { it.startIfScheduleWasMissed() }
+    }
+
     fun getMainQueue(): DownloadQueue {
         ensureBooted()
         return requireNotNull(
@@ -146,6 +152,7 @@ class QueueManager(
             downloadEvents = listOfJobs,
             persistedModel = queueModel,
             onQueueEvent = ::onQueueEvent,
+            globalSchedule = globalSchedule,
         )
     }
 

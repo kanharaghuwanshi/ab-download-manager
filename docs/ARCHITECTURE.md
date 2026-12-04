@@ -97,6 +97,14 @@ title (`DownloaderInUi.silentNameTimeout`). Extension: `src/ytdlp/YtDlp.ts`, pay
 
 Queues & scheduler (`queue/`): `QueueManager`, `DownloadQueue` (max concurrent, order, start/stop),
 `ScheduleTimes` (days of week + start/end time). Persisted by `QueueFileStorage`.
+MyIDM (Phase 6): `QueueSchedule` turns `ScheduleTimes` into points in time (over midnight = start day); every queue has one
+job that waits for the next change, at most 20 s, and then looks at the clock (`changeBetween`), so PC sleep and clock changes
+are handled. `QueueManager.startMissedSchedules()` (called at the end of `DownloadSystem.boot`) starts queues whose time window
+is open, unless `QueueModel.stoppedByUserAt` is inside it (`stopByUser()` from the buttons). The global schedule
+(`shared/app/.../util/queue/QueueOptions.kt`, file `config/options/queueOptions.json`) is passed to every queue and used when
+it has none of its own. `QueueEvent.OnQueueBecomesEmpty` carries completed/failed/paused counts; power actions run only when
+`isComplete`. Power actions: `PowerActionConfig.Type` (+ `ExitApp`, done by `PowerActionComponent`), Windows sleep/hibernate
+via `SetSuspendState` in `PowerActionWindows`.
 
 ## Engine tests (MyIDM, `downloader/core/src/desktopTest`)
 

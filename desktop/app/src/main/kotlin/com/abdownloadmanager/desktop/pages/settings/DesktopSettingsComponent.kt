@@ -15,6 +15,7 @@ import com.abdownloadmanager.shared.storage.impl.DNSStorage
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableGroup
 import com.abdownloadmanager.shared.ui.theme.ThemeManager
 import com.abdownloadmanager.shared.util.proxy.ProxyManager
+import com.abdownloadmanager.shared.util.queue.QueueOptionsStorage
 import com.abdownloadmanager.shared.util.ui.icon.MyIcons
 import com.arkivanov.decompose.ComponentContext
 import ir.amirab.util.compose.IconSource
@@ -61,6 +62,7 @@ class DesktopSettingsComponent(
     private val languageManager by inject<LanguageManager>()
     private val fontManager by inject<FontManager>()
     private val customRenderApi by inject<CustomRenderApi>()
+    private val queueOptions by inject<QueueOptionsStorage>()
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
             return when (key) {
@@ -112,6 +114,10 @@ class DesktopSettingsComponent(
                             CommonSettings.successNotificationSound(appSettings),
                         )
                     ),
+                    // MyIDM
+                    ConfigurableGroup(
+                        nestedConfigurable = listOf(QueueSettings.queueDoneNotification(queueOptions)),
+                    ),
                     ConfigurableGroup(
                         nestedConfigurable = listOf(
                             CommonSettings.autoShowDownloadProgressWindow(appSettings),
@@ -154,6 +160,8 @@ class DesktopSettingsComponent(
                             CommonSettings.useCategoryByDefault(appSettings),
                         )
                     ),
+                    // MyIDM
+                    QueueSettings.globalScheduler(queueOptions),
                     ConfigurableGroup(
                         nestedConfigurable = listOf(
                             CommonSettings.useSpeedLimitConfig(appRepository),

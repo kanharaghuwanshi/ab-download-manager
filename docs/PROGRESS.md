@@ -256,3 +256,41 @@ user before its END steps.
 **Next session should start with:**
 Phase 6 (queue, scheduler, categories, auto-shutdown): ask the user which of these they miss while using the app, and whether
 the quality lists look right. Run the whole engine suite once first.
+
+## 2026-12-04 — Phase 6: Queue, scheduler, power actions
+**Branch:** `phase-6/queue-scheduler` → merged into `main` (app repo only; the extension was not changed).
+
+**Before the phase (same session):** whole engine suite on `main` 107 pass, 3 opt-in skipped. Autostart entry (HKCU Run) removed
+and "Start On Boot" saved as off in `.abdm/config/appSettings.json` (user asked); checked after a restart: the entry stays away,
+the native messaging keys come back (they had been missing since 03:19, cause unknown).
+
+**Done:** see ROADMAP Phase 6, D-029, D-030.
+
+**Tested** (short, as the user wants):
+- New tests first failed on the old code (4 of 5 queue tests), now pass: `DownloadQueueTest` (9), `QueueScheduleTest` (6),
+  `UrlPatternTest` (2). Whole engine suite: 124 pass, 0 fail, 3 opt-in skipped.
+- Packaged app, real downloads (Debian `mini.iso`, 64 MB each, SHA-256 equal to Debian's SHA256SUMS), Main queue with
+  "When Done: Exit the app" and the global schedule:
+  1. Window already open when the app starts: the queue started at once, finished, the app exited after the 30 s alert.
+  2. Start time 2 min ahead: the item stayed "Added" until then, started 2.5 s after the start time, finished, app exited.
+- Chrome capture matrix (mock app, native messaging keys removed for the run and back afterwards): accept 17 OK, slow 17 OK
+  (15 browser copies removed), reject 19 fallback + 1 opened in tab. Nothing lost; the same as before.
+
+**Pending:**
+- **Not looked at in a window:** Settings "Scheduler For All Queues", "When Done" lists, "Later" button, notification, and still the
+  Phase 4/5 quality dialogs. Computer use can't reach the app (the build folder exe is not in the Start menu).
+- Sleep and hibernate were never run (they would stop the session); this PC has Modern Standby (S0), where Windows decides
+  what `SetSuspendState(sleep)` does. Shutdown was not run either (only the code path of the alert, with "Exit the app").
+- Notification text and sound not seen. Edge, Firefox, Android not run; `android:app` not compiled (`QueueEvent` changed, the
+  Android code does not construct it).
+- Upstream has one new commit (`update dependencies`), not merged.
+
+**Known bugs / issues:**
+- A power action stops downloads of other queues too (upstream behaviour).
+- The scheduler of a queue looks at the clock at most every 20 s while it waits, so a start can be up to 20 s late after a
+  clock change (on time otherwise, test: 2.5 s).
+- Strings of Phase 6 are only in English.
+
+**Next session should start with:**
+Ask the user to look at the new settings/dialogs (and the old quality dialogs) and to try sleep once by hand. Then Phase 7
+(link refresh, mirrors, checksum verify). Run the whole engine suite once first.

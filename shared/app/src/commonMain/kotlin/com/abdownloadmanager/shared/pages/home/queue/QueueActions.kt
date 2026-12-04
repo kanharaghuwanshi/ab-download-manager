@@ -113,7 +113,7 @@ class QueueActions(
         },
         onActionPerformed = {
             scope.launch {
-                downloadQueueOrNull()?.stop()
+                downloadQueueOrNull()?.stopByUser()
             }
         },
     )

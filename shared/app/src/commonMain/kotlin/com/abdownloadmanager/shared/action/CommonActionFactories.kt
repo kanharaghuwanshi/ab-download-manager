@@ -309,7 +309,7 @@ fun createStopQueueAction(
 ): AnAction {
     return simpleAction(queue.getQueueModel().name.asStringSource()) {
         scope.launch {
-            queue.stop()
+            queue.stopByUser()
         }
     }
 }
@@ -353,6 +353,8 @@ fun createStopAllAction(
         }
     ) {
         scope.launch {
+            // MyIDM: the schedule does not start them again in this time window
+            activeQueuesFlow.value.forEach { it.stopByUser() }
             downloadSystem.stopAnything()
             extraJobs()
         }

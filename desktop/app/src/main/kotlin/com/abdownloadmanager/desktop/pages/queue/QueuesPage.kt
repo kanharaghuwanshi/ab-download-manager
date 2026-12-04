@@ -118,7 +118,7 @@ private fun Actions(
             onClick = {
                 scope.launch {
                     if (isActive) {
-                        selectedItem.stop()
+                        selectedItem.stopByUser()
                     } else {
                         selectedItem.start()
                     }

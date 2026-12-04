@@ -147,6 +147,8 @@ import ir.amirab.util.config.datastore.kotlinxSerializationDataStore
 import ir.amirab.util.startup.AbstractStartupManager
 import ir.amirab.util.startup.Startup
 import ir.amirab.downloader.media.FFmpegMediaMuxer
+import com.abdownloadmanager.shared.util.queue.QueueOptions
+import com.abdownloadmanager.shared.util.queue.QueueOptionsStorage
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import okhttp3.Protocol
@@ -190,8 +192,18 @@ val downloaderModule = module {
     single<ISystemThemeDetector> {
         DesktopSystemThemeDetector()
     }
+    // MyIDM: options of all queues (global schedule)
     single {
-        QueueManager(get(), get())
+        QueueOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("queueOptions.json").toFile(),
+                QueueOptions.json,
+                ::QueueOptions,
+            )
+        )
+    }
+    single {
+        QueueManager(get(), get(), get<QueueOptionsStorage>().activeGlobalSchedule)
     }
     single {
         DownloadFoldersRegistry()

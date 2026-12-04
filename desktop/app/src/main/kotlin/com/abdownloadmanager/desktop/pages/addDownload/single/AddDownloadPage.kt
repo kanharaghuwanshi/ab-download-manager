@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.addDownload.single
 
+import ir.amirab.downloader.queue.DefaultQueueInfo
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -473,6 +474,16 @@ private fun MainActionButtons(component: BaseAddSingleDownloadComponent) {
                     component.selectQueueComponent.fastConfirm()
                 }
 
+            )
+            Spacer(Modifier.width(8.dp))
+            // MyIDM: into the Main queue, not started
+            ActionButton(
+                text = myStringResource(Res.string.download_later),
+                modifier = Modifier,
+                enabled = canAddToDownloads,
+                onClick = {
+                    component.onRequestAddToQueue(DefaultQueueInfo.ID, startQueue = false)
+                },
             )
             Spacer(Modifier.width(8.dp))
             PrimaryMainActionButton(
