@@ -335,6 +335,10 @@ fun DownloadList(
                 DownloadListCells.Location -> {
                     LocationCell(item)
                 }
+
+                DownloadListCells.Checksum -> {
+                    ChecksumCell(item)
+                }
             }
         }
     }
@@ -450,6 +454,13 @@ sealed interface DownloadListCells : TableCell<IDownloadItemState> {
         override val size: CellSize = CellSize.Resizeable(50.dp..1000.dp, 200.dp)
     }
 
+    // MyIDM: result of the automatic checksum check
+    data object Checksum : DownloadListCells {
+        override val id: String = "Checksum"
+        override val name: StringSource = Res.string.checksum_column.asStringSource()
+        override val size: CellSize = CellSize.Resizeable(70.dp..200.dp, 100.dp)
+    }
+
     companion object {
         val allCells: List<DownloadListCells> = listOf(
             Check,
@@ -462,6 +473,7 @@ sealed interface DownloadListCells : TableCell<IDownloadItemState> {
             DateStarted,
             DateFinished,
             Location,
+            Checksum,
         )
         private val disabledByDefault = listOf(
             DateStarted,

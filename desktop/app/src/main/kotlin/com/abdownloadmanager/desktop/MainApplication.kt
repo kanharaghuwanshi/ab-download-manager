@@ -27,6 +27,7 @@ class MainApplication : AutoCloseable,
     private val previousVersion: PreviousVersion by inject()
     private val keepAwakeManager: KeepAwakeManager by inject()
     private val customRenderApi: CustomRenderApi by inject()
+    private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject() // MyIDM
 
     private val browserNativeMessaging: NativeMessaging by inject()
     fun start(
@@ -44,6 +45,7 @@ class MainApplication : AutoCloseable,
                 appRepository.boot()
                 integration.boot()
                 downloadSystem.boot()
+                checksumVerifier.boot() // MyIDM
                 previousVersion.boot()
                 keepAwakeManager.boot()
                 //waiting for compose kmp to add multi launcher to nativeDistributions,the PR is already exists but not merger
