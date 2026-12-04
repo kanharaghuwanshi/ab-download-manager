@@ -80,6 +80,21 @@ class DesktopDownloadActions(
         }
     )
 
+    // MyIDM: take the next download caught in the browser as the new link of this item
+    val refreshLinkAction = simpleAction(
+        title = Res.string.refresh_link.asStringSource(),
+        icon = MyIcons.refresh,
+        checkEnable = selections.mapStateFlow { list -> list.size == 1 && !list.first().isFinished() },
+        onActionPerformed = {
+            scope.launch {
+                val item = selections.value.singleOrNull() ?: return@launch
+                org.koin.mp.KoinPlatform.getKoin()
+                    .get<com.abdownloadmanager.desktop.linkrefresh.LinkRefreshManager>()
+                    .startRefresh(item.id)
+            }
+        }
+    )
+
     val menu: List<MenuItem> = buildMenu {
         +openFileAction
         if (FileUtils.isOpenFileWithSupported) {
@@ -102,6 +117,7 @@ class DesktopDownloadActions(
             +copyDownloadCredentialsAsQRAction
         }
         +editDownloadAction
+        +refreshLinkAction
         +fileChecksumAction
         +verifyChecksumAction
         +openDownloadDialogAction
