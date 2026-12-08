@@ -113,6 +113,12 @@ new connection of a part (fewest connections; a link that failed twice rests 30 
 (cookies/auth only on the same host). `HttpPartDownloader` asks it through `sourcePicker` and reports through `onSourceResult`
 (a retry counts as a failure of the link used before). Without mirrors it always returns the item itself, as upstream.
 
+Torrents (MyIDM, Phase 8, D-034): `downloaditem/torrent/` (commonMain) — `TorrentDownloadItem` + `TorrentCredentials`
+(`selectedFiles`, 0-based, null = all), `TorrentDownloader`/`TorrentDownloadJob` (one `RangedPart` per selected file, retry
+policy, `TorrentException` = give up), `TorrentDownloadDestination` (deletes only the torrent's own files), `Bencode` +
+`TorrentMetainfo`/`MagnetLink` (info hash, safe paths), `TorrentTool` (interface). desktopMain `torrent/`: `ExternalAria2`
+(the aria2c daemon over JSON-RPC, restarts it when it died, magnet metadata cache), `Aria2Rpc`, `Aria2Installer`.
+
 ## Engine tests (MyIDM, `downloader/core/src/desktopTest`)
 
 - `testutil/TestHttpServer.kt` — JDK `HttpServer` on 127.0.0.1 with per-file knobs: range on/off, ETag, no
@@ -140,10 +146,12 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
       categories/categories.json
       extra_download_settings/  per-download extras (e.g. power action on finish)
       checksum_results.json     MyIDM: result of the automatic checksum check per download id (D-033)
-    options/                    proxy, dns, per-host settings
+    options/                    proxy, dns, per-host settings; MyIDM: queueOptions.json, torrentOptions.json
     app.lock, app.port          single-instance lock + live port
   system/
-    downloadData/<id>/          HLS segment temp files
+    downloadData/<id>/          HLS segment temp files; MyIDM: meta.torrent of a torrent item
+    tools/                      MyIDM: yt-dlp.exe, aria2c.exe
+    torrent/                    MyIDM: aria2.log, dht.dat, metadata/<infohash>.torrent (magnet cache)
     log/, update/, native-cache/
 ```
 
@@ -165,7 +173,11 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
   `MainApplication`): hashes a completed download that has `fileChecksum`, results shown in the Checksum column
   (`pages/home/sections/ChecksumCell.kt`), as a notification (`AppComponent.onChecksumChecked`) and re-run by "Verify Checksum".
 - `nativemessaging/` + `cli/nativemessaging` — native messaging host + manifest installer for browsers.
-- `cli/` — `ABDownloadManagerCli` commands (add http/hls, pause, resume, remove, show, gui).
+- `cli/` — `ABDownloadManagerCli` commands (add http/hls, pause, resume, remove, show, gui). MyIDM: `gui open-torrent <link>`;
+  `App.main` sends a single magnet / `.torrent` argument there (what Windows runs for the registered handler).
+- MyIDM Phase 8: `torrent/` — `TorrentFactory` (aria2 with the app's paths, proxy and options), `TorrentOptions` (+ storage),
+  `TorrentSettingsUi` (settings group), `TorrentLinkHandler` (HKCU magnet / .torrent keys), `TorrentFilesConfigurableRenderer`.
+  UI side in `shared/app/.../downloaderinui/torrent/` (`TorrentDownloaderInUi`, link checker that loads the file list, inputs).
 
 ## Browser integration
 

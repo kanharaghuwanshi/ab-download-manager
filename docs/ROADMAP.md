@@ -33,7 +33,7 @@ incomplete, **Missing** = not there.
 | yt-dlp integration | **Has** | Phase 5: own download type, quality/audio choice, pause/resume, installs and updates yt-dlp itself, browser button. Missing: logins (cookies), playlists, live, subtitles |
 | Refresh expired links | **Has** | Phase 7: "Refresh Link" takes the next browser download of the same size as the new link (IDM-like); no automatic refresh without the browser |
 | Mirrors | **Has** | Phase 7: Mirrors field (add/edit), parts spread over all links, failing links skipped, main link down at start handled |
-| Torrent + magnet | **Missing** | |
+| Torrent + magnet | **Has** | Phase 8: own download type on an external aria2c (D-034); magnet / .torrent (web or file), file selection, seed ratio/time, upload limit, extra trackers, opt-in Windows handler. Missing: proxy for peers, uTP, BitTorrent v2, seeding after the app exits |
 | Post-download actions (extract, FFmpeg convert, run command) | **Missing** | Hook exists: `actions/onevennts/getOnDownloadCompletionAction.kt` |
 | LAN web UI for phone | **Missing** | Local Ktor server exists but bound to 127.0.0.1 with only add/ping/queues |
 | Windows installer | **Has** | NSIS via `installer-plugin` (`createInstallerNsis`) |
@@ -140,9 +140,18 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Later: automatic refresh without the browser (e.g. re-open a redirect link that hands out signed links); refresh for HLS /
   yt-dlp items; mirrors from the browser extension / metalink files; per-link speed in the progress window.
 
-### Phase 8 — Torrent + magnet `[todo]`
-- Pick engine (decide in DECISIONS.md first): libtorrent binding vs external aria2c process. Licence check needed.
-- New download type, file selection, seeding ratio/limits, magnet handler registration on Windows.
+### Phase 8 — Torrent + magnet `[done]` (2026-12-09)
+- [x] Engine: one aria2c 1.37.0 for the app, over JSON-RPC on 127.0.0.1 with a random secret; installed by the app (pinned zip,
+      SHA-256 checked) or taken from the PATH (D-034).
+- [x] New download type `TorrentDownloadItem`: magnet links, `.torrent` from the web (through the app's proxy) or from disk;
+      pause/resume, crash/kill of aria2 handled, speed limit, move, delete with files.
+- [x] File selection in the add/edit dialogs (check box per file); selected files keep the item's name as root.
+- [x] Seeding: ratio and time limits, upload limit (Settings > Download Engine > Torrent); extra public trackers (on by default,
+      never for private torrents); DHT on/off.
+- [x] Windows: "Open magnet links and .torrent files with this app" (HKCU, opt-in); the exe opens such an argument in the running
+      app's add dialog (`gui open-torrent`). Magnet links from the browser and the clipboard become torrents.
+- Later: proxy for peer traffic (aria2 can't), uTP, BitTorrent v2, seeding after the app exits, per-file progress in the
+  progress window, a "Torrent" category, translations of the new strings.
 
 ### Phase 9 — Post-download actions `[todo]`
 - Action pipeline on completion: verify checksum → extract (zip via JDK; 7z/rar via external 7-Zip) → FFmpeg

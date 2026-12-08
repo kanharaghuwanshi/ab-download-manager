@@ -201,3 +201,19 @@ are split dynamically). Sending a site's cookies to another host would leak them
 download item. A result is forgotten when the download starts again or is removed.
 **Reason:** Keeps the upstream item format unchanged (easier upstream sync); the result is derived data that can always be
 computed again ("Verify Checksum").
+
+## D-034 — Torrents through an external aria2c over JSON-RPC · 2026-12-09
+**Decision:** Torrents and magnet links are downloaded by **aria2c 1.37.0**, one process for the whole app, started lazily with
+`--enable-rpc` on 127.0.0.1 (random port, random secret, `--stop-with-process=<app pid>`) and controlled over JSON-RPC
+(`ExternalAria2`). Nothing from a link or a torrent goes on the command line. The app installs aria2c itself into
+`system/tools` from the pinned GitHub release zip, checked against SHA-256 `67d01530…b288` (cross-checked with Scoop's manifest),
+or uses one on the PATH. The app keeps the item, parts and the torrent file (`downloadData/<id>/meta.torrent`); aria2 only
+downloads (`check-integrity` on every start, `select-file`, `index-out` to rename, `bt-remove-unselected-file`).
+Defaults: seed ratio 1.0, at most 30 min, upload unlimited, DHT on, and three public UDP trackers added to public torrents and
+magnet links (never to private torrents; editable, can be emptied).
+**Reason:** aria2 is mature, small, and as a separate process its GPL-2.0 licence does not mix with the Apache-2.0 app (same as
+yt-dlp and FFmpeg, D-008). Rejected: jlibtorrent (native library per platform inside the JVM, a crash takes the app down, bigger
+work), Bt (pure Java, unmaintained). Extra trackers: on this PC Debian's tracker was unreachable and aria2's DHT found no peers in
+4 minutes, while public trackers gave 44 peers at once; magnet metadata came in ~10 s instead of minutes.
+**Costs:** peer and tracker traffic of aria2 does **not** use the app's proxy (only the `.torrent` download does); no uTP and no
+BitTorrent v2; seeding stops when the app exits; a Windows "Default apps" choice for magnet beats our HKCU keys.
