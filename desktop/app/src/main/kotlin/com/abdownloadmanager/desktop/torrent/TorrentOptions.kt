@@ -18,15 +18,20 @@ data class TorrentOptions(
     val maxUploadSpeed: Long = 0,
     /** finds peers without a tracker; needed by most magnet links */
     val enableDht: Boolean = true,
+    /** separated by spaces or commas; only for public torrents and magnet links */
+    val extraTrackers: String = TorrentSettings.DEFAULT_TRACKERS.joinToString(" "),
 ) {
     fun toSettings() = TorrentSettings(
         seedRatio = seedRatio.toDouble(),
         seedMinutes = seedMinutes,
         maxUploadSpeed = maxUploadSpeed,
         enableDht = enableDht,
+        extraTrackers = splitTrackers(extraTrackers),
     )
 
     companion object {
+        fun splitTrackers(text: String) = text.split(Regex("[\\s,]+")).filter { it.isNotBlank() }
+
         val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
@@ -41,6 +46,9 @@ class TorrentOptionsStorage(
     val seedMinutes = from(Lens(get = { it.seedMinutes }, set = { s, v -> s.copy(seedMinutes = v) }))
     val maxUploadSpeed = from(Lens(get = { it.maxUploadSpeed }, set = { s, v -> s.copy(maxUploadSpeed = v) }))
     val enableDht = from(Lens(get = { it.enableDht }, set = { s, v -> s.copy(enableDht = v) }))
+    val extraTrackers = from(Lens(get = { it.extraTrackers }, set = { s, v -> s.copy(extraTrackers = v) }))
 
-    fun current() = TorrentOptions(seedRatio.value, seedMinutes.value, maxUploadSpeed.value, enableDht.value)
+    fun current() = TorrentOptions(
+        seedRatio.value, seedMinutes.value, maxUploadSpeed.value, enableDht.value, extraTrackers.value,
+    )
 }

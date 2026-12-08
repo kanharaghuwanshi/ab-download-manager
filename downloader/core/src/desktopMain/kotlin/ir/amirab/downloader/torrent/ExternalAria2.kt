@@ -39,13 +39,38 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * [seedRatio]: stop seeding at this upload/download ratio; [seedMinutes]: or after this time, 0 = no seeding.
  * [maxUploadSpeed]: per torrent, 0 = no limit.
+ * [extraTrackers]: announced to as well for public torrents and magnet links, never for private torrents. Many
+ * networks block a torrent's own tracker, and the DHT of aria2 finds few peers (D-034).
  */
 data class TorrentSettings(
     val seedRatio: Double = 1.0,
     val seedMinutes: Int = 30,
     val maxUploadSpeed: Long = 0,
     val enableDht: Boolean = true,
-)
+    val extraTrackers: List<String> = emptyList(),
+) {
+    /** only plain tracker addresses: a comma or a space would change what aria2 reads */
+    fun trackerOption(): String? = extraTrackers
+        .map { it.trim() }
+        .filter { isTrackerUrl(it) }
+        .distinct()
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(",")
+
+    companion object {
+        val DEFAULT_TRACKERS = listOf(
+            "udp://tracker.opentrackr.org:1337/announce",
+            "udp://open.demonii.com:1337/announce",
+            "udp://open.stealth.si:80/announce",
+        )
+
+        fun isTrackerUrl(url: String): Boolean {
+            if (url.length > 300 || url.any { it.isWhitespace() || it == ',' || it.code < 32 }) return false
+            val scheme = url.substringBefore("://", "").lowercase()
+            return scheme in setOf("udp", "http", "https") && url.length > scheme.length + 3
+        }
+    }
+}
 
 /**
  * MyIDM: [TorrentTool] with one aria2c for the whole app (D-034). It listens on 127.0.0.1 with a random secret and ends
@@ -195,7 +220,7 @@ class ExternalAria2(
                     "bt-metadata-only" to "true",
                     "bt-save-metadata" to "true",
                     "follow-torrent" to "false",
-                )
+                ) + listOfNotNull(settings().trackerOption()?.let { "bt-tracker" to it })
             ),
         )
         var done = false
@@ -243,6 +268,7 @@ class ExternalAria2(
             "max-upload-limit" to settings.maxUploadSpeed.coerceAtLeast(0).toString(),
         )
         if (settings.seedMinutes <= 0) options["seed-time"] = "0"
+        if (!meta.isPrivate) settings.trackerOption()?.let { options["bt-tracker"] = it }
         request.selectedFiles?.let { selected ->
             require(selected.isNotEmpty()) { "no file is selected" }
             options["select-file"] = selected.sorted().joinToString(",") { (it + 1).toString() }

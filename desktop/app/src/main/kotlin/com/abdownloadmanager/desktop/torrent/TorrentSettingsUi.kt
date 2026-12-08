@@ -5,6 +5,8 @@ import com.abdownloadmanager.shared.ui.configurable.ConfigurableGroup
 import com.abdownloadmanager.shared.ui.configurable.item.BooleanConfigurable
 import com.abdownloadmanager.shared.ui.configurable.item.FloatConfigurable
 import com.abdownloadmanager.shared.ui.configurable.item.IntConfigurable
+import com.abdownloadmanager.shared.ui.configurable.item.StringConfigurable
+import ir.amirab.downloader.torrent.TorrentSettings
 import com.abdownloadmanager.shared.ui.configurable.item.ToggleableSpeedLimitConfigurable
 import com.abdownloadmanager.shared.util.SizeAndSpeedUnitProvider
 import com.abdownloadmanager.shared.util.asToggledStringSource
@@ -66,6 +68,19 @@ object TorrentSettingsUi {
                             "starts again (restart the app).").asStringSource(),
                     backedBy = storage.enableDht,
                     describe = { it.asToggledStringSource() },
+                ),
+                StringConfigurable(
+                    title = "Extra trackers".asStringSource(),
+                    description = ("Also used for public torrents and magnet links (never for private torrents). Helps " +
+                            "when a torrent's own tracker is blocked. Separate them with spaces; empty = none.").asStringSource(),
+                    backedBy = storage.extraTrackers,
+                    validate = { text ->
+                        TorrentOptions.splitTrackers(text).all { TorrentSettings.isTrackerUrl(it) }
+                    },
+                    describe = { text ->
+                        val count = TorrentOptions.splitTrackers(text).size
+                        (if (count == 0) "none" else "$count tracker(s)").asStringSource()
+                    },
                 ),
             ),
         )
