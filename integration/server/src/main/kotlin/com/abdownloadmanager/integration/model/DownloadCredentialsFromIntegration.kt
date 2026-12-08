@@ -45,6 +45,15 @@ data class YtDlpCredentialsFromIntegration(
     val selectedFormat: String? = null,
 ) : IDownloadCredentialsFromIntegration
 
+// MyIDM: a magnet link or a .torrent file (web link or a file on this computer)
+@SerialName("torrent")
+@Serializable
+data class TorrentCredentialsFromIntegration(
+    override val link: String,
+    override val downloadPage: String? = null,
+    override val suggestedName: String? = null,
+) : IDownloadCredentialsFromIntegration
+
 @Serializable
 data class AddDownloadOptionsFromIntegration(
     val silentAdd: Boolean = false,

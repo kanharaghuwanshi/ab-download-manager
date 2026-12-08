@@ -54,10 +54,13 @@ abstract class LinkChecker<
         _isValid.update { isValid }
     }
 
+    // MyIDM: a download type can accept other links (magnet, a file on this computer)
+    protected open fun isCheckable(link: String): Boolean = HttpUrlUtils.isValidUrl(link)
+
     suspend fun check() {
         val downloadCredentials = credentials.value
         val link = downloadCredentials.link
-        val isValidUrl = HttpUrlUtils.isValidUrl(link)
+        val isValidUrl = isCheckable(link)
         setResult(null)
         if (link.isBlank() || !isValidUrl) {
             return

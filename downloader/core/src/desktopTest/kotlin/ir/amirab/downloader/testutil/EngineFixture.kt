@@ -23,6 +23,9 @@ import ir.amirab.downloader.downloaditem.hls.HLSDownloader
 import ir.amirab.downloader.downloaditem.http.HttpDownloadCredentials
 import ir.amirab.downloader.downloaditem.http.HttpDownloadItem
 import ir.amirab.downloader.downloaditem.http.HttpDownloader
+import ir.amirab.downloader.downloaditem.torrent.TorrentDownloadItem
+import ir.amirab.downloader.downloaditem.torrent.TorrentDownloader
+import ir.amirab.downloader.downloaditem.torrent.TorrentTool
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpDownloadItem
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpDownloader
 import ir.amirab.downloader.downloaditem.ytdlp.YtDlpTool
@@ -59,6 +62,7 @@ class EngineFixture(
     val root: File,
     private val mediaMuxer: MediaMuxer? = null,
     private val ytDlp: YtDlpTool? = null,
+    private val torrent: TorrentTool? = null,
     val settings: DownloadSettings = DownloadSettings(
         defaultThreadCount = 8,
         minPartSize = 64 * 1024L,
@@ -95,6 +99,7 @@ class EngineFixture(
         add(HttpDownloader(lazy { client }))
         add(HLSDownloader(lazy { client }, mediaMuxer))
         ytDlp?.let { add(YtDlpDownloader(it)) }
+        torrent?.let { add(TorrentDownloader(it)) }
     }
 
     val json = Json {
@@ -105,6 +110,7 @@ class EngineFixture(
                 subclass(HttpDownloadItem::class, HttpDownloadItem.serializer())
                 subclass(HLSDownloadItem::class, HLSDownloadItem.serializer())
                 subclass(YtDlpDownloadItem::class, YtDlpDownloadItem.serializer())
+                subclass(TorrentDownloadItem::class, TorrentDownloadItem.serializer())
             }
             polymorphic(IDownloadCredentials::class) {
                 subclass(HttpDownloadCredentials::class, HttpDownloadCredentials.serializer())
@@ -185,6 +191,24 @@ class EngineFixture(
                     name = name,
                     link = link,
                     selectedFormat = format,
+                    speedLimit = speedLimit,
+                ),
+                extraConfig = null,
+                onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,
+                context = EmptyContext,
+            )
+        )
+    }
+
+    suspend fun addTorrent(link: String, name: String, selectedFiles: List<Int>? = null, speedLimit: Long = 0): Long {
+        return manager.addDownload(
+            NewDownloadItemProps(
+                downloadItem = TorrentDownloadItem(
+                    id = -1,
+                    folder = downloadsFolder.absolutePath,
+                    name = name,
+                    link = link,
+                    selectedFiles = selectedFiles,
                     speedLimit = speedLimit,
                 ),
                 extraConfig = null,

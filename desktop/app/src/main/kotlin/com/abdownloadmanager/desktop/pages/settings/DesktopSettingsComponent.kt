@@ -63,6 +63,8 @@ class DesktopSettingsComponent(
     private val fontManager by inject<FontManager>()
     private val customRenderApi by inject<CustomRenderApi>()
     private val queueOptions by inject<QueueOptionsStorage>()
+    private val torrentOptions by inject<com.abdownloadmanager.desktop.torrent.TorrentOptionsStorage>()
+    private val sizeAndSpeedUnits by inject<com.abdownloadmanager.shared.util.SizeAndSpeedUnitProvider>()
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
             return when (key) {
@@ -192,6 +194,8 @@ class DesktopSettingsComponent(
                             CommonSettings.useSparseFileAllocation(appRepository),
                         )
                     ),
+                    // MyIDM
+                    com.abdownloadmanager.desktop.torrent.TorrentSettingsUi.group(torrentOptions, sizeAndSpeedUnits, scope),
                 )
             }
         }

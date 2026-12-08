@@ -15,6 +15,21 @@ import kotlinx.coroutines.runBlocking
 
 class DefaultAppLauncher {
     suspend fun main(args: Array<String>) {
+        // MyIDM: Windows opens a magnet link or a .torrent file with the exe
+        val torrent = args.singleOrNull()?.takeIf {
+            ir.amirab.downloader.downloaditem.torrent.TorrentLinks.isTorrentLink(it) ||
+                    it.endsWith(".torrent", ignoreCase = true)
+        }
+        if (torrent != null) {
+            Cli().main(
+                arrayOf(
+                    AppArguments.Commands.GUI,
+                    com.abdownloadmanager.desktop.cli.gui.opentorrent.OpenTorrent.NAME,
+                    torrent,
+                )
+            )
+            return
+        }
         /**
          * @see com.abdownloadmanager.desktop.cli.gui.run.RunGui
          */

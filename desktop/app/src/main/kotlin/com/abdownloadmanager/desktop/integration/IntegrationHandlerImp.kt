@@ -78,6 +78,10 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                     val credentials = addDownloaderInUiProps.credentials
                     if (credentials is HLSDownloadCredentials) HLSLinkChecker.streamNameOf(null, it)
                     else if (credentials is YtDlpCredentials) YtDlpNames.of(null, credentials)
+                    // MyIDM: the name in the magnet link, or of the .torrent file
+                    else if (credentials is ir.amirab.downloader.downloaditem.torrent.TorrentCredentials)
+                        ir.amirab.downloader.downloaditem.torrent.MagnetLink.parse(it)?.displayName
+                            ?: it.substringAfterLast('/').substringAfterLast('\\').removeSuffix(".torrent").ifBlank { "torrent" }
                     else it.substringAfterLast("/")
                 },
             ),
@@ -110,7 +114,10 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
         private fun convertToDownloadSystemCredentials(it: IDownloadCredentialsFromIntegration): AddDownloadCredentialsInUiProps {
             val credentials = when (it) {
                 is HttpDownloadCredentialsFromIntegration -> {
-                    HttpDownloadCredentials(
+                    // MyIDM: a magnet link that the browser has given like a normal link
+                    if (ir.amirab.downloader.downloaditem.torrent.MagnetLink.parse(it.link) != null) {
+                        ir.amirab.downloader.downloaditem.torrent.TorrentCredentials(link = it.link, downloadPage = it.downloadPage)
+                    } else HttpDownloadCredentials(
                         link = it.link,
                         headers = it.headers,
                         downloadPage = it.downloadPage,
@@ -124,6 +131,13 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                         downloadPage = it.downloadPage,
                         selectedVariant = it.selectedVariant,
                         capturedPlaylists = it.playlists,
+                    )
+                }
+
+                is com.abdownloadmanager.integration.model.TorrentCredentialsFromIntegration -> {
+                    ir.amirab.downloader.downloaditem.torrent.TorrentCredentials(
+                        link = it.link,
+                        downloadPage = it.downloadPage,
                     )
                 }
 

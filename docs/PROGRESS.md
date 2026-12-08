@@ -337,3 +337,49 @@ only docs changed since).
 **Next session should start with:**
 Phase 8 (torrent + magnet): decide the engine first in DECISIONS (libtorrent binding vs external aria2c; licence check). Ask the
 user whether "All" shows the downloads now, and to try Refresh Link once from a real page in Chrome.
+
+## 2026-12-09 — Phase 8: Torrent + magnet
+**Branch:** `phase-8/torrent` → merged into `main` (app repo only; the extension was not changed).
+
+**Before the phase:** user confirmed that "All" now shows the downloads (the Phase 7 issue). Refresh Link from a real Chrome page:
+user said "later". User had emptied `%TEMP%`, so test tools were downloaded again. Engine suite at the start: all green except
+`DownloadQueueTest.globalScheduleStartsAndStops` in one slow run under load (6m27s); it passed 3 of 3 times alone → flaky timing.
+
+**Done:** see ROADMAP Phase 8 and D-034. Commits: engine (`9afc741a`), UI/settings/handler (`29c7b073`), extra trackers (`3fef610e`).
+
+**Tested** (short, as the user wants):
+- `TorrentEngineTest` (local tracker + aria2c seeder; skipped without aria2c, set `ABDM_ARIA2C` or have it on the PATH): 5/5 pass,
+  also after the last engine change — selected files under another name and remove keeps other files, pause/resume in the
+  middle, magnet gets its files from peers, aria2 killed in the middle is started again, a seeding torrent deleted with its files.
+  The whole engine suite was **not** run again after the torrent work (only new files + `EngineFixture` changed).
+- Packaged app (`createDistributable`), `.abdm` backed up to `%USERPROFILE%\.abdm-backup-phase8-20261209`:
+  1. The app installed aria2c itself (pinned zip, hash checked) on the first torrent.
+  2. Debian `debian-13.8.0-amd64-netinst.iso.torrent` added silently through `/add` (type `torrent`): completed in 653 s,
+     SHA-256 `3770c7a5…931e` = Debian's SHA256SUMS. Debian's tracker was unreachable from this PC, peers came only from DHT
+     after ~6 min → added extra public trackers (D-034).
+  3. Exe started with a local multi-file `.torrent` path (what Windows does on double-click) → the running app opened the add
+     dialog; Download was clicked there; 5 files in a folder, all equal to the seed (SHA-256), 32 s.
+  4. Exe started with a Debian magnet link without trackers (new build with extra trackers) → add dialog, metadata in ~10 s.
+     Not downloaded again; the dialog was left open.
+- Probe outside the app: Debian torrent with aria2 DHT only (entry point set): 0 peers in 4 min; with 2 public UDP trackers:
+  44 peers, 187 MB in 4 min.
+
+**Pending / not tested:**
+- Choosing only some files in the add dialog (engine test only), the edit dialog, the settings group and the files list were not
+  looked at in the window; seeding limits not watched in the app (engine tests only).
+- The Windows handler switch was **not** turned on (changes the user's registry; ask first). The exe-argument path it uses was tested.
+- Phase 7 fix "Not the same file" notification (own tag) still not seen in a run.
+- Refresh Link from a real Chrome page (user: later). Android build not checked (new `shared` files are common code).
+- Test items in the list: Debian netinst (id 2) in `Downloads\ABDM\Compressed`, "Holiday Photos" (id 3) in `Downloads\ABDM`.
+
+**Known bugs / issues:**
+- aria2's peer/tracker traffic does not use the app's proxy; no uTP, no BitTorrent v2; seeding stops when the app exits.
+- aria2's DHT finds few peers here; without the extra trackers a torrent whose tracker is blocked can wait minutes.
+- The torrent dialogs have no checksum field (a single checksum does not fit multi-file torrents; pieces are checked by aria2).
+- A "Default apps" choice for magnet in Windows wins over our HKCU keys. New strings are English only.
+- `DownloadQueueTest.globalScheduleStartsAndStops` is flaky under heavy load.
+
+**Next session should start with:**
+Phase 9 (post-download actions: extract, FFmpeg convert, run command). Before that, ask the user to look at the torrent add dialog
+with a multi-file torrent (choose some files) and the Settings > Download Engine > Torrent group, and whether to turn on the
+magnet/.torrent handler.
