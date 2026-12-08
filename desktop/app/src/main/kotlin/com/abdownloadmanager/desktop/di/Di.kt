@@ -281,6 +281,31 @@ val downloaderModule = module {
     single {
         YtDlpDownloaderInUi(get(), get())
     }
+    // MyIDM: torrents with aria2c
+    single {
+        com.abdownloadmanager.desktop.torrent.TorrentOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("torrentOptions.json").toFile(),
+                com.abdownloadmanager.desktop.torrent.TorrentOptions.json,
+                { com.abdownloadmanager.desktop.torrent.TorrentOptions() },
+            )
+        )
+    }
+    single {
+        val systemDir = get<DefinedPaths>().systemDir
+        ir.amirab.downloader.downloaditem.torrent.TorrentDownloader(
+            com.abdownloadmanager.desktop.torrent.TorrentFactory.create(
+                toolsFolder = systemDir.resolve("tools").toFile().absoluteFile,
+                dataFolder = systemDir.resolve("torrent").toFile().absoluteFile,
+                client = inject(),
+                proxyProvider = inject(),
+                options = inject(),
+            )
+        )
+    }
+    single {
+        com.abdownloadmanager.shared.downloaderinui.torrent.TorrentDownloaderInUi(get(), get())
+    }
     single {
         HttpDownloader(inject())
     }
@@ -292,6 +317,7 @@ val downloaderModule = module {
             add(get<HttpDownloaderInUi>())
             add(get<HLSDownloaderInUi>())
             add(get<YtDlpDownloaderInUi>())
+            add(get<com.abdownloadmanager.shared.downloaderinui.torrent.TorrentDownloaderInUi>())
         }
     }.bind<DownloadItemStateFactory<IDownloadItem, DownloadJob>>()
     single {
@@ -299,6 +325,7 @@ val downloaderModule = module {
             add(get<HttpDownloader>())
             add(get<HLSDownloader>())
             add(get<YtDlpDownloader>())
+            add(get<ir.amirab.downloader.downloaditem.torrent.TorrentDownloader>())
         }
     }
     single {
@@ -468,6 +495,10 @@ val jsonModule = module {
                     subclass(
                         YtDlpCredentialsFromIntegration::class,
                         YtDlpCredentialsFromIntegration.serializer()
+                    )
+                    subclass(
+                        com.abdownloadmanager.integration.model.TorrentCredentialsFromIntegration::class,
+                        com.abdownloadmanager.integration.model.TorrentCredentialsFromIntegration.serializer()
                     )
                     defaultDeserializer {
                         HttpDownloadCredentialsFromIntegration.serializer()

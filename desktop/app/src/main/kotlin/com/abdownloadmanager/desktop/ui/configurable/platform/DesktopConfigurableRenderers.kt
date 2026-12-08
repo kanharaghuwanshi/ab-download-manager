@@ -14,6 +14,9 @@ data class DesktopConfigurableRenderers(
     override fun getAllRenderers(): Map<Configurable.Key, ConfigurableRenderer<*>> {
         return mapOf(
             FontConfigurable.Key to fontConfigurableRenderer,
+            // MyIDM
+            com.abdownloadmanager.shared.downloaderinui.torrent.TorrentFilesConfigurable.Key to
+                    com.abdownloadmanager.desktop.torrent.TorrentFilesConfigurableRenderer,
         )
     }
 }

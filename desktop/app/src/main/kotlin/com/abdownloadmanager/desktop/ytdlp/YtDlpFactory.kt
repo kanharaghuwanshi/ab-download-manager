@@ -60,9 +60,10 @@ object YtDlpFactory {
         return "$scheme://${user.orEmpty()}${proxy.host}:${proxy.port}"
     }
 
-    private fun clientFor(client: OkHttpClient, proxies: ProxyStrategyProvider): OkHttpClient {
+    /** also used for `.torrent` links; [url] decides the proxy */
+    internal fun clientFor(client: OkHttpClient, proxies: ProxyStrategyProvider, url: String = RELEASE_HOST): OkHttpClient {
         val builder = client.newBuilder()
-        when (val strategy = proxies.getProxyStrategyFor(RELEASE_HOST)) {
+        when (val strategy = proxies.getProxyStrategyFor(url)) {
             ProxyStrategy.Direct -> builder.proxy(java.net.Proxy.NO_PROXY)
             ProxyStrategy.UseSystem -> ProxySelector.getDefault()?.let { builder.proxySelector(it) }
             is ProxyStrategy.ManualProxy -> {

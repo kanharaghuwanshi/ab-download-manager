@@ -1,6 +1,7 @@
 package com.abdownloadmanager.shared.util.extractors.linkextractor
 
 import com.abdownloadmanager.shared.util.extractors.Extractor
+import ir.amirab.downloader.downloaditem.torrent.MagnetLink
 import ir.amirab.util.HttpUrlUtils
 
 object StringUrlExtractor : Extractor<String, List<String>> {
@@ -19,7 +20,8 @@ object StringUrlExtractor : Extractor<String, List<String>> {
         return input
             .lineSequence()
             .map { it.trim() }
-            .filter { HttpUrlUtils.isValidUrl(it) }
+            // MyIDM: magnet links too
+            .filter { HttpUrlUtils.isValidUrl(it) || MagnetLink.parse(it) != null }
             .toList()
     }
 

@@ -14,6 +14,8 @@ class Gui : SuspendingCliktCommand("gui") {
         subcommands(Integration())
         subcommands(StartIfNotStarted())
         subcommands(Exit())
+        // MyIDM
+        subcommands(com.abdownloadmanager.desktop.cli.gui.opentorrent.OpenTorrent())
     }
 
     override fun help(context: Context) = "GUI options"
