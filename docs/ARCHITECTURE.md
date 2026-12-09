@@ -19,6 +19,7 @@ OkHttp for networking, Ktor (CIO) for the local integration server.
 | `downloader:core` | The download engine. KMP (`commonMain` + `desktopMain`/`androidMain`). Download items, jobs, parts, destinations, queues, scheduler, speed limiter, JSON file DB. Package `ir.amirab.downloader`. |
 | `downloader:monitor` | Read-only UI-facing state of downloads (`DownloadMonitor`, `IDownloadItemState`, `ProcessingDownloadItemState`, speed calc). |
 | `integration:server` | Ktor CIO server on `127.0.0.1:<port>` (default **15151**) that the browser extension / CLI talk to. |
+| `integration:remote` | MyIDM Phase 10 (D-036): opt-in phone / LAN server (default **15152**): `RemoteServer` (start/stop/status), `RemoteRoutes` (static page from `resources/remote-web` + `/api/*` with bearer token), `RemoteAccess` (LAN-only addresses, token, LAN IP list), `FailedAuthLimiter`, `RemoteHandler` interface + JSON models. Tests in `src/test`. |
 | `shared:app` | Platform-neutral app layer: `DownloadSystem`, categories, settings definitions, "downloader in UI" adapters (`HttpDownloaderInUi`, `HLSDownloaderInUi`), shared Compose pages, `DefinedPaths`. |
 | `shared:utils`, `shared:compose-utils`, `shared:config`, `shared:resources(+contracts)` | Utilities, Compose helpers, datastore config, strings/icons. |
 | `shared:updater`, `shared:auto-start` | Self-update and OS auto-start. |
@@ -183,6 +184,10 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
 - MyIDM Phase 8: `torrent/` — `TorrentFactory` (aria2 with the app's paths, proxy and options), `TorrentOptions` (+ storage),
   `TorrentSettingsUi` (settings group), `TorrentLinkHandler` (HKCU magnet / .torrent keys), `TorrentFilesConfigurableRenderer`.
   UI side in `shared/app/.../downloaderinui/torrent/` (`TorrentDownloaderInUi`, link checker that loads the file list, inputs).
+- MyIDM Phase 10: `remote/` — `RemoteOptions` (+ storage, `config/options/remoteAccess.json`), `RemoteHandlerImp` (state from
+  `DownloadMonitor`/`QueueManager`, add = silent add dialogs via `AppComponent.openAddDownloadDialog`, pause/resume like the main
+  window), `RemoteAccessManager` (booted in `AppComponent` after the UI; options → `RemoteServer.apply`), `RemoteSettingsUi`
+  (Settings > Phone Access; `RemotePairingConfigurable` + renderer draws the QR code with qrose).
 - MyIDM Phase 9: `postaction/` — `PostDownloadOptions` (+ storage), `PostDownloadActionRunner` (queue, order, reports; fed by
   `DesktopOnDownloadCompletionActionProvider`, notifications in `AppComponent`), `PostDownloadSettingsUi` (Settings > After
   Download, `SettingSection.AfterDownload`).

@@ -235,3 +235,24 @@ Extract-then-check keeps a bad archive from writing outside the download folder 
 outside `Category` keeps upstream sync easy (same idea as D-033).
 **Costs:** no archive passwords (reported as not supported); archives in several parts need 7-Zip; a category set replaces the
 default set as a whole; the command sees the downloaded file, not the extracted folder.
+
+## D-036 — Phone / LAN access: separate server, LAN-only, token in the QR code · 2026-12-09
+**Decision:** The phone page is served by a server of its own (`integration:remote`, Ktor CIO, default port **15152**), off by
+default and started from Settings > Phone Access. The browser-integration server stays on 127.0.0.1:15151 and none of its routes
+exist on the new server. It binds to all interfaces but answers only clients with a local-network address (private IPv4,
+link-local, loopback, IPv6 ULA, 100.64/10), so a router port forward does not open it to the internet. Every `/api/*` call needs
+`Authorization: Bearer <token>`: 32 random bytes made on the first start and kept in `config/options/remoteAccess.json`, compared
+in constant time; 10 wrong tokens from one address in 10 minutes block that address for the rest of the window. The QR code holds
+`http://<lan-ip>:<port>/#t=<token>`; the token is in the fragment, so browsers never send it to the server or in a Referer, and the
+page moves it to `localStorage` and removes it from the address bar. The page sends the token only in the header (no cookie →
+no CSRF), the server sends no CORS headers, a strict CSP (no inline script) and `no-store`. Plain HTTP, no HTTPS.
+Adding a link from the phone uses the browser's silent add (the app checks the link, picks name, category, start or Main queue);
+the API waits up to 13 s and reports links whose add window opened on the PC instead (`waitingOnPc`). The phone can't delete
+downloads or files and can only change the global speed limit among the settings.
+**Reason:** A second server keeps the old local API (which can start headless downloads with only an optional key) away from the
+network. HTTPS on a LAN needs a self-signed certificate that phones warn about, and creating one needs `keytool`/BouncyCastle in the
+packaged runtime; the 256-bit token plus LAN-only addresses is enough for a home network. Reusing the silent add gives phone links
+the same type detection (HTTP, HLS/DASH, yt-dlp, magnet) as the clipboard.
+**Costs:** on an untrusted Wi-Fi someone who can read the traffic can read the token (HTTP); a phone keeps the token until
+"New token" is pressed; Windows asks once to allow the app on the network (private networks only); the page polls every 1.5 s
+while it is open.
