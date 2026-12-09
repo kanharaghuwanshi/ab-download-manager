@@ -458,7 +458,7 @@ need the PC, rows kept between polls, page demo).
 **Not tested / pending:**
 - **No real phone yet** (QR scan, the page on a phone over Wi-Fi, Windows Firewall prompt). Settings > Phone Access (switch, port,
   status, QR, address chips, "New token") was **not looked at in the window**.
-- Two add windows were opened on the PC by the duplicate tests (mini.iso, netboot.tar.gz): close them (Cancel).
+- The duplicate test left one add window open on the PC (`netboot.tar.gz`; the `mini.iso` one closed with the first app run): Cancel it.
 - The test app is left running with Phone Access **on** for the user's phone test; `remoteAccess.json` holds the token.
 - Still from Phase 8/9: After Download settings, torrent dialog/settings, magnet handler, "Not the same file", Refresh Link from Chrome.
 
