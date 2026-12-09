@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 80 320 352" width="320" height="352">
+  <!-- MyIDM mark without the tile, for light/dark surfaces (in-app icon, tray) -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#g)">
+    <rect x="162" y="150" width="44" height="112" rx="22"/>
+    <rect x="234" y="104" width="44" height="158" rx="22"/>
+    <rect x="306" y="174" width="44" height="88" rx="22"/>
+    <path d="M132 236 H380 L256 352 Z" stroke="url(#g)" stroke-width="24" stroke-linejoin="round"/>
+  </g>
+  <path d="M118 318 V372 Q118 412 158 412 H354 Q394 412 394 372 V318" fill="none" stroke="url(#g)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
