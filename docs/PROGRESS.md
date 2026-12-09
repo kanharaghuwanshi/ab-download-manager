@@ -471,3 +471,62 @@ need the PC, rows kept between polls, page demo).
 **Next session should start with:**
 The window checks still open from Phase 8/9 (After Download settings, torrent dialog/settings, magnet handler). Then Phase 11
 (polish, installer, release build).
+
+## 2026-12-09 — Phase 11: Polish, installer, release build
+**Branch:** `phase-11/release` → merged into `main`, in both repos (app + extension).
+
+**Before the phase:** nothing broken from Phase 10. The Phase 10 test app was still running with an add window open; it was ended
+(user said to kill it). The Phase 8/9 window checks (After Download settings, torrent dialog/settings, magnet handler) are still not
+done by the user. User decisions: name **MyIDM**, new data folder with a copy of `.abdm`, updater **off**.
+
+**Done:** see ROADMAP Phase 11 and D-037. App commits `1e360e0e` (branding, `.myidm` + one-time copy, updater off), `4eb4ba8e`
+(extension in release builds, NSIS changes), docs. Extension commits `9d4a416` (renamed "MyIDM Browser Integration", links),
+`c9396d3` + follow-up (e2e `--extension`, `.myidm`). New: `docs/RELEASE.md`. NSIS 3.13 installed with winget (user OK).
+
+**Tested** (short, as the user wants):
+- `createReleaseFolderForCi` → `build\ci-release\binaries\MyIDM_1.0.0-phase-11-release-snapshot_windows_x64.exe` (77 MB) + `.zip`
+  (90 MB); app folder has `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, `extension\chrome` + README.
+- Installer through Explorer (Next / I Agree / Install / Finish, user OK): `%LOCALAPPDATA%\MyIDM`, Start menu (MyIDM + Browser
+  Extension Folder), desktop shortcut, uninstall entry "MyIDM" (publisher MyIDM). `.abdm` copied to `.myidm` on the first start
+  (15/15 list files, `system\migrated-from-abdm.txt`); `.abdm` untouched (backup `%USERPROFILE%\.abdm-backup-phase11-20261209`).
+- Window: title "MyIDM", old downloads list shown, Help > Check for Update greyed out, About shows MyIDM, version, "Based on AB
+  Download Manager", github.com link.
+- Chrome + Edge native messaging keys point to `.myidm\config\native_messaging\...`, path = installed `MyIDMNativeMessagingHost.exe`.
+  `nm-check.mjs --extension <installed copy>`: Chrome ping OK. An `add` sent straight to the native host reached the app.
+- Real downloads: Debian `cdrom/gtk/initrd.gz` (67 MB) through `/add`; `hd-media/gtk/depthcharge/amd64-generic.disk.img.gz`
+  (70 MB) clicked in a throwaway Chrome with the **installed** extension → MyIDM, 16 s, browser copy canceled. Both SHA-256 =
+  Debian's SHA256SUMS.
+- Installer run again over the running app: app closed, files replaced, restarted, list and settings kept.
+- Uninstall (silent, of the redirected copy, see below): files, uninstall entry, Start menu, desktop shortcut gone, `.myidm` kept.
+
+**Found while testing:**
+- An installer started from this shell runs inside the Claude app's MSIX package and lands in
+  `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\MyIDM` (invisible to Chrome/the user). Start installers and the app with
+  `explorer.exe "<path>"` (now in CLAUDE.md and RELEASE.md).
+- User's Chrome check with `cdrom/gtk/vmlinuz` "not caught": that link is no download (no Content-Type, no extension; Chrome opens it
+  as a page). A test link must be a real file type. Two earlier e2e runs used `initrd.gz`, whose name was already in the list → the app
+  opened its "Download already exists" window (as designed); those windows were cancelled.
+- `nm-check.mjs --browser edge` fails to start headless Edge 158 (`Target closed`), also with the old extension: environment, not
+  this phase. Edge's registry key is right; Edge not tested otherwise.
+
+**Pending / not tested:**
+- **User: load the extension once in your own Chrome/Edge** from Start menu > MyIDM > Browser Extension Folder (`chrome`), remove the
+  old unpacked "AB Download Manager Browser Integration" card, then download a real file (e.g. a `.zip`/`.iso`).
+- No tagged release yet: version is `1.0.0-phase-11-release-snapshot`; a tag `v1.11.3-myidm.1`, pushing it and a GitHub release need
+  the user's OK (`docs/RELEASE.md` §2, §5). Upgrade between two different versions not tested (same version reinstalled).
+- Not tested: the portable zip on its own, first install on a PC without `.abdm`, uninstall of the real install with "Remove User Data".
+- Still from Phase 8/9: After Download settings, torrent dialog/settings, magnet handler, "Not the same file", Refresh Link from Chrome.
+- Test items 14–16 in the list (initrd.gz, vmlinuz, amd64-generic.disk.img.gz) in `Downloads\ABDM\Compressed` (the last file was deleted
+  by the e2e).
+
+**Known bugs / issues:**
+- Installer not signed (SmartScreen warns). Same app icon as upstream AB.
+- MyIDM and an official AB can't run at the same time (port 15151, same native messaging host name `com.abdownloadmanager`).
+- Uninstall leaves the native messaging and magnet/.torrent registry keys (written by the app, not the installer).
+- `DownloadQueueTest.globalScheduleStartsAndStops` stays flaky under heavy load (engine suite not re-run: only a test-path line changed
+  in the engine module).
+
+**Next session should start with:**
+Ask the user whether the extension loaded from the install folder catches a real browser download in their Chrome/Edge, and whether to
+tag and publish `v1.11.3-myidm.1` (RELEASE.md). Then the Phase 8/9 window checks. All roadmap phases are done; next work: pick from the
+"Later" lists (own icon, archive passwords, HTTPS for the phone page, UA fallback…) or an upstream sync.

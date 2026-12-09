@@ -256,3 +256,22 @@ the same type detection (HTTP, HLS/DASH, yt-dlp, magnet) as the clipboard.
 **Costs:** on an untrusted Wi-Fi someone who can read the traffic can read the token (HTTP); a phone keeps the token until
 "New token" is pressed; Windows asks once to allow the app on the network (private networks only); the page polls every 1.5 s
 while it is open.
+
+## D-037 — Our own build: name "MyIDM", data in `.myidm`, updater off, extension shipped unpacked · 2026-12-09
+**Decision:** The release build is called **MyIDM** everywhere the build decides the name: `getAppName()`/`getPrettifiedAppName()`
+in `buildSrc` (exe `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, install folder `%LOCALAPPDATA%\MyIDM`, Start menu,
+uninstall entry, Run key, window titles), its own Windows upgrade UUID, vendor/publisher "MyIDM", About/website/source links to our
+fork, and "Based on AB Download Manager" in the About page. The Gradle project name, the Kotlin packages and the native messaging
+host name `com.abdownloadmanager` stay as upstream (the extension and upstream merges depend on them).
+Data lives in `%USERPROFILE%\.myidm`. When that folder is missing at start, `.abdm` is copied into it once (to a temporary folder,
+then renamed; lock/port files, logs, native-messaging manifests and update downloads are left out), and the old folder is never
+touched. The built-in updater is off: "Check for update" is disabled and no request goes to GitHub (`UpdatesOff.kt`; upstream's
+checker stays in `Di.kt` unused). Release builds put the built Chrome/Edge extension (renamed "MyIDM Browser Integration", same id)
+in `<install>\extension\chrome` with a README, and the installer adds a "Browser Extension Folder" Start-menu shortcut.
+**Reason:** With upstream's name, UUID and data folder our installer would install over an official AB (and vice versa), and the
+upstream updater would replace our build with upstream AB without our features. A copy instead of a move keeps an official AB
+working with its data. Chrome/Edge refuse self-signed `.crx` files from outside the store, so "Load unpacked" from a fixed folder is
+the only way without a store account; the install folder survives upgrades, so a reload picks up the new extension.
+**Costs:** official AB and MyIDM can't run at the same time (both want port 15151 and the same native messaging host name; the last
+one started owns the browser). After the first copy the two data folders go their own ways. New versions are installed by hand.
+The extension must be loaded by hand once (developer mode).

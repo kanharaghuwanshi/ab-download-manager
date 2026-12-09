@@ -16,7 +16,7 @@ All under `C:\Users\Admin\OneDrive\Desktop\Coding\Coding Projects\Web-dev Projec
 | `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`, upstream = `amir1376/ab-download-manager-browser-integration`. Default branch `main`. HTTPS. |
 | `xdm-reference` | XDM source — **read-only reference** for the video grabber. |
 
-Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/ARCHITECTURE.md`
+Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/RELEASE.md`, `docs/ARCHITECTURE.md`
 (modules, engine, data, end-to-end flow), `docs/XDM-GRABBER-NOTES.md`, `docs/DECISIONS.md`.
 
 ## Rules
@@ -36,7 +36,8 @@ Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log)
 8. Record any non-obvious choice in `docs/DECISIONS.md`.
 
 ## Build & run (Windows)
-Prereqs: JDK 25 (`JAVA_HOME` → `C:\Program Files\Java\jdk-25.0.4.1`; JetBrains Runtime 25 also works), Git.
+Prereqs: JDK 25 (`JAVA_HOME` → `C:\Program Files\Java\jdk-25.0.4.1`; JetBrains Runtime 25 also works), Git,
+NSIS 3 in `C:\Program Files (x86)\NSIS` for the installer (`winget install NSIS.NSIS`, installed in Phase 11).
 Node.js 24 + npm for the extension. Gradle comes from the wrapper (9.8.0). No Android SDK needed for desktop tasks.
 
 From `ab-download-manager/`:
@@ -46,12 +47,17 @@ From `ab-download-manager/`:
 .\gradlew.bat :desktop:app:run                # run the desktop app from source
 .\gradlew.bat :downloader:core:desktopTest    # engine tests (~2 min, add --rerun to force a re-run)
 .\gradlew.bat :desktop:app:createDistributable   # portable app folder in desktop/app/build/...
-$env:SKIP_ANDROID_BUILD="true"; .\gradlew.bat createReleaseFolderForCi   # full release incl. NSIS installer -> build/ci-release
+$env:SKIP_ANDROID_BUILD="true"; .\gradlew.bat createReleaseFolderForCi   # installer + zip -> build/ci-release/binaries (docs/RELEASE.md)
 ```
 
 Notes:
-- Dev runs use the **same data dir as an installed AB**: `%USERPROFILE%\.abdm`. Don't run an installed AB at the
-  same time (single-instance lock `config/app.lock`). Back up `.abdm` before risky engine work.
+- Our build is **MyIDM** (D-037): `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, installed per user in
+  `%LOCALAPPDATA%\MyIDM` with the unpacked extension in `extension\chrome`. Dev runs and the installed app use
+  `%USERPROFILE%\.myidm` (the first start copies an old `.abdm` once and leaves `.abdm` alone). Don't run two at once
+  (lock `config/app.lock`, port 15151). Back up `.myidm` before risky engine work. The built-in updater is off.
+- **Start installers and the installed app through Explorer** (`explorer.exe "<path>"`), not straight from the shell: the
+  shell runs inside the Claude app's MSIX package, so an installer started from it lands in
+  `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\MyIDM`, which Chrome and the user never see (found in Phase 11).
 - Smoke test while running: `curl.exe -X POST http://127.0.0.1:15151/ping` → `pong`;
   `curl.exe http://127.0.0.1:15151/queues` → JSON list.
 - The VS Code Java extension creates `*/bin/` folders; they are excluded locally via `.git/info/exclude`.
@@ -82,7 +88,7 @@ cd e2e; npm ci; node run.mjs   # capture matrix in throwaway Chrome/Edge profile
 ```
 Media detection: `node media-e2e.mjs` (mock app), `--real-app` with the packaged app, `--case hls,dash,once,blob,referer`,
 `--stream <public m3u8/mpd> --pick 180p`.
-`node ytdlp-e2e.mjs` (mock app), `--real-app` (local page, real yt-dlp; needs a clean `.abdm`). Real yt-dlp test in the engine:
+`node ytdlp-e2e.mjs` (mock app), `--real-app` (local page, real yt-dlp; needs a clean `.myidm`). Real yt-dlp test in the engine:
 `ABDM_YTDLP_URL` (uses traffic, see `RealYtDlpTest`). Keep test rounds short: key tests and one end-to-end run per phase.
 See `e2e/README.md` for `--app-mode slow|reject|down`, `--no-extension`, `nm-check.mjs`, `real-e2e.mjs`.
 

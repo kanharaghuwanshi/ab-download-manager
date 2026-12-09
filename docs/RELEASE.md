@@ -1,0 +1,58 @@
+# Release checklist (MyIDM, Windows)
+
+Our build is **MyIDM** (D-037): own name, install folder, data folder `%USERPROFILE%\.myidm`, built-in updater off.
+A release = the NSIS installer + the portable zip, both with the unpacked browser extension inside.
+
+## 1. Before building
+- [ ] On `main`, clean tree, the phase merged; `git log --oneline -5` looks right.
+- [ ] Engine tests green: `.\gradlew.bat :downloader:core:desktopTest` (check that torrent/HLS tests ran, not skipped).
+- [ ] Phone page tests: `.\gradlew.bat :integration:remote:test`.
+- [ ] Extension repo on `main`, built: `npm ci; npm run build:chrome` in `ab-download-manager-browser-integration`
+      (the release build copies `dist/chrome`; another folder: `-Pmyidm.extensionDir=<path to dist/chrome>`).
+
+## 2. Version
+The version comes from git (`build.gradle.kts`, git-version plugin): a checked-out tag `vX.Y.Z[-pre]` gives `X.Y.Z[-pre]`,
+a branch gives `1.0.0-<branch>-snapshot`. Upstream's tags (`v1.11.3`, …) are fetched too, so our tags use a pre-release
+suffix: **`v<upstream base>-myidm.<n>`**, e.g. `v1.11.3-myidm.1`. The Windows file version only has `X.Y.Z`.
+- [ ] `git tag v1.11.3-myidm.N` (local), `git checkout v1.11.3-myidm.N` for the build, back to `main` afterwards.
+- [ ] Pushing the tag (`git push origin v1.11.3-myidm.N`) only when the release is published.
+
+## 3. Build
+```powershell
+$env:JAVA_HOME="C:\Program Files\Java\jdk-25.0.4.1"
+$env:SKIP_ANDROID_BUILD="true"; .\gradlew.bat createReleaseFolderForCi
+```
+Output in `build\ci-release\binaries`: `MyIDM_<version>_windows_x64.exe` (installer), `MyIDM_<version>_windows_x64.zip`
+(portable), each with a `.md5`. The log must say `MyIDM: browser extension copied to ...`.
+- [ ] The zip contains `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, `extension\chrome\manifest.json`,
+      `extension\README.txt`.
+
+## 4. Test the installer (short)
+- [ ] **Run the installer from Explorer** (double-click, or `explorer.exe "<installer path>"`). Started from a shell inside the
+      Claude app it is redirected into the app's MSIX folder (`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\MyIDM`).
+      SmartScreen warns once (not signed).
+- [ ] Close any running MyIDM / AB (`Get-Process MyIDM, ABDownloadManager -ErrorAction SilentlyContinue`).
+- [ ] Back up `%USERPROFILE%\.myidm` (and `.abdm`).
+- [ ] Install over the previous version: the old version's files are replaced, the downloads list and settings stay.
+- [ ] First install on a PC with only `.abdm`: `.myidm` is created with the old list (`.myidm\system\migrated-from-abdm.txt`).
+- [ ] `curl.exe -X POST http://127.0.0.1:15151/ping` → `pong`; About shows "MyIDM", the version, "Based on AB Download Manager";
+      Help > Check for update is greyed out.
+- [ ] Native messaging: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.abdownloadmanager` points to
+      `.myidm\config\native_messaging\chrome\com.abdownloadmanager.json`, whose `path` is the installed `MyIDMNativeMessagingHost.exe`.
+- [ ] Extension: Start menu > MyIDM > Browser Extension Folder; load `chrome` unpacked (or reload it); one real browser download
+      goes to MyIDM and its hash matches. Automatic: in the extension repo's `e2e`,
+      `node nm-check.mjs --browser chrome --extension "$env:LOCALAPPDATA\MyIDM\extension\chrome"` and
+      `node real-e2e.mjs --browser chrome --extension "$env:LOCALAPPDATA\MyIDM\extension\chrome" --url <file> --sha256 <hex>`.
+- [ ] One real download through `/add` or the add dialog completes (hash checked).
+- [ ] Uninstall (keep user data): install folder, Start menu, desktop shortcut and uninstall entry gone, `.myidm` kept.
+
+## 5. Publish (only when the user says so)
+- [ ] Push `main` and the tag; create a GitHub release on `kanharaghuwanshi/ab-download-manager` with the installer, zip and `.md5`
+      files and the changes since the last release. (Pushing and publishing are outward actions: ask first.)
+- [ ] Add a `docs/PROGRESS.md` entry with the version and what was tested.
+
+## Notes
+- MyIDM and an official AB can't run at the same time (port 15151, same native messaging host name; the last one started owns the
+  browser). They install side by side.
+- The installer runs per user (no admin), into `%LOCALAPPDATA%\MyIDM`. "Remove User Data" in the uninstaller deletes `.myidm`.
+- Not signed: Windows SmartScreen may warn on the first run of the installer ("More info" > "Run anyway").

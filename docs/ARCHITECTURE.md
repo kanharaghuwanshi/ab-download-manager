@@ -22,11 +22,11 @@ OkHttp for networking, Ktor (CIO) for the local integration server.
 | `integration:remote` | MyIDM Phase 10 (D-036): opt-in phone / LAN server (default **15152**): `RemoteServer` (start/stop/status), `RemoteRoutes` (static page from `resources/remote-web` + `/api/*` with bearer token), `RemoteAccess` (LAN-only addresses, token, LAN IP list), `FailedAuthLimiter`, `RemoteHandler` interface + JSON models. Tests in `src/test`. |
 | `shared:app` | Platform-neutral app layer: `DownloadSystem`, categories, settings definitions, "downloader in UI" adapters (`HttpDownloaderInUi`, `HLSDownloaderInUi`), shared Compose pages, `DefinedPaths`. |
 | `shared:utils`, `shared:compose-utils`, `shared:config`, `shared:resources(+contracts)` | Utilities, Compose helpers, datastore config, strings/icons. |
-| `shared:updater`, `shared:auto-start` | Self-update and OS auto-start. |
+| `shared:updater`, `shared:auto-start` | Self-update (**off in MyIDM**: `desktop/.../utils/UpdatesOff.kt`, D-037) and OS auto-start. |
 | `desktop:app` | Desktop entry point, DI (`di/Di.kt`), all desktop pages, CLI, native-messaging host, tray, power actions. Package `com.abdownloadmanager.desktop`. |
 | `desktop:shared`, `desktop:app-utils`, `desktop:mac_utils`, `desktop:slf4j-impl` | Desktop helpers. |
 | `android:app` | Android app (not a goal for us; keep it compiling but don't invest). |
-| `compositeBuilds/plugins`, `compositeBuilds/shared`, `buildSrc` | Build logic: git-version plugin, installer (NSIS) plugin, platform helpers. Version comes from git tag/branch. |
+| `compositeBuilds/plugins`, `compositeBuilds/shared`, `buildSrc` | Build logic: git-version plugin, installer (NSIS) plugin, platform helpers. Version comes from git tag/branch. App name / data folder: `buildSrc/.../VersionUtil.kt` (MyIDM, D-037). `desktop/app/myidm-release.gradle.kts` puts the built extension into release builds (`extension/chrome`). Release steps: `docs/RELEASE.md`. |
 
 Packaging uses the **Nucleus** plugin (`dev.nucleusframework`, a Compose-desktop packaging fork). Three
 launchers are produced: the GUI app, `ABDownloadManagerCli`, and `ABDownloadManagerNativeMessagingHost`.
@@ -137,11 +137,13 @@ closed, timeout, kills the tree), `ArchiveExtractor` (7-Zip or Windows tar, safe
 
 ## On-disk data
 
-Data dir = `%USERPROFILE%\.abdm` (or a portable dir next to the exe). **Running from source uses the same
-folder as an installed AB** — don't run both at once. Layout (`shared/app/.../util/DefinedPaths.kt`):
+Data dir = `%USERPROFILE%\.myidm` (or a portable dir next to the exe). Our build has its own name and data folder (D-037):
+`desktop/.../utils/LegacyDataDirMigration.kt` copies an old `.abdm` once when `.myidm` is missing (temp folder + rename;
+lock/port, logs, native-messaging manifests, update downloads left out). **Running from source uses the same folder as the
+installed MyIDM** — don't run both at once. Layout (`shared/app/.../util/DefinedPaths.kt`):
 
 ```
-.abdm/
+.myidm/
   config/
     appSettings.json            app settings (datastore)
     download_db/
