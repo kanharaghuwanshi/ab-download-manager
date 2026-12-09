@@ -584,6 +584,7 @@ class AppComponent(
     // MyIDM
     private val queueOptions: QueueOptionsStorage by inject()
     private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject()
+    private val postDownloadActions: com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner by inject()
 
     init {
         downloadSystem
@@ -600,6 +601,20 @@ class AppComponent(
         // MyIDM: result of the automatic checksum check
         checksumVerifier.finishedResults
             .onEach { (item, result) -> onChecksumChecked(item, result) }
+            .launchIn(scope)
+        // MyIDM: post-download actions (extract, convert, command)
+        postDownloadActions.boot()
+        postDownloadActions.reports
+            .onEach { report ->
+                sendNotification(
+                    tag = "postaction=${report.item.id}",
+                    title = (if (report.failures.isEmpty()) "Done after download" else "After download: something failed")
+                        .asStringSource(),
+                    description = (listOf(report.item.name) + report.done + report.failures).joinToString("\n")
+                        .asStringSource(),
+                    type = if (report.failures.isEmpty()) NotificationType.Success else NotificationType.Error,
+                )
+            }
             .launchIn(scope)
 //        IntegrationPortBroadcaster.cleanOnClose()
         integration

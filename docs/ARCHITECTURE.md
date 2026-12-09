@@ -119,6 +119,10 @@ policy, `TorrentException` = give up), `TorrentDownloadDestination` (deletes onl
 `TorrentMetainfo`/`MagnetLink` (info hash, safe paths), `TorrentTool` (interface). desktopMain `torrent/`: `ExternalAria2`
 (the aria2c daemon over JSON-RPC, restarts it when it died, magnet metadata cache), `Aria2Rpc`, `Aria2Installer`.
 
+Post-download tools (MyIDM, Phase 9, D-035): desktopMain `postaction/` — `ToolProcess` (external process, no shell, stdin
+closed, timeout, kills the tree), `ArchiveExtractor` (7-Zip or Windows tar, safe extract, archive/volume names),
+`MediaConverter` (`ConvertPreset` for FFmpeg), `CommandTemplate` (user command with placeholders). Test: `PostActionToolsTest`.
+
 ## Engine tests (MyIDM, `downloader/core/src/desktopTest`)
 
 - `testutil/TestHttpServer.kt` — JDK `HttpServer` on 127.0.0.1 with per-file knobs: range on/off, ETag, no
@@ -146,13 +150,14 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
       categories/categories.json
       extra_download_settings/  per-download extras (e.g. power action on finish)
       checksum_results.json     MyIDM: result of the automatic checksum check per download id (D-033)
-    options/                    proxy, dns, per-host settings; MyIDM: queueOptions.json, torrentOptions.json
+    options/                    proxy, dns, per-host settings; MyIDM: queueOptions.json, torrentOptions.json,
+                                postDownloadActions.json
     app.lock, app.port          single-instance lock + live port
   system/
     downloadData/<id>/          HLS segment temp files; MyIDM: meta.torrent of a torrent item
     tools/                      MyIDM: yt-dlp.exe, aria2c.exe
     torrent/                    MyIDM: aria2.log, dht.dat, metadata/<infohash>.torrent (magnet cache)
-    log/, update/, native-cache/
+    log/, update/, native-cache/  (MyIDM: log/post-download-actions.log)
 ```
 
 ## Desktop app (`desktop/app/src/main/kotlin/com/abdownloadmanager/desktop/`)
@@ -178,6 +183,9 @@ folder as an installed AB** — don't run both at once. Layout (`shared/app/.../
 - MyIDM Phase 8: `torrent/` — `TorrentFactory` (aria2 with the app's paths, proxy and options), `TorrentOptions` (+ storage),
   `TorrentSettingsUi` (settings group), `TorrentLinkHandler` (HKCU magnet / .torrent keys), `TorrentFilesConfigurableRenderer`.
   UI side in `shared/app/.../downloaderinui/torrent/` (`TorrentDownloaderInUi`, link checker that loads the file list, inputs).
+- MyIDM Phase 9: `postaction/` — `PostDownloadOptions` (+ storage), `PostDownloadActionRunner` (queue, order, reports; fed by
+  `DesktopOnDownloadCompletionActionProvider`, notifications in `AppComponent`), `PostDownloadSettingsUi` (Settings > After
+  Download, `SettingSection.AfterDownload`).
 
 ## Browser integration
 

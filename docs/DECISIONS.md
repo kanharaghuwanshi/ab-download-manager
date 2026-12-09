@@ -217,3 +217,21 @@ work), Bt (pure Java, unmaintained). Extra trackers: on this PC Debian's tracker
 4 minutes, while public trackers gave 44 peers at once; magnet metadata came in ~10 s instead of minutes.
 **Costs:** peer and tracker traffic of aria2 does **not** use the app's proxy (only the `.torrent` download does); no uTP and no
 BitTorrent v2; seeding stops when the app exits; a Windows "Default apps" choice for magnet beats our HKCU keys.
+
+## D-035 — Post-download actions: own queue, external tools, settings outside the category · 2026-12-09
+**Decision:** Actions run in `PostDownloadActionRunner`, a queue of its own fed by the completion hook (the hook only adds
+the download), one download after the other, in a fixed order: checksum result (a mismatch or a failed check stops all
+actions) → extract → convert → command → open folder; a failing step does not stop the others. Extracting uses 7-Zip when it is
+installed (tools folder, PATH, Program Files) and otherwise Windows' own `System32	ar.exe` (bsdtar/libarchive reads zip, 7z,
+rar, tar.*), never a `tar.exe` from the PATH (GNU tar can't read zip/rar). An archive is listed first (entries with `..`, a drive
+or a leading slash stop it), extracted into a new hidden folder, checked again (no links/junctions, everything inside), then
+moved next to the archive. Converting uses FFmpeg presets with `file:` paths. The user's command is split into arguments before
+`{file}`/`{folder}`/`{name}` are filled in, runs without a shell, and a `.bat`/`.cmd`/`cmd` command refuses file names with
+characters cmd.exe treats as commands. All actions are off by default; the settings live in
+`config/options/postDownloadActions.json` (a default set + a set per category id), not in the upstream `Category` class.
+**Reason:** Upstream runs completion actions one after the other in the event collector: a long extract would hold up the next
+download's actions (and power actions). `tar.exe` comes with Windows 10/11, so extracting works without installing anything.
+Extract-then-check keeps a bad archive from writing outside the download folder even if a tool misbehaves. Keeping the settings
+outside `Category` keeps upstream sync easy (same idea as D-033).
+**Costs:** no archive passwords (reported as not supported); archives in several parts need 7-Zip; a category set replaces the
+default set as a whole; the command sees the downloaded file, not the extracted folder.

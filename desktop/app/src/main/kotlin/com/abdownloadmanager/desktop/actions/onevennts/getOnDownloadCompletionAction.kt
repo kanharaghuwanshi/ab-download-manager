@@ -20,6 +20,7 @@ class DesktopOnDownloadCompletionActionProvider(
     // probably due to Circular Dependency Exception
     // I need to redesign the dependency graph to prevent these sorts of issues!
     private val powerActionManager: PowerActionManager by inject()
+    private val postDownloadActions: com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner by inject()
 
     override suspend fun getOnDownloadCompletionAction(downloadItem: IDownloadItem): List<OnDownloadCompletionAction> {
         val downloadId = downloadItem.id
@@ -31,6 +32,10 @@ class DesktopOnDownloadCompletionActionProvider(
             add(
                 CleanExtraSettingsOnDownloadFinish(extraDownloadSettingsStorage)
             )
+            // MyIDM: only puts the download in the queue of post-download actions
+            add(object : OnDownloadCompletionAction {
+                override suspend fun onDownloadCompleted(downloadItem: IDownloadItem) = postDownloadActions.enqueue(downloadItem)
+            })
         }
     }
 }
