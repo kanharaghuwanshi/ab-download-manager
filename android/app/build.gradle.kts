@@ -27,7 +27,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = compileSdkVersion
-        applicationId = getApplicationPackageName()
+        // MyIDM: own application id, so the APK installs next to the official AB app (D-039)
+        applicationId = "com.myidm.android"
         versionCode = getAppVersion().convertToVersionCode()
         versionName = getAppVersionString()
     }
@@ -36,7 +37,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            resValue("string", "app_short_name", "AB DM - Debug")
+            resValue("string", "app_short_name", "MyIDM - Debug")
         }
     }
     buildFeatures {
