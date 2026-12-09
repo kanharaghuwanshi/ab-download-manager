@@ -45,6 +45,10 @@ class MediaConverter(
         try {
             val result = ToolProcess.run(command(ffmpeg, input, temp, preset), folder, timeout)
             if (!result.isSuccess || !temp.isFile || temp.length() == 0L) {
+                // "-map 0:a:0" of an audio preset on a file without sound
+                if (preset != ConvertPreset.Mp4 && "0:a:0" in result.output) {
+                    throw ConvertException("the file has no audio track")
+                }
                 throw ConvertException("FFmpeg failed (exit code ${result.exitCode}): ${result.tail(3)}")
             }
             if (!temp.renameTo(output)) throw ConvertException("can't rename the converted file to ${output.name}")

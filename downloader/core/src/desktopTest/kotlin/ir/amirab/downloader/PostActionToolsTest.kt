@@ -159,6 +159,15 @@ class PostActionToolsTest {
         val mp4 = converter.convert(video, ConvertPreset.Mp4)
         assertEquals("clip & test (converted).mp4", mp4.name)
         assertTrue(video.isFile)
+        // a video without sound can't become an mp3: a clear message, no file left behind
+        val silent = File(dir, "silent.mp4")
+        ProcessBuilder(
+            ffmpeg.path, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=1:size=160x120:rate=10",
+            "-c:v", "libx264", silent.path,
+        ).inheritIO().start().waitFor()
+        val e = assertFailsWith<ir.amirab.downloader.postaction.ConvertException> { converter.convert(silent, ConvertPreset.Mp3) }
+        assertEquals("the file has no audio track", e.message)
+        assertTrue(dir.listFiles()!!.none { it.name.startsWith("silent") && it.name != "silent.mp4" })
     }
 
     @Test
