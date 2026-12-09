@@ -45,6 +45,9 @@ sealed class SettingSection(
 
     // MyIDM: post-download actions (D-035)
     data object AfterDownload : SettingSection(MyIcons.zipFile, "After Download".asStringSource())
+
+    // MyIDM: phone / LAN access (D-036)
+    data object PhoneAccess : SettingSection(MyIcons.qrCode, "Phone Access".asStringSource())
 }
 
 interface SettingSectionGetter {
@@ -70,6 +73,7 @@ class DesktopSettingsComponent(
     private val sizeAndSpeedUnits by inject<com.abdownloadmanager.shared.util.SizeAndSpeedUnitProvider>()
     private val postDownloadOptions by inject<com.abdownloadmanager.desktop.postaction.PostDownloadOptionsStorage>()
     private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
+    private val remoteAccess by inject<com.abdownloadmanager.desktop.remote.RemoteAccessManager>()
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
             return when (key) {
@@ -153,6 +157,8 @@ class DesktopSettingsComponent(
                 AfterDownload -> com.abdownloadmanager.desktop.postaction.PostDownloadSettingsUi.groups(
                     postDownloadOptions, categoryManager.getCategories(), scope,
                 )
+
+                PhoneAccess -> com.abdownloadmanager.desktop.remote.RemoteSettingsUi.groups(remoteAccess)
 
                 BrowserIntegration -> listOf(
                     ConfigurableGroup(
@@ -247,6 +253,7 @@ class DesktopSettingsComponent(
         Network,
         BrowserIntegration,
         AfterDownload,
+        PhoneAccess,
     )
     private val _currentPage: MutableStateFlow<SettingSection> = MutableStateFlow(Appearance)
     val currentPage: StateFlow<SettingSection> = _currentPage.asStateFlow()

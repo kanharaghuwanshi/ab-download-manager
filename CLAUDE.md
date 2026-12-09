@@ -65,6 +65,10 @@ Notes:
   Avoid proof.ovh.net (blocks the IP after heavy multi-connection use).
 - HLS tests generate their streams with FFmpeg and are **skipped** without `ffmpeg`/`ffprobe` on the PATH; check that they
   really ran.
+- Phone / LAN page (Phase 10, D-036): `.\gradlew.bat :integration:remote:test` (auth, LAN-only, actions; ~1 min). To look at the
+  page without the app: `$env:ABDM_REMOTE_DEMO_SECONDS="600"; .\gradlew.bat :integration:remote:test --tests "*RemotePageDemo*" --rerun`,
+  then open `http://127.0.0.1:15153/#t=demo-token-for-the-ui-check-0000` (fake data). In the app: Settings > Phone Access; port 15152.
+  After editing the page, reload it for real: a link that differs only after `#` does not reload.
 - Test with files that are still running when something happens, not only tiny ones, and read failed/unexpected rows
   before committing (both were missed in Phase 3).
 

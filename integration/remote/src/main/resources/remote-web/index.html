@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>MyIDM Remote</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="icon.svg" alt="" width="22" height="22"> MyIDM</div>
+    <div class="speed" id="totalSpeed">–</div>
+    <button class="chip" id="limitChip" type="button" hidden>Limit: off</button>
+  </header>
+
+  <main>
+    <section id="pairing" class="card" hidden>
+      <h1>Pair this phone</h1>
+      <p>On the PC open <b>Settings &rsaquo; Phone Access</b> in MyIDM, turn it on and scan the QR code with this phone's
+        camera.</p>
+      <p class="muted">Or paste the link shown there:</p>
+      <form id="tokenForm" class="row">
+        <input id="tokenInput" type="password" autocomplete="off" placeholder="Link or token" aria-label="Link or token">
+        <button type="submit">Pair</button>
+      </form>
+      <p class="error" id="pairError" hidden></p>
+    </section>
+
+    <div id="app" hidden>
+      <form id="addForm" class="card add">
+        <textarea id="links" rows="2" placeholder="Paste a link (magnet, video page, file…)" aria-label="Links"
+          autocomplete="off" spellcheck="false"></textarea>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="startNow" checked> Start now</label>
+          <button type="submit" id="addButton">Add</button>
+        </div>
+      </form>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="active" class="on">Active</button>
+        <button type="button" role="tab" data-tab="done">Completed</button>
+        <button type="button" role="tab" data-tab="queues">Queues</button>
+      </nav>
+
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="muted center" hidden></p>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <dialog id="limitDialog">
+    <form method="dialog" id="limitForm">
+      <h2>Speed limit</h2>
+      <label class="check"><input type="radio" name="mode" value="off"> Off</label>
+      <label class="check"><input type="radio" name="mode" value="on"> On</label>
+      <label class="check"><input type="radio" name="mode" value="whenBusy"> When the PC is busy</label>
+      <div class="row">
+        <input id="limitValue" type="number" min="1" step="any" inputmode="decimal" aria-label="Limit">
+        <select id="limitUnit" aria-label="Unit">
+          <option value="1024">KB/s</option>
+          <option value="1048576">MB/s</option>
+        </select>
+      </div>
+      <div class="row end">
+        <button type="button" class="flat" id="limitCancel">Cancel</button>
+        <button type="submit" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

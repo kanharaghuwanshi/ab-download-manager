@@ -540,6 +540,25 @@ val integrationModule = module {
     single {
         Integration(get(), get(), get(), AppInfo.isInDebugMode())
     }
+    // MyIDM: phone / LAN access (D-036)
+    single {
+        com.abdownloadmanager.desktop.remote.RemoteOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("remoteAccess.json").toFile(),
+                com.abdownloadmanager.desktop.remote.RemoteOptions.json,
+                { com.abdownloadmanager.desktop.remote.RemoteOptions() },
+            )
+        )
+    }
+    single {
+        com.abdownloadmanager.desktop.remote.RemoteAccessManager(
+            scope = get(),
+            options = get(),
+            server = com.abdownloadmanager.integration.remote.RemoteServer(
+                com.abdownloadmanager.desktop.remote.RemoteHandlerImp(get(), get(), get(), get())
+            ),
+        )
+    }
 }
 val updaterModule = module {
     single {

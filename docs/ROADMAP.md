@@ -15,7 +15,7 @@ incomplete, **Missing** = not there.
 | Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (148 tests incl. HLS, DASH, yt-dlp, queues, mirrors, torrent, post-download tools; 4 opt-in real-internet tests) |
+| Engine automated tests | **Has** | `integration/remote/src/test` (9 tests: auth, LAN-only, actions); `downloader/core/src/desktopTest` (148 tests incl. HLS, DASH, yt-dlp, queues, mirrors, torrent, post-download tools; 4 opt-in real-internet tests) |
 | Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
@@ -35,7 +35,7 @@ incomplete, **Missing** = not there.
 | Mirrors | **Has** | Phase 7: Mirrors field (add/edit), parts spread over all links, failing links skipped, main link down at start handled |
 | Torrent + magnet | **Has** | Phase 8: own download type on an external aria2c (D-034); magnet / .torrent (web or file), file selection, seed ratio/time, upload limit, extra trackers, opt-in Windows handler. Missing: proxy for peers, uTP, BitTorrent v2, seeding after the app exits |
 | Post-download actions (extract, FFmpeg convert, run command) | **Has** | Phase 9 (D-035): extract (7-Zip or Windows tar), FFmpeg presets, own command, open folder; a set for all downloads and per category. Missing: archive passwords, per-download choice in the add dialog |
-| LAN web UI for phone | **Missing** | Local Ktor server exists but bound to 127.0.0.1 with only add/ping/queues |
+| LAN web UI for phone | **Has** | Phase 10 (D-036): own opt-in server (port 15152), LAN-only, token from a QR code; list, add links, pause/resume, queues, stop all, speed limit. Missing: HTTPS, delete, per-download details |
 | Windows installer | **Has** | NSIS via `installer-plugin` (`createInstallerNsis`) |
 | DRM bypass | **Never** | Out of scope by rule |
 
@@ -164,10 +164,15 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Later: archive passwords, per-download choice in the add dialog, move to another folder (the download list would lose the
   file), extract inside a multi-file torrent folder, translations.
 
-### Phase 10 — LAN web UI for phone `[todo]`
-- Separate opt-in server bound to LAN, auth (token/QR pairing), HTTPS optional; small responsive web UI:
-  list, add link, pause/resume, queue control, speed limit.
-- Never expose the existing 127.0.0.1 integration API on LAN.
+### Phase 10 — LAN web UI for phone `[done]` (2026-12-09)
+- [x] Separate opt-in server `integration:remote` (port 15152), only local-network clients; the 127.0.0.1 integration API is not
+      served there (D-036).
+- [x] Pairing: random 256-bit token, QR code + link in Settings > Phone Access (token in the URL fragment), Bearer header,
+      constant-time compare, wrong-token limit per address, "New token" unpairs all phones.
+- [x] Responsive page (no framework, no build step): Active / Completed / Queues, progress, speed, time left, pause / resume / start,
+      add links (start now or Main queue; reports links that need a decision on the PC), queue start/stop, stop all, speed limit.
+- Later: HTTPS (self-signed), delete from the phone, per-download details (parts, errors), a list of paired phones, page
+  translations, push instead of polling.
 
 ### Phase 11 — Polish, installer, release build `[todo]`
 - Branding of our build, NSIS installer, extension packaging for Chrome/Edge (unpacked or self-signed CRX),

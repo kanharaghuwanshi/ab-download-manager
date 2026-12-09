@@ -426,3 +426,48 @@ magnet/.torrent handler.
 Remind the user (asked for it) to check in the window: Settings > After Download (set an action, pick a category, "Own actions"),
 that a download shows the "Done after download" notification, and "Open the folder"; also the Phase 8 torrent dialog/settings and
 whether to turn on the magnet handler. Then Phase 10 (LAN web UI for phone).
+
+## 2026-12-09 — Phase 10: LAN web UI for phone
+**Branch:** `phase-10/lan-web-ui` → merged into `main` (app repo only; the extension was not changed).
+
+**Before the phase:** the Phase 9 window checks (Settings > After Download, notifications, "Open the folder") and the Phase 8 torrent
+dialog/settings were reminded at the start; the user went on with Phase 10 (not looked at yet).
+
+**Done:** see ROADMAP Phase 10 and D-036. Commits `8634f329` (server, page, settings, tests), `80e79e75` (add result for links that
+need the PC, rows kept between polls, page demo).
+
+**Tested** (short, as the user wants):
+- `integration:remote` tests 9/9: LAN-only addresses (private, link-local, ULA, 100.64/10 yes; public, names no), token compare and
+  format, wrong-token window; server: page + security headers, every API route 401 without/with a wrong token and the handler not
+  called, actions, 400/413 bodies, 10 wrong tokens → 429, new token works without restart, busy port reported, stop.
+  Found and fixed while testing: `embeddedServer` inside `withContext` became Ktor's `CoroutineScope.embeddedServer`, so starting
+  never returned.
+- Packaged app (`createDistributable`), `.abdm` backed up to `%USERPROFILE%\.abdm-backup-phase10-20261209`, Phone Access turned on in
+  `remoteAccess.json` (token made by the app). Over the Wi-Fi address 10.227.72.96 with curl: listens on 0.0.0.0:15152 while 15151
+  stays on 127.0.0.1 (not reachable on the LAN IP); page 200; no/wrong token 401; `/ping` and `/queues` 404 on the LAN port.
+  Real downloads added through `/api/add`: Debian `netboot/gtk/netboot.tar.gz` (93 MB, 6 MB/s) and `hd-media/boot.img.gz` (103 MB)
+  with a 1 MB/s limit set through the API (saved in `appSettings.json`, speed ~1 MB/s), pause → paused, resume, stop all → paused,
+  Main queue start → running / stop → paused, limit off, completed; SHA-256 of both = Debian's SHA256SUMS.
+  A link whose file is already in the list (`mini.iso`, `netboot.tar.gz`) opens the add window on the PC instead → the API now
+  reports it (`waitingOnPc:1`, after ~13 s); a new link reports `added:1` in ~2 s.
+- Page in the built-in browser at 375×812 with the demo server (fake data): list, progress, Pause click, add 2 links (toast), Queues
+  Start, speed-limit dialog (On, 2 MB/s), wrong token → pairing screen, pasting the whole link pairs. Found: the list was rebuilt
+  every poll, so a tap could hit a removed button → rows are now updated in place (checked: same row nodes after 2 polls).
+  The real app's page was not opened in a browser with the real token (printing the token was refused by the permission system).
+
+**Not tested / pending:**
+- **No real phone yet** (QR scan, the page on a phone over Wi-Fi, Windows Firewall prompt). Settings > Phone Access (switch, port,
+  status, QR, address chips, "New token") was **not looked at in the window**.
+- Two add windows were opened on the PC by the duplicate tests (mini.iso, netboot.tar.gz): close them (Cancel).
+- The test app is left running with Phone Access **on** for the user's phone test; `remoteAccess.json` holds the token.
+- Still from Phase 8/9: After Download settings, torrent dialog/settings, magnet handler, "Not the same file", Refresh Link from Chrome.
+
+**Known bugs / issues:**
+- Plain HTTP: on a shared Wi-Fi the token can be read; "New token" is the only way to unpair one phone (no device list).
+- A silent add that needs the user opens a window on the PC; the phone only learns that after ~13 s.
+- The completed list shows the last 100 items. Page strings are English only. `DownloadQueueTest.globalScheduleStartsAndStops` stays
+  flaky under heavy load.
+
+**Next session should start with:**
+Ask the user to try the phone: Settings > Phone Access (allow the firewall prompt for private networks), scan the QR, add a link,
+pause/resume. Then the window checks still open from Phase 8/9. Then Phase 11 (polish, installer, release build).
