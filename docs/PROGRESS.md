@@ -559,3 +559,12 @@ tag and publish `v1.11.3-myidm.1` (RELEASE.md). Then the Phase 8/9 window checks
 **Next session should start with:**
 Ask whether the extension from the install folder catches downloads in the user's Chrome/Edge. For the next release follow RELEASE.md §5
 (tag here, release + website in `myidm`). Then the Phase 8/9 window checks or items from the "Later" lists.
+
+**Website redesign (same day, user: "looks AI-made, make it real and professional, both themes"):** removed the mock window,
+gradient text, glows and stat strip; neutral GitHub-like palette, light and dark themes (system default + toggle saved in
+`localStorage`), real screenshots that switch with the theme (main window, 8-part progress window, Settings > After Download),
+plain factual copy, download table + checksums, release notes, FAQ, footer columns. Screenshots come from a portable copy in
+`%USERPROFILE%\myidm-demo` (own `.myidm` data folder next to the exe, API port 15161, public demo downloads only), so no personal
+data is shown. Checked at 1280 px (light + dark) and 375 px (light); live at https://myidm.vercel.app (`myidm` commit `ad4c456`).
+The demo app registered its own native-messaging path while it ran; the installed MyIDM was restarted afterwards and the
+Chrome key points to the installed host again.
