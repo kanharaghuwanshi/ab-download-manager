@@ -41,7 +41,10 @@ function forgetToken(message) {
 
 $("tokenForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const value = $("tokenInput").value.trim();
+  let value = $("tokenInput").value.trim();
+  // the whole link from the settings page works too
+  const inLink = /[#&]t=([A-Za-z0-9_-]{16,})/.exec(value);
+  if (inLink) value = inLink[1];
   if (!value) return;
   token = value;
   localStorage.setItem(TOKEN_KEY, token);
@@ -147,6 +150,7 @@ const STATUS_TEXT = {
 };
 
 // --- rendering -----------------------------------------------------------
+// Rows are kept per download / queue and only their text changes, so a tap is never lost to a re-render.
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -155,79 +159,114 @@ function el(tag, cls, text) {
   return e;
 }
 
-function actionButton(label, key, cls, run) {
-  const b = el("button", "small " + (cls || ""), label);
-  b.type = "button";
-  b.disabled = busy.has(key);
-  b.addEventListener("click", async () => {
-    busy.add(key);
-    b.disabled = true;
-    try {
-      await run();
-      await poll();
-    } catch (e) {
-      handleError(e);
-    } finally {
-      busy.delete(key);
-      b.disabled = false;
-    }
-  });
-  return b;
+const rows = new Map(); // "d<id>" / "q<id>" / "stopall" -> row
+
+function makeRow(key, withBar) {
+  const li = el("li", key === "stopall" ? "" : "item");
+  const head = el("div", "head");
+  const name = el("div", "name");
+  const button = el("button", "small");
+  button.type = "button";
+  const row = { key, li, name, button, action: null };
+  button.addEventListener("click", () => runAction(row));
+  if (key === "stopall") {
+    li.append(button);
+    return row;
+  }
+  head.append(name, button);
+  li.append(head);
+  if (withBar) {
+    row.bar = el("div", "bar");
+    row.fill = el("i");
+    row.bar.append(row.fill);
+    li.append(row.bar);
+  }
+  const meta = el("div", "meta");
+  row.left = el("span");
+  row.status = el("span");
+  meta.append(row.left, row.status);
+  li.append(meta);
+  return row;
 }
 
-function downloadRow(d) {
-  const li = el("li", "item");
-  const head = el("div", "head");
-  const name = el("div", "name", d.name);
-  name.title = d.name;
-  head.append(name);
+function rowFor(key, withBar) {
+  let row = rows.get(key);
+  if (!row) {
+    row = makeRow(key, withBar);
+    rows.set(key, row);
+  }
+  return row;
+}
+
+async function runAction(row) {
+  const action = row.action;
+  if (!action || busy.has(row.key)) return;
+  busy.add(row.key);
+  row.button.disabled = true;
+  try {
+    await action();
+    await poll();
+  } catch (e) {
+    handleError(e);
+  } finally {
+    busy.delete(row.key);
+    row.button.disabled = false;
+  }
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function setButton(row, label, cls, action) {
+  row.action = action;
+  row.button.hidden = !action;
+  setText(row.button, label || "");
+  const className = "small " + (cls || "");
+  if (row.button.className !== className) row.button.className = className;
+  row.button.disabled = busy.has(row.key);
+}
+
+function updateDownload(d) {
+  const row = rowFor("d" + d.id, true);
+  setText(row.name, d.name);
+  row.name.title = d.name;
   if (d.canPause) {
-    head.append(actionButton("Pause", "d" + d.id, "ghost", () => api("/api/downloads/" + d.id + "/pause", {})));
+    setButton(row, "Pause", "ghost", () => api("/api/downloads/" + d.id + "/pause", {}));
   } else if (d.canResume) {
-    head.append(actionButton(d.status === "added" ? "Start" : "Resume", "d" + d.id, "",
-      () => api("/api/downloads/" + d.id + "/resume", {})));
+    setButton(row, d.status === "added" ? "Start" : "Resume", "", () => api("/api/downloads/" + d.id + "/resume", {}));
+  } else {
+    setButton(row, "", "", null);
   }
-  li.append(head);
-
-  if (d.status !== "completed") {
-    const bar = el("div", "bar");
-    const fill = el("i");
-    if (d.percent == null && d.status === "downloading") bar.classList.add("indeterminate");
-    else fill.style.width = (d.percent || 0) + "%";
-    bar.append(fill);
-    li.append(bar);
-  }
-
-  const meta = el("div", "meta");
-  const left = el("span");
-  const status = el("span", "status " + d.status, STATUS_TEXT[d.status] || d.status);
-  if (d.status === "completed") {
-    left.textContent = size(d.size);
+  const done = d.status === "completed";
+  row.bar.hidden = done;
+  const indeterminate = d.percent == null && d.status === "downloading";
+  row.bar.classList.toggle("indeterminate", indeterminate);
+  row.fill.style.width = indeterminate ? "" : (d.percent || 0) + "%";
+  if (done) {
+    setText(row.left, size(d.size));
   } else {
     const parts = [size(d.downloaded) + " / " + size(d.size)];
     if (d.percent != null) parts.unshift(d.percent + "%");
     if (d.speed > 0) parts.push(size(d.speed) + "/s");
     const eta = duration(d.remainingSeconds);
     if (eta && d.status === "downloading") parts.push(eta);
-    left.textContent = parts.join(" · ");
+    setText(row.left, parts.join(" · "));
   }
-  meta.append(left, status);
-  li.append(meta);
-  return li;
+  row.status.className = "status " + d.status;
+  setText(row.status, STATUS_TEXT[d.status] || d.status);
+  return row.li;
 }
 
-function queueRow(q) {
-  const li = el("li", "item");
-  const head = el("div", "head");
-  head.append(el("div", "name", q.name));
-  if (q.active) head.append(actionButton("Stop", "q" + q.id, "ghost", () => api("/api/queues/" + q.id + "/stop", {})));
-  else head.append(actionButton("Start", "q" + q.id, "", () => api("/api/queues/" + q.id + "/start", {})));
-  li.append(head);
-  const meta = el("div", "meta");
-  meta.append(el("span", "", q.items + (q.items === 1 ? " item" : " items")),
-    el("span", "status " + (q.active ? "downloading" : "paused"), q.active ? "Running" : "Stopped"));
-  li.append(meta);
-  return li;
+function updateQueue(q) {
+  const row = rowFor("q" + q.id, false);
+  setText(row.name, q.name);
+  if (q.active) setButton(row, "Stop", "ghost", () => api("/api/queues/" + q.id + "/stop", {}));
+  else setButton(row, "Start", "", () => api("/api/queues/" + q.id + "/start", {}));
+  setText(row.left, q.items + (q.items === 1 ? " item" : " items"));
+  row.status.className = "status " + (q.active ? "downloading" : "paused");
+  setText(row.status, q.active ? "Running" : "Stopped");
+  return row.li;
 }
 
 function render() {
@@ -241,23 +280,32 @@ function render() {
   chip.textContent = limit.mode === "off" ? "No limit"
     : (limit.mode === "whenBusy" ? "Busy: " : "Limit: ") + size(limit.bytesPerSecond) + "/s";
 
-  const list = $("list");
-  const rows = [];
+  const wanted = [];
   let emptyText = "";
   if (tab === "queues") {
-    state.queues.forEach((q) => rows.push(queueRow(q)));
-    const stop = actionButton("Stop all downloads", "stopall", "ghost stopall", () => api("/api/stop-all", {}));
-    const li = el("li");
-    li.append(stop);
-    rows.push(li);
+    state.queues.forEach((q) => wanted.push(updateQueue(q)));
+    const stop = rowFor("stopall", false);
+    setButton(stop, "Stop all downloads", "ghost stopall", () => api("/api/stop-all", {}));
+    wanted.push(stop.li);
   } else {
     const done = tab === "done";
-    const items = state.downloads.filter((d) => (d.status === "completed") === done);
-    items.forEach((d) => rows.push(downloadRow(d)));
+    state.downloads
+      .filter((d) => (d.status === "completed") === done)
+      .forEach((d) => wanted.push(updateDownload(d)));
     emptyText = done ? "Nothing completed yet" : "No unfinished downloads";
   }
-  list.replaceChildren(...rows);
-  $("empty").hidden = rows.length > 0;
+  // forget rows of downloads / queues that are gone
+  const known = new Set(["stopall"]);
+  state.downloads.forEach((d) => known.add("d" + d.id));
+  state.queues.forEach((q) => known.add("q" + q.id));
+  for (const key of [...rows.keys()]) if (!known.has(key)) rows.delete(key);
+
+  const list = $("list");
+  const current = [...list.children];
+  if (current.length !== wanted.length || current.some((node, i) => node !== wanted[i])) {
+    list.replaceChildren(...wanted);
+  }
+  $("empty").hidden = wanted.length > 0;
   $("empty").textContent = emptyText;
 }
 
@@ -278,19 +326,27 @@ $("addForm").addEventListener("submit", async (e) => {
   const button = $("addButton");
   button.disabled = true;
   try {
+    button.textContent = "Adding…";
     const result = await api("/api/add", { links, start: $("startNow").checked });
-    if (result.added === 0) {
+    const pc = result.waitingOnPc || 0;
+    if (result.added === 0 && pc === 0) {
       toast("No supported link found", true);
     } else {
       $("links").value = "";
-      toast(result.added === 1 ? "Sent to MyIDM" : result.added + " links sent to MyIDM"
-        + (result.ignored ? " (" + result.ignored + " ignored)" : ""));
-      setTimeout(poll, 800);
+      let text = result.added === 1 ? "Added" : result.added > 1 ? result.added + " downloads added" : "";
+      if (pc > 0) {
+        text += (text ? ". " : "") + (pc === 1 ? "One link needs" : pc + " links need")
+          + " a decision on the PC (already in the list?)";
+      }
+      if (result.ignored) text += " (" + result.ignored + " ignored)";
+      toast(text, pc > 0);
+      poll();
     }
   } catch (err) {
     handleError(err);
   } finally {
     button.disabled = false;
+    button.textContent = "Add";
   }
 });
 

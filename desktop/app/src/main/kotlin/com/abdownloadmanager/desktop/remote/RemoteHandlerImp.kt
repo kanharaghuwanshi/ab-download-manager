@@ -22,6 +22,8 @@ import ir.amirab.downloader.monitor.IDownloadMonitor
 import ir.amirab.downloader.monitor.ProcessingDownloadItemState
 import ir.amirab.downloader.queue.QueueManager
 import ir.amirab.downloader.utils.ExceptionUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -107,6 +109,9 @@ class RemoteHandlerImp(
         val credentials = DownloadCredentialsFromSimpleLink.extract(parts.joinToString("\n"))
             .distinct()
             .take(MaxLinks)
+        val ignored = (parts.size - credentials.size).coerceAtLeast(0)
+        if (credentials.isEmpty()) return RemoteAddResult(added = 0, ignored = ignored)
+        val before = downloadSystem.getAllDownloadIds().toSet()
         // like a silent browser add: the app checks the link, picks name and category; start now or Main queue
         for (credential in credentials) {
             appComponent.openAddDownloadDialog(
@@ -114,7 +119,19 @@ class RemoteHandlerImp(
                 ImportOptions(silentImport = SilentImportOptions(silentDownload = request.start)),
             )
         }
-        return RemoteAddResult(added = credentials.size, ignored = (parts.size - credentials.size).coerceAtLeast(0))
+        // A silent add that needs the user (e.g. the file is already in the list) opens its window on the PC instead.
+        // The phone can't see that, so wait a little for the new items (the silent add gives up after ~12 s).
+        fun newItems() = (downloadSystem.getAllDownloadIds().toSet() - before).size
+        val added = withTimeoutOrNull(AddWaitMillis) {
+            var count: Int
+            do {
+                delay(300)
+                count = newItems()
+            } while (count < credentials.size)
+            count
+        } ?: newItems()
+        val inList = added.coerceAtMost(credentials.size)
+        return RemoteAddResult(added = inList, ignored = ignored, waitingOnPc = credentials.size - inList)
     }
 
     private fun isKnown(id: Long) = monitor.activeDownloadListFlow.value.any { it.id == id }
@@ -163,6 +180,7 @@ class RemoteHandlerImp(
     private companion object {
         const val MaxCompleted = 100
         const val MaxLinks = 50
+        const val AddWaitMillis = 13_000L
         val Whitespace = Regex("""\s+""")
     }
 }

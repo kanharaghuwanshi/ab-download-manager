@@ -74,10 +74,15 @@ data class RemoteAddRequest(
 
 @Serializable
 data class RemoteAddResult(
-    /** links that were handed to the app */
+    /** links that are in the download list now */
     val added: Int,
     /** text parts that are not a link any downloader supports */
     val ignored: Int,
+    /**
+     * links the app could not add by itself (already in the list, name or folder problem, slow server): their add
+     * window is open on the PC
+     */
+    val waitingOnPc: Int = 0,
 )
 
 @Serializable
