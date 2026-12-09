@@ -456,10 +456,10 @@ need the PC, rows kept between polls, page demo).
   The real app's page was not opened in a browser with the real token (printing the token was refused by the permission system).
 
 **Not tested / pending:**
-- **No real phone yet** (QR scan, the page on a phone over Wi-Fi, Windows Firewall prompt). Settings > Phone Access (switch, port,
-  status, QR, address chips, "New token") was **not looked at in the window**.
+- **Real phone: user tested after the session, "everything works"** (QR from Settings > Phone Access scanned, the page used over
+  Wi-Fi). Not reported in detail: the firewall prompt, "New token", the address chips.
 - The duplicate test left one add window open on the PC (`netboot.tar.gz`; the `mini.iso` one closed with the first app run): Cancel it.
-- The test app is left running with Phone Access **on** for the user's phone test; `remoteAccess.json` holds the token.
+- Phone Access is still **on** in the test `.abdm` (`remoteAccess.json` holds the token); turn it off if not wanted.
 - Still from Phase 8/9: After Download settings, torrent dialog/settings, magnet handler, "Not the same file", Refresh Link from Chrome.
 
 **Known bugs / issues:**
@@ -469,5 +469,5 @@ need the PC, rows kept between polls, page demo).
   flaky under heavy load.
 
 **Next session should start with:**
-Ask the user to try the phone: Settings > Phone Access (allow the firewall prompt for private networks), scan the QR, add a link,
-pause/resume. Then the window checks still open from Phase 8/9. Then Phase 11 (polish, installer, release build).
+The window checks still open from Phase 8/9 (After Download settings, torrent dialog/settings, magnet handler). Then Phase 11
+(polish, installer, release build).
