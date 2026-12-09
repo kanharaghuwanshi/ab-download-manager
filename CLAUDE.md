@@ -15,7 +15,7 @@ All under `C:\Users\Admin\OneDrive\Desktop\Coding\Coding Projects\Web-dev Projec
 | `ab-download-manager` | **Main app (this repo)**. origin = `kanharaghuwanshi/ab-download-manager`, upstream = `amir1376/ab-download-manager` (upstream's branch is `master`). Our default branch: `main`. Remotes use HTTPS. |
 | `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`, upstream = `amir1376/ab-download-manager-browser-integration`. Default branch `main`. HTTPS. |
 | `xdm-reference` | XDM source — **read-only reference** for the video grabber. |
-| `myidm` | **Releases + website** (D-038). origin = `kanharaghuwanshi/myidm` (public). GitHub releases (installer, zip, SHA256SUMS) and the static site in `website/`, auto-deployed by Vercel to https://myidm.vercel.app. `gh` CLI is installed and logged in. |
+| `myidm` | **Releases + website** (D-038). origin = `kanharaghuwanshi/myidm` (public). GitHub releases (installer, zip, APK, extension zip, SHA256SUMS) and the static site: edit `site/` (layout, pages, `release.json`), run `python site/build.py` → `website/`, push; Vercel deploys https://myidm.vercel.app. `gh` CLI is installed and logged in. |
 
 Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/RELEASE.md`, `docs/ARCHITECTURE.md`
 (modules, engine, data, end-to-end flow), `docs/XDM-GRABBER-NOTES.md`, `docs/DECISIONS.md`.
@@ -56,6 +56,10 @@ Notes:
   `%LOCALAPPDATA%\MyIDM` with the unpacked extension in `extension\chrome`. Dev runs and the installed app use
   `%USERPROFILE%\.myidm` (the first start copies an old `.abdm` once and leaves `.abdm` alone). Don't run two at once
   (lock `config/app.lock`, port 15151). Back up `.myidm` before risky engine work. The built-in updater is off.
+- Android (D-039): SDK in `C:\Users\Admin\Android\Sdk` (`local.properties` → `sdk.dir=C:/Users/Admin/Android/Sdk`, not committed).
+  `.\gradlew.bat :android:app:assembleRelease`; the signed APK comes from `createReleaseFolderForCi` with the `ABDM_KEYSTORE_*` values
+  of `%USERPROFILE%\.myidm-signing\signing.properties` in the environment (RELEASE.md). Never print, commit or copy that file or the
+  keystore into a repo. App id `com.myidm.android`. No phone/emulator on this PC: APKs are checked with apksigner/aapt2 only.
 - **Start installers and the installed app through Explorer** (`explorer.exe "<path>"`), not straight from the shell: the
   shell runs inside the Claude app's MSIX package, so an installer started from it lands in
   `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\MyIDM`, which Chrome and the user never see (found in Phase 11).

@@ -288,3 +288,19 @@ holds the static install website (`website/`), deployed by a Git-connected Verce
 downloads and the website, and keeps release binaries out of the source repo. A static site needs no build and no secrets.
 **Costs:** two places to update per release (tag here, release + website there); website download links name the version and must be
 changed each release; the installer is still not code-signed.
+
+## D-039 — MyIDM for Android: upstream's Android app with our id, signed APK outside the stores · 2026-12-09
+**Decision:** The Android app is upstream's `android/app` with MyIDM branding: application id **`com.myidm.android`** (set in
+`android/app/build.gradle.kts`; Kotlin namespace and the desktop/native-messaging package name stay `com.abdownloadmanager`), name
+"MyIDM", launcher/round/notification icons from the MyIDM mark, built-in updater off (`android/.../util/UpdatesOff.kt`). It gets
+every engine change in common code (retry policy, mirrors, HLS/DASH) but no desktop-only feature (yt-dlp, aria2, FFmpeg, 7-Zip,
+extension, phone page, automatic checksum check). The APK is signed by upstream's `SignApkTask` with our own keystore kept outside
+the repos in `%USERPROFILE%\.myidm-signing` (`myidm-release.jks` + `signing.properties`, read into `ABDM_KEYSTORE_*` environment
+variables at build time); certificate SHA-256 `4B:7F:5A:78:…:51:99:A4` is published on the website. Distributed as one universal
+APK in the `myidm` releases (not Google Play). Android SDK in `C:\Users\Admin\Android\Sdk` (platform 37.0, build-tools 36.1.0),
+`local.properties` → `sdk.dir`.
+**Reason:** Upstream's id would make the APK an "update" of the official AB app with another signature (install fails) and mix the
+two; our own id installs side by side. Reusing upstream's app keeps the fork easy to sync. A store listing needs an account,
+review and a privacy form; a signed APK from our releases works today.
+**Costs:** losing the keystore means users must uninstall to update; Play Protect may warn about an unknown APK; Android build not
+tested on a device in the session that made it (no phone/emulator on this PC).

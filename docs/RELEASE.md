@@ -27,6 +27,19 @@ Output in `build\ci-release\binaries`: `MyIDM_<version>_windows_x64.exe` (instal
 - [ ] The zip contains `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, `extension\chrome\manifest.json`,
       `extension\README.txt`.
 
+### Android APK (built by the same command unless `SKIP_ANDROID_BUILD=true`)
+Needs the Android SDK (`local.properties`: `sdk.dir=C:/Users/Admin/Android/Sdk`) and the signing values in the environment:
+```bash
+set -a; . <(grep -E '^ABDM_' ~/.myidm-signing/signing.properties | tr -d ''); set +a
+./gradlew.bat createReleaseFolderForCi
+```
+Output: `MyIDM_<version>_android_universal.apk`. Check: `apksigner verify --print-certs <apk>` shows `CN=MyIDM` with the
+fingerprint from D-039, and `aapt2 dump badging <apk>` shows `com.myidm.android`. Never commit or print `signing.properties`.
+
+### Extension zip
+In the extension repo: `npm run build:chrome; npm run package:zips` → `dist/packages/*-chrome.zip` (release asset) and
+`*-store.zip` (for store uploads, see `store/STORE-LISTING.md`).
+
 ## 4. Test the installer (short)
 - [ ] **Run the installer from Explorer** (double-click, or `explorer.exe "<installer path>"`). Started from a shell inside the
       Claude app it is redirected into the app's MSIX folder (`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\MyIDM`).
@@ -52,7 +65,8 @@ Output in `build\ci-release\binaries`: `MyIDM_<version>_windows_x64.exe` (instal
       (`C:\Program Files\GitHub CLI\gh.exe`, logged in through the browser):
       `sha256sum <exe> <zip> > SHA256SUMS.txt`, then
       `gh release create vX.Y.Z-myidm.N --repo kanharaghuwanshi/myidm --target main --title "MyIDM X.Y.Z-myidm.N" --notes-file <notes> --latest <exe> <zip> SHA256SUMS.txt`.
-- [ ] Website (`myidm\website`, static): update the version, file names, sizes and SHA-256 in `index.html` (all download links point
+- [ ] Website: update `myidm/site/release.json` (version, file names, sizes, SHA-256), add the release to
+      `site/pages/changelog.html`, run `python site/build.py` (all download links point
       to the release by version), commit and push `myidm` `main`: Vercel project `myidm` (team `kanha-030c`, Git-connected, root
       `website`, Vercel Authentication off) deploys it to https://myidm.vercel.app by itself.
 - [ ] Add a `docs/PROGRESS.md` entry with the version and what was tested.
