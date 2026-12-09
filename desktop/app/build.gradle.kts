@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":downloader:monitor"))
 
     implementation(project(":integration:server"))
+    implementation(project(":integration:remote")) // MyIDM
     implementation(project(":desktop:shared"))
     implementation(project(":desktop:app-utils"))
 

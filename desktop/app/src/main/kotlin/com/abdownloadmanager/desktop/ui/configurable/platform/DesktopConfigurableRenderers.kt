@@ -17,6 +17,8 @@ data class DesktopConfigurableRenderers(
             // MyIDM
             com.abdownloadmanager.shared.downloaderinui.torrent.TorrentFilesConfigurable.Key to
                     com.abdownloadmanager.desktop.torrent.TorrentFilesConfigurableRenderer,
+            com.abdownloadmanager.desktop.remote.RemotePairingConfigurable.Key to
+                    com.abdownloadmanager.desktop.remote.RemotePairingConfigurableRenderer,
         )
     }
 }

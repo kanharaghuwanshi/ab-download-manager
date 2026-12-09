@@ -585,6 +585,7 @@ class AppComponent(
     private val queueOptions: QueueOptionsStorage by inject()
     private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject()
     private val postDownloadActions: com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner by inject()
+    private val remoteAccess: com.abdownloadmanager.desktop.remote.RemoteAccessManager by inject() // MyIDM
 
     init {
         downloadSystem
@@ -604,6 +605,8 @@ class AppComponent(
             .launchIn(scope)
         // MyIDM: post-download actions (extract, convert, command)
         postDownloadActions.boot()
+        // MyIDM: phone / LAN access (D-036), after the UI exists because added links open (silent) add dialogs
+        remoteAccess.boot()
         postDownloadActions.reports
             .onEach { report ->
                 sendNotification(
