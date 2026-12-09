@@ -23,6 +23,7 @@ class TorrentTestNet(private val root: File) : AutoCloseable {
         /** ABDM_ARIA2C, the PATH, or the copy the app has installed */
         fun findAria2(): File? = System.getenv("ABDM_ARIA2C")?.let(::File)?.takeIf { it.isFile }
             ?: ToolFinder.onPath("aria2c")
+            ?: File(System.getProperty("user.home"), ".myidm/system/tools/aria2c.exe").takeIf { it.isFile }
             ?: File(System.getProperty("user.home"), ".abdm/system/tools/aria2c.exe").takeIf { it.isFile }
 
         fun freePort() = ServerSocket(0).use { it.localPort }

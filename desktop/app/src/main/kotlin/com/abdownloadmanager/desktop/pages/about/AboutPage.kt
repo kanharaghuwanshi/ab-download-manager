@@ -100,6 +100,8 @@ private fun AppIconAndVersion(
                     ),
                     fontSize = myTextSizes.base,
                 )
+                // MyIDM: credit the upstream project (D-037)
+                Text("Based on AB Download Manager", fontSize = myTextSizes.sm)
             }
         }
     }

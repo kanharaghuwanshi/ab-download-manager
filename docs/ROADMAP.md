@@ -36,7 +36,7 @@ incomplete, **Missing** = not there.
 | Torrent + magnet | **Has** | Phase 8: own download type on an external aria2c (D-034); magnet / .torrent (web or file), file selection, seed ratio/time, upload limit, extra trackers, opt-in Windows handler. Missing: proxy for peers, uTP, BitTorrent v2, seeding after the app exits |
 | Post-download actions (extract, FFmpeg convert, run command) | **Has** | Phase 9 (D-035): extract (7-Zip or Windows tar), FFmpeg presets, own command, open folder; a set for all downloads and per category. Missing: archive passwords, per-download choice in the add dialog |
 | LAN web UI for phone | **Has** | Phase 10 (D-036): own opt-in server (port 15152), LAN-only, token from a QR code; list, add links, pause/resume, queues, stop all, speed limit. Missing: HTTPS, delete, per-download details |
-| Windows installer | **Has** | NSIS via `installer-plugin` (`createInstallerNsis`) |
+| Windows installer | **Has** | Phase 11: MyIDM NSIS installer + portable zip with the unpacked extension, own data folder, updater off (D-037); not signed |
 | DRM bypass | **Never** | Out of scope by rule |
 
 ## Phases
@@ -174,9 +174,17 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Later: HTTPS (self-signed), delete from the phone, per-download details (parts, errors), a list of paired phones, page
   translations, push instead of polling.
 
-### Phase 11 — Polish, installer, release build `[todo]`
-- Branding of our build, NSIS installer, extension packaging for Chrome/Edge (unpacked or self-signed CRX),
-  upgrade/migration of `.abdm` data, release checklist.
+### Phase 11 — Polish, installer, release build `[done]` (2026-12-09)
+- [x] Our own build "MyIDM" (D-037): exe/installer/Start menu/uninstall entry/window names, own upgrade UUID, publisher, About
+      ("Based on AB Download Manager") and links to our fork; installs next to an official AB instead of over it.
+- [x] Data in `%USERPROFILE%\.myidm`; the first start copies `.abdm` once (crash-safe, old folder untouched).
+- [x] Built-in updater off (it would have replaced our build with upstream AB).
+- [x] NSIS installer + portable zip (`createReleaseFolderForCi`) carry the unpacked extension (`extension\chrome`, renamed
+      "MyIDM Browser Integration", same id) and a "Browser Extension Folder" Start-menu shortcut. Self-signed CRX: not possible
+      (Chrome/Edge refuse off-store CRX files), so the extension is loaded unpacked once.
+- [x] Release checklist `docs/RELEASE.md` (version scheme `v<upstream>-myidm.<n>`, build, test, publish).
+- Later: own app icon, code signing (SmartScreen warns), release on GitHub with a tag (needs the user's OK), uninstall removing
+  the native messaging / magnet registry keys, Firefox build.
 
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,

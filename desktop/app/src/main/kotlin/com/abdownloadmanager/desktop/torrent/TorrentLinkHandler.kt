@@ -1,6 +1,7 @@
 package com.abdownloadmanager.desktop.torrent
 
 import com.abdownloadmanager.desktop.utils.AppInfo
+import com.abdownloadmanager.shared.util.SharedConstants
 import ir.amirab.util.desktop.WindowsRegistry
 import ir.amirab.util.platform.Platform
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +17,8 @@ object TorrentLinkHandler {
     private const val CLASSES = "HKEY_CURRENT_USER\\Software\\Classes"
     private const val MAGNET = "$CLASSES\\magnet"
     private const val TORRENT_EXTENSION = "$CLASSES\\.torrent"
-    private const val TORRENT_TYPE_NAME = "ABDownloadManager.torrent"
-    private const val TORRENT_TYPE = "$CLASSES\\$TORRENT_TYPE_NAME"
+    private val TORRENT_TYPE_NAME = "${SharedConstants.appName}.torrent"
+    private val TORRENT_TYPE = "$CLASSES\\$TORRENT_TYPE_NAME"
 
     /** null in a run from source: there is no exe to register */
     private val exe get() = AppInfo.mainExeFile?.takeIf { Platform.getCurrentPlatform() == Platform.Desktop.Windows }

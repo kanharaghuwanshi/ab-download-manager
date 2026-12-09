@@ -21,15 +21,16 @@ fun Version.convertToVersionCode(): Int {
             patch
 }
 
+// MyIDM: our build has its own name and data folder, so it installs and runs apart from upstream AB (D-037).
 fun Project.getAppName(): String {
-    return rootProject.name
+    return "MyIDM"
 }
 
 fun Project.getPrettifiedAppName(): String {
-    return "AB Download Manager"
+    return "MyIDM"
 }
 fun Project.getAppDataDirName(): String {
-    return ".abdm"
+    return ".myidm"
 }
 
 fun Project.getApplicationPackageName(): String {

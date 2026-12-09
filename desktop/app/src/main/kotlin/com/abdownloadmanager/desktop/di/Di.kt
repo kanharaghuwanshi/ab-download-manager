@@ -570,7 +570,8 @@ val updaterModule = module {
     single<UpdateApplier> {
         val definedPaths = get<DefinedPaths>()
         definedPaths.updateDownloadLocation
-        DesktopDirectLinkUpdateApplier(
+        // MyIDM: updates off (D-037)
+        UpdatesOffApplier(DesktopDirectLinkUpdateApplier(
             installationFolder = AppInfo.installationFolder,
             updateFolder = definedPaths.updateDir.toString(),
             logDir = definedPaths.logDir.toString(),
@@ -579,9 +580,14 @@ val updaterModule = module {
                 get(),
                 get(),
             ),
-        )
+        ))
     }
     single<UpdateChecker> {
+        // MyIDM: updates off (D-037); upstream's checker would offer upstream AB
+        UpdatesOffChecker(AppVersion.get())
+    }
+    // upstream checker kept (never created) so upstream merges stay small
+    single<UpdateChecker>(qualifier = org.koin.core.qualifier.named("upstream-unused")) {
         GithubUpdateChecker(
             AppVersion.get(),
             githubApi = GithubApi(
