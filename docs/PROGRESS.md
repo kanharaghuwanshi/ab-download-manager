@@ -383,3 +383,46 @@ user said "later". User had emptied `%TEMP%`, so test tools were downloaded agai
 Phase 9 (post-download actions: extract, FFmpeg convert, run command). Before that, ask the user to look at the torrent add dialog
 with a multi-file torrent (choose some files) and the Settings > Download Engine > Torrent group, and whether to turn on the
 magnet/.torrent handler.
+
+## 2026-12-09 — Phase 9: Post-download actions
+**Branch:** `phase-9/post-download-actions` → merged into `main` (app repo only; the extension was not changed).
+
+**Before the phase:** the whole engine suite (left out at the end of Phase 8) was run: 139 pass, 0 fail, 3 opt-in skipped
+(torrent tests ran, aria2c from `.abdm\system\tools`).
+
+**Done:** see ROADMAP Phase 9 and D-035. Commits `a7dbf677` (actions, settings, runner), `f3620d39` (no-audio message).
+
+**Tested** (short, as the user wants):
+- New `PostActionToolsTest` 9/9 (no skips: Windows tar and FFmpeg present): file name stays one argument, unusable commands and a
+  `.bat` with `&` in the name refused, archive/volume names, zip extracted + archive deleted + second copy gets "(2)", single top
+  folder moved up, a zip with `../` refused and nothing written outside, tar.gz with Windows tar, FFmpeg MP3/MP4 + a silent video
+  gives "the file has no audio track", certutil command gets the file with spaces and `&` as one argument.
+- Packaged app, real downloads added silently through `/add`, actions set in `postDownloadActions.json` (default: extract,
+  MP3, certutil hash command; Compressed: extract + delete archive), `.abdm` backed up to
+  `%USERPROFILE%\.abdm-backup-phase9-20261209`:
+  aria2 zip (GitHub) → 8 files, single top folder kept, zip deleted; 7-Zip `7z2301-extra.7z` → 18 files; WinRAR theme `.rar` →
+  36 files (all three with Windows tar, archives deleted); `Example.ogg` (Wikimedia) → `Example.mp3` 192 kbit/s; a 10 MB mp4
+  with sound → mp3 of the same length (125.95 s); certutil hashes in the log equal the files' SHA-256; no temp files left.
+  A Big Buck Bunny clip without sound showed FFmpeg's unclear error → fixed (clear message) and tested again.
+- After the test the test config was **deleted** (all actions off again, as default). The test downloads are still in the list
+  (ids 4–9) and their results in `Downloads\ABDM\Compressed`, `Videos`, `Music`.
+
+**Not tested / pending:**
+- **User could not look at the window (no PC); the user asked to be reminded.** Settings > After Download (default set, category
+  selector, "Own actions"), the notifications ("Done after download", the red one) and "Open the folder" were not seen. The user
+  said to go on as if these pass.
+- Stopping the actions on a checksum mismatch (in code; `/add` can't give a checksum), the 7-Zip path (not installed here),
+  real archives with a password or in several parts.
+- Still from Phase 8: torrent dialogs/settings in the window, the magnet/.torrent handler (not turned on), Phase 7 "Not the same
+  file" notification, Refresh Link from a real Chrome page.
+
+**Known bugs / issues:**
+- Archive passwords are not supported (reported as such). Archives in several parts need 7-Zip.
+- A category's own set replaces the default set as a whole. The command gets the downloaded file, not the extracted folder.
+- A multi-file torrent (a folder) gets no extract/convert, only command and open folder.
+- New strings are English only. `DownloadQueueTest.globalScheduleStartsAndStops` stays flaky under heavy load.
+
+**Next session should start with:**
+Remind the user (asked for it) to check in the window: Settings > After Download (set an action, pick a category, "Own actions"),
+that a download shows the "Done after download" notification, and "Open the folder"; also the Phase 8 torrent dialog/settings and
+whether to turn on the magnet handler. Then Phase 10 (LAN web UI for phone).

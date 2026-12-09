@@ -15,7 +15,7 @@ incomplete, **Missing** = not there.
 | Crash-safe resume | **Has** | 1 s autosave, flush-before-save, atomic JSON writes. Phase 2: local hard-kill test compares bytes; real downloads checked by final hash (758 MB) / sampled ranges (1 GB) |
 | Resume validation (size/ETag) | **Has** | `FileChangedException`, `ServerResumeSupportChangeException` (tested) |
 | Retry / network loss | **Has** | Phase 2: `DownloadRetryPolicy` — backoff 2–15 s, waits indefinitely on network errors (IDM-like auto-resume), dead links (4xx) fail fast |
-| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (134 tests incl. HLS, DASH, yt-dlp, queues, mirrors; 4 opt-in real-internet tests) |
+| Engine automated tests | **Has** | `downloader/core/src/desktopTest` (148 tests incl. HLS, DASH, yt-dlp, queues, mirrors, torrent, post-download tools; 4 opt-in real-internet tests) |
 | Servers that reject "fake browser" clients | **Partial** | Default UA is Chrome 120; some servers (e.g. Hetzner speed test) drop requests with a Chrome UA. Works with a custom UA in settings; automatic UA fallback is todo |
 | Speed limiter (global + per download) | **Has** | `SpeedLimiter`, `OkioCustomizedThrottler` |
 | Queues, max concurrent, ordering | **Has** | `QueueManager`, `DownloadQueue` |
@@ -34,7 +34,7 @@ incomplete, **Missing** = not there.
 | Refresh expired links | **Has** | Phase 7: "Refresh Link" takes the next browser download of the same size as the new link (IDM-like); no automatic refresh without the browser |
 | Mirrors | **Has** | Phase 7: Mirrors field (add/edit), parts spread over all links, failing links skipped, main link down at start handled |
 | Torrent + magnet | **Has** | Phase 8: own download type on an external aria2c (D-034); magnet / .torrent (web or file), file selection, seed ratio/time, upload limit, extra trackers, opt-in Windows handler. Missing: proxy for peers, uTP, BitTorrent v2, seeding after the app exits |
-| Post-download actions (extract, FFmpeg convert, run command) | **Missing** | Hook exists: `actions/onevennts/getOnDownloadCompletionAction.kt` |
+| Post-download actions (extract, FFmpeg convert, run command) | **Has** | Phase 9 (D-035): extract (7-Zip or Windows tar), FFmpeg presets, own command, open folder; a set for all downloads and per category. Missing: archive passwords, per-download choice in the add dialog |
 | LAN web UI for phone | **Missing** | Local Ktor server exists but bound to 127.0.0.1 with only add/ping/queues |
 | Windows installer | **Has** | NSIS via `installer-plugin` (`createInstallerNsis`) |
 | DRM bypass | **Never** | Out of scope by rule |
@@ -153,10 +153,16 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Later: proxy for peer traffic (aria2 can't), uTP, BitTorrent v2, seeding after the app exits, per-file progress in the
   progress window, a "Torrent" category, translations of the new strings.
 
-### Phase 9 — Post-download actions `[todo]`
-- Action pipeline on completion: verify checksum → extract (zip via JDK; 7z/rar via external 7-Zip) → FFmpeg
-  convert presets → run custom command → move/open folder.
-- Per-category default actions.
+### Phase 9 — Post-download actions `[done]` (2026-12-09)
+- [x] Pipeline after completion, one download after the other: wait for the checksum check (no actions on a mismatch) →
+      extract → convert → command → open folder; each result as a notification and in `system/log/post-download-actions.log`.
+- [x] Extract: 7-Zip when installed, else Windows' own `tar.exe` (zip, 7z, rar, tar.*), safe (listed, extracted into a hidden
+      folder, checked, moved), single top folder not wrapped, optional delete of the archive and its parts.
+- [x] FFmpeg presets: MP3, M4A, MP4 (H.264/AAC); the original is kept.
+- [x] Own command with `{file}` `{folder}` `{name}`, no shell, file name always one argument, 10 min limit.
+- [x] Settings > After Download: a set for every download and an own set per category (outside the upstream `Category`).
+- Later: archive passwords, per-download choice in the add dialog, move to another folder (the download list would lose the
+  file), extract inside a multi-file torrent folder, translations.
 
 ### Phase 10 — LAN web UI for phone `[todo]`
 - Separate opt-in server bound to LAN, auth (token/QR pairing), HTTPS optional; small responsive web UI:
