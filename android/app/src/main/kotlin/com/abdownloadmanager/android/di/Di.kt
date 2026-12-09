@@ -417,14 +417,20 @@ val updaterModule = module {
     single<UpdateApplier> {
         val definedPaths = get<DefinedPaths>()
         definedPaths.updateDownloadLocation
-        AndroidDirectLinkUpdateApplier(
+        // MyIDM: updates off (D-039)
+        com.abdownloadmanager.android.util.UpdatesOffApplier(AndroidDirectLinkUpdateApplier(
             updateDownloader = UpdateDownloaderViaDownloadSystem(
                 get(),
                 get(),
             ),
-        )
+        ))
     }
     single<UpdateChecker> {
+        // MyIDM: updates off (D-039); upstream's checker would offer the official AB APK
+        com.abdownloadmanager.android.util.UpdatesOffChecker(AppVersion.get())
+    }
+    // upstream checker kept (never created) so upstream merges stay small
+    single<UpdateChecker>(qualifier = org.koin.core.qualifier.named("upstream-unused")) {
         GithubUpdateChecker(
             AppVersion.get(),
             githubApi = GithubApi(
