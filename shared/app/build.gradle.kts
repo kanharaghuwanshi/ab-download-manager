@@ -108,13 +108,14 @@ buildConfig {
     buildConfigField(
         "PROJECT_WEBSITE",
         provider {
-            "https://abdownloadmanager.com"
+            // MyIDM: About/website links go to our fork (D-037)
+            "https://github.com/kanharaghuwanshi/ab-download-manager"
         }
     )
     buildConfigField(
         "PROJECT_SOURCE_CODE",
         provider {
-            "https://github.com/amir1376/ab-download-manager"
+            "https://github.com/kanharaghuwanshi/ab-download-manager"
         }
     )
     buildConfigField(
@@ -126,7 +127,7 @@ buildConfig {
     buildConfigField(
         "PROJECT_GITHUB_OWNER",
         provider {
-            "amir1376"
+            "kanharaghuwanshi"
         }
     )
     buildConfigField(

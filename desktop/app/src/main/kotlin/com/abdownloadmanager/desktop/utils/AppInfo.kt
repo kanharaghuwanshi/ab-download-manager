@@ -9,9 +9,10 @@ import okio.Path.Companion.toOkioPath
 import java.io.File
 
 object FileNameConstants {
-    const val mainApp = "ABDownloadManager"
-    const val cliApp = "ABDownloadManagerCli"
-    const val nativeMessagingHost = "ABDownloadManagerNativeMessagingHost"
+    // MyIDM: follow the app name of the build (exe names come from it, D-037)
+    val mainApp = SharedConstants.appName
+    val cliApp = "${SharedConstants.appName}Cli"
+    val nativeMessagingHost = "${SharedConstants.appName}NativeMessagingHost"
 }
 
 object AppInfo {
@@ -74,6 +75,8 @@ object AppInfo {
     private fun getUserDataDir(): File {
         val dataDirName = SharedConstants.dataDirName
         return File(System.getProperty("user.home"), dataDirName)
+            // MyIDM: first start of our own data folder copies the old AB one (D-037)
+            .also { LegacyDataDirMigration.migrateIfNeeded(it) }
     }
 
     val dataDir by lazy {
