@@ -154,7 +154,7 @@ nucleus {
             }
             packageVersion = getAppVersionStringForPackaging()
             packageName = getAppName()
-            vendor = "abdownloadmanager.com"
+            vendor = "MyIDM" // MyIDM branding (D-037)
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             val menuGroupName = getPrettifiedAppName()
             licenseFile.set(rootProject.file("LICENSE"))
@@ -206,11 +206,11 @@ installerPlugin {
         extraParams = mapOf(
             "native_messaging_host_binary_name" to nativeMessagingHostBinaryName,
             "cli_binary_name" to cliBinaryName,
-            "app_publisher" to "abdownloadmanager.com",
+            "app_publisher" to "MyIDM",
             "app_version_with_build" to "${getAppVersionStringForPackaging(TargetFormat.Exe)}.0",
-            "source_code_url" to "https://github.com/amir1376/ab-download-manager",
-            "project_website" to "www.abdownloadmanager.com",
-            "copyright" to "© 2024-present AB Download Manager App",
+            "source_code_url" to "https://github.com/kanharaghuwanshi/ab-download-manager",
+            "project_website" to "https://github.com/kanharaghuwanshi/ab-download-manager",
+            "copyright" to "© 2024-present AB Download Manager App; MyIDM changes © 2026",
             "header_image_file" to project.file("resources/installer/abdm-header-image.bmp"),
             "sidebar_image_file" to project.file("resources/installer/abdm-sidebar-image.bmp")
         )
@@ -271,6 +271,8 @@ val postReleaseDistributable = tasks.register("postReleaseDistributable") {
     dependsOnAOT()
 }
 installerPlugin.dependsOn(postReleaseDistributable)
+// MyIDM: extension folder in release builds (D-037)
+apply(from = "myidm-release.gradle.kts")
 
 // ======= begin of GitHub action stuff
 val ciDir = CiUtils.getCiDir(project)

@@ -102,6 +102,7 @@ FunctionEnd
 !macro clearFiles
     RmDir /r "${INSTALL_DIR}\app"
     RmDir /r "${INSTALL_DIR}\runtime"
+    RmDir /r "${INSTALL_DIR}\extension" ; MyIDM: unpacked browser extension
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.ico"
     Delete "${INSTALL_DIR}\${CLI_BINARY_NAME}.exe"
@@ -150,6 +151,10 @@ FunctionEnd
 !macro CreateStartMenu
 	createDirectory "$SMPROGRAMS\${APP_DISPLAY_NAME}"
 	createShortCut "$SMPROGRAMS\${APP_DISPLAY_NAME}\${APP_DISPLAY_NAME}.lnk" "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
+	; MyIDM: shortcut to the unpacked browser extension (D-037)
+	${If} ${FileExists} "${INSTALL_DIR}\extension\chrome\manifest.json"
+		createShortCut "$SMPROGRAMS\${APP_DISPLAY_NAME}\Browser Extension Folder.lnk" "${INSTALL_DIR}\extension"
+	${EndIf}
 !macroend
 
 !macro RemoveStartMenu
