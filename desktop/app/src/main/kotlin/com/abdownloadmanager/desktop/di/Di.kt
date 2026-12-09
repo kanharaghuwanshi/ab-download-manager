@@ -435,6 +435,31 @@ val downloadSystemModule = module {
     single<OnDownloadCompletionActionProvider> {
         DesktopOnDownloadCompletionActionProvider(get())
     }
+    // MyIDM: post-download actions (D-035)
+    single {
+        com.abdownloadmanager.desktop.postaction.PostDownloadOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("postDownloadActions.json").toFile(),
+                com.abdownloadmanager.desktop.postaction.PostDownloadOptions.json,
+                { com.abdownloadmanager.desktop.postaction.PostDownloadOptions() },
+            )
+        )
+    }
+    single {
+        val paths = get<DefinedPaths>()
+        val toolsFolder = paths.systemDir.resolve("tools").toFile().absoluteFile
+        com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner(
+            scope = get(),
+            options = get(),
+            categoryManager = get(),
+            checksumVerifier = get(),
+            extractor = ir.amirab.downloader.postaction.ArchiveExtractor({ toolsFolder }),
+            converter = ir.amirab.downloader.postaction.MediaConverter({ toolsFolder }),
+            fileUtils = ir.amirab.util.osfileutil.getPlatformFileUtil(),
+            logFile = paths.logDir.resolve("post-download-actions.log").toFile(),
+            getOutputFile = { get<DownloadManager>().calculateOutputFile(it) },
+        )
+    }
     single<OnQueueCompletionActionProvider> {
         DesktopOnQueueEventActionProvider(get())
     }

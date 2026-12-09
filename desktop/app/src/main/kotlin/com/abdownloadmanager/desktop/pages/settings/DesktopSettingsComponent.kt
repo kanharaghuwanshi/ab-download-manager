@@ -42,6 +42,9 @@ sealed class SettingSection(
 
     data object BrowserIntegration :
         SettingSection(MyIcons.earth, Res.string.browser_integration.asStringSource())
+
+    // MyIDM: post-download actions (D-035)
+    data object AfterDownload : SettingSection(MyIcons.zipFile, "After Download".asStringSource())
 }
 
 interface SettingSectionGetter {
@@ -65,6 +68,8 @@ class DesktopSettingsComponent(
     private val queueOptions by inject<QueueOptionsStorage>()
     private val torrentOptions by inject<com.abdownloadmanager.desktop.torrent.TorrentOptionsStorage>()
     private val sizeAndSpeedUnits by inject<com.abdownloadmanager.shared.util.SizeAndSpeedUnitProvider>()
+    private val postDownloadOptions by inject<com.abdownloadmanager.desktop.postaction.PostDownloadOptionsStorage>()
+    private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
             return when (key) {
@@ -142,6 +147,11 @@ class DesktopSettingsComponent(
                             CommonSettings.ignoreSSLCertificates(appSettings),
                         )
                     )
+                )
+
+                // MyIDM
+                AfterDownload -> com.abdownloadmanager.desktop.postaction.PostDownloadSettingsUi.groups(
+                    postDownloadOptions, categoryManager.getCategories(), scope,
                 )
 
                 BrowserIntegration -> listOf(
@@ -236,6 +246,7 @@ class DesktopSettingsComponent(
         DownloadEngine,
         Network,
         BrowserIntegration,
+        AfterDownload,
     )
     private val _currentPage: MutableStateFlow<SettingSection> = MutableStateFlow(Appearance)
     val currentPage: StateFlow<SettingSection> = _currentPage.asStateFlow()
