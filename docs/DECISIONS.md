@@ -275,3 +275,16 @@ the only way without a store account; the install folder survives upgrades, so a
 **Costs:** official AB and MyIDM can't run at the same time (both want port 15151 and the same native messaging host name; the last
 one started owns the browser). After the first copy the two data folders go their own ways. New versions are installed by hand.
 The extension must be loaded by hand once (developer mode).
+
+## D-038 — MyIDM logo, a separate `myidm` repo for releases + website on Vercel · 2026-12-09
+**Decision:** MyIDM has its own logo: three download streams that merge into one arrow landing in a tray (multi-connection →
+one file), emerald `#10B981` → sky `#0EA5E9`. Sources in `assets/myidm` (`myidm-logo.svg` tile, `myidm-mark.svg` bare mark,
+rendered PNGs); exe/installer icons, NSIS images, phone page and extension icons are made from them; the in-app icon is a Compose
+vector of the same drawing (`MyIdmAppIcon.kt`, swapped in `MyIcons.appIcon`; upstream's `AppIcon.kt` untouched).
+Releases (installer, portable zip, `SHA256SUMS.txt`) are published in a separate public repo **`kanharaghuwanshi/myidm`**, which also
+holds the static install website (`website/`), deployed by a Git-connected Vercel project to https://myidm.vercel.app. The source tag
+(`v1.11.3-myidm.1`) stays in this repo. Version scheme `v<upstream base>-myidm.<n>` (RELEASE.md).
+**Reason:** The fork repo is mainly upstream's code and history; a short repo named after the product gives users one place for
+downloads and the website, and keeps release binaries out of the source repo. A static site needs no build and no secrets.
+**Costs:** two places to update per release (tag here, release + website there); website download links name the version and must be
+changed each release; the installer is still not code-signed.

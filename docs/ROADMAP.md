@@ -183,7 +183,10 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
       "MyIDM Browser Integration", same id) and a "Browser Extension Folder" Start-menu shortcut. Self-signed CRX: not possible
       (Chrome/Edge refuse off-store CRX files), so the extension is loaded unpacked once.
 - [x] Release checklist `docs/RELEASE.md` (version scheme `v<upstream>-myidm.<n>`, build, test, publish).
-- Later: own app icon, code signing (SmartScreen warns), release on GitHub with a tag (needs the user's OK), uninstall removing
+- [x] Own logo (D-038) in the app, exe, installer, extension and phone page.
+- [x] First release **v1.11.3-myidm.1** on https://github.com/kanharaghuwanshi/myidm/releases and install website
+      https://myidm.vercel.app (repo `myidm`, Vercel, D-038).
+- Later: code signing (SmartScreen warns), uninstall removing
   the native messaging / magnet registry keys, Firefox build.
 
 ## Upstream sync

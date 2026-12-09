@@ -530,3 +530,32 @@ done by the user. User decisions: name **MyIDM**, new data folder with a copy of
 Ask the user whether the extension loaded from the install folder catches a real browser download in their Chrome/Edge, and whether to
 tag and publish `v1.11.3-myidm.1` (RELEASE.md). Then the Phase 8/9 window checks. All roadmap phases are done; next work: pick from the
 "Later" lists (own icon, archive passwords, HTTPS for the phone page, UA fallback…) or an upstream sync.
+
+## 2026-12-09 — Phase 11b: logo, first release, website
+**Branches:** `phase-11b/logo` (app + extension) → `main`, pushed. New repo `kanharaghuwanshi/myidm` (public).
+
+**Done** (user asked for it: tag + GitHub release in a separate `myidm` repo, an install website on Vercel, a new logo):
+- Logo (D-038): `assets/myidm` SVGs + PNGs; `icon.ico/png/icns`, NSIS sidebar/header, phone page icon, extension icons + popup/options
+  logo, in-app Compose vector (`MyIdmAppIcon.kt`). App commit `df2325c0`, extension `f65bec5`.
+- Tag `v1.11.3-myidm.1` on `df2325c0` (pushed). Release build from the tag: version `1.11.3-myidm.1`, installer 77,229,922 bytes
+  (SHA-256 `a5c2ec13…1a27`), zip 89,611,700 bytes (`afc7f5ca…1da8`).
+- GitHub release https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.1 with exe, zip and `SHA256SUMS.txt`
+  (all three download publicly, sizes checked).
+- Website `myidm/website` (static HTML/CSS: hero + download, features, install, extension steps, downloads with SHA-256, FAQ,
+  credits); Vercel project `myidm` (team `kanha-030c`, Git-connected to `myidm`, root `website`, Vercel Authentication turned off
+  with the user's OK) → https://myidm.vercel.app (200, our page).
+- Installed: GitHub CLI 2.106.1 (winget, user OK), logged in by the user through the browser device code.
+
+**Tested:**
+- Tagged installer over the installed snapshot through Explorer: real version upgrade, `system\.version` = `1.11.3-myidm.1`, list kept
+  (18 files), new logo in the installer sidebar and the window title bar. `:desktop:app:classes` green after the icon change.
+- Website looked at locally (desktop width, all sections) and live (served by Vercel, assets 200).
+
+**Not tested / pending:**
+- The user's own Chrome/Edge with the extension from the install folder (still asked for).
+- Website on a real phone (has a responsive layout, not looked at at phone width); the OG preview image in a social app.
+- The app's About page with the new logo (title bar checked only); the tray icon.
+
+**Next session should start with:**
+Ask whether the extension from the install folder catches downloads in the user's Chrome/Edge. For the next release follow RELEASE.md §5
+(tag here, release + website in `myidm`). Then the Phase 8/9 window checks or items from the "Later" lists.

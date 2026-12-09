@@ -15,6 +15,7 @@ All under `C:\Users\Admin\OneDrive\Desktop\Coding\Coding Projects\Web-dev Projec
 | `ab-download-manager` | **Main app (this repo)**. origin = `kanharaghuwanshi/ab-download-manager`, upstream = `amir1376/ab-download-manager` (upstream's branch is `master`). Our default branch: `main`. Remotes use HTTPS. |
 | `ab-download-manager-browser-integration` | Browser extension (Vite/React/TS, Chrome MV3 + Firefox). origin = `kanharaghuwanshi/ab-download-manager-browser-integration`, upstream = `amir1376/ab-download-manager-browser-integration`. Default branch `main`. HTTPS. |
 | `xdm-reference` | XDM source — **read-only reference** for the video grabber. |
+| `myidm` | **Releases + website** (D-038). origin = `kanharaghuwanshi/myidm` (public). GitHub releases (installer, zip, SHA256SUMS) and the static site in `website/`, auto-deployed by Vercel to https://myidm.vercel.app. `gh` CLI is installed and logged in. |
 
 Docs: `docs/ROADMAP.md` (phases + feature gap), `docs/PROGRESS.md` (session log), `docs/RELEASE.md`, `docs/ARCHITECTURE.md`
 (modules, engine, data, end-to-end flow), `docs/XDM-GRABBER-NOTES.md`, `docs/DECISIONS.md`.

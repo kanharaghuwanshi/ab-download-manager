@@ -47,8 +47,14 @@ Output in `build\ci-release\binaries`: `MyIDM_<version>_windows_x64.exe` (instal
 - [ ] Uninstall (keep user data): install folder, Start menu, desktop shortcut and uninstall entry gone, `.myidm` kept.
 
 ## 5. Publish (only when the user says so)
-- [ ] Push `main` and the tag; create a GitHub release on `kanharaghuwanshi/ab-download-manager` with the installer, zip and `.md5`
-      files and the changes since the last release. (Pushing and publishing are outward actions: ask first.)
+- [ ] Push `main` and the tag of this repo (and the extension repo's `main`). Pushing and publishing are outward actions: ask first.
+- [ ] Releases live in the separate public repo **`kanharaghuwanshi/myidm`** (local clone `MyIDM\myidm`, D-038), with `gh`
+      (`C:\Program Files\GitHub CLI\gh.exe`, logged in through the browser):
+      `sha256sum <exe> <zip> > SHA256SUMS.txt`, then
+      `gh release create vX.Y.Z-myidm.N --repo kanharaghuwanshi/myidm --target main --title "MyIDM X.Y.Z-myidm.N" --notes-file <notes> --latest <exe> <zip> SHA256SUMS.txt`.
+- [ ] Website (`myidm\website`, static): update the version, file names, sizes and SHA-256 in `index.html` (all download links point
+      to the release by version), commit and push `myidm` `main`: Vercel project `myidm` (team `kanha-030c`, Git-connected, root
+      `website`, Vercel Authentication off) deploys it to https://myidm.vercel.app by itself.
 - [ ] Add a `docs/PROGRESS.md` entry with the version and what was tested.
 
 ## Notes
