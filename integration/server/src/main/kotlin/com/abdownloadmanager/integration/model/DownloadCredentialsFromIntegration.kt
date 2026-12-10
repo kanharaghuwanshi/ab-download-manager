@@ -58,6 +58,8 @@ data class TorrentCredentialsFromIntegration(
 data class AddDownloadOptionsFromIntegration(
     val silentAdd: Boolean = false,
     val silentStart: Boolean = false,
+    // MyIDM: the user clicked a download button that the extension put on a page item (D-040)
+    val fromPageButton: Boolean = false,
 )
 
 @Serializable

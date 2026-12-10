@@ -199,6 +199,14 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - Later: test the APK on a phone; Google Play / F-Droid; publish the extension in the stores (then allow its store id in
   `NativeMessaging.kt`); Firefox build.
 
+### Phase 13 — Download buttons on page items `[done]` (2026-12-10)
+- [x] Extension option "Download Buttons on Pages" (options page + popup, off by default): a download button on video
+      thumbnails (YouTube, youtu.be, Vimeo, Dailymotion, Twitch, Instagram, TikTok, Facebook links that show a picture), big
+      `<video>` players and links to the registered file types. Video pages go to yt-dlp, files and plain video files directly (D-040).
+- [x] The app's Add Download window, when opened from such a button, has "Don't show this window for page download buttons";
+      Settings > Browser Integration can turn the window back on. Off = added and started at once.
+- Later: buttons on images; per-site on/off; Firefox check.
+
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,
 build, smoke-test, merge. Keep our code in new files/packages where possible to keep conflicts small.
