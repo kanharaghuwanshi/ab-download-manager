@@ -304,3 +304,18 @@ two; our own id installs side by side. Reusing upstream's app keeps the fork eas
 review and a privacy form; a signed APK from our releases works today.
 **Costs:** losing the keystore means users must uninstall to update; Play Protect may warn about an unknown APK; Android build not
 tested on a device in the session that made it (no phone/emulator on this PC).
+
+## D-040 — Download buttons on page items; the app decides about its window · 2026-12-10
+**Decision:** The extension's content script (`src/pagebuttons/PageButtons.ts`) puts a small button (closed shadow DOM, custom
+tag `myidm-page-button`) on thumbnail links to video pages, on big `<video>` players and after links to the registered file types,
+only while the extension option `pageDownloadButtons` is on (default off; the extension already has access to all sites, so no extra
+browser permission is asked). It rescans throttled (600 ms) on DOM changes and reads the link at click time, because sites like
+YouTube reuse thumbnail elements. Video pages are sent as `ytdlp` items (YouTube links trimmed to the video, no playlist), plain
+`http(s)` videos and file links as `http` items with cookies. The request carries `options.fromPageButton`. The app keeps the
+"show the Add Download window for page buttons" choice in `config/options/pageButtonOptions.json` (`PageButtonOptionsStorage`):
+when it is off the item is imported silently and started; when on, the window opens with a checkbox to turn it off. The same switch
+is in Settings > Browser Integration.
+**Reason:** the user wanted the choice inside the download window; the window lives in the app, so the app owns the setting and
+the extension only marks where the request came from. A separate options file keeps upstream's settings model untouched.
+**Costs:** sites that change their markup may lose the buttons; on YouTube a `<video>` gets a button only in the player of a video
+page; buttons are always visible (semi-transparent), which some pages may find busy.
