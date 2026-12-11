@@ -30,6 +30,7 @@ Output in `build\ci-release\binaries`: `MyIDM_<version>_windows_x64.exe` (instal
 ### Android APK (built by the same command unless `SKIP_ANDROID_BUILD=true`)
 Needs the Android SDK (`local.properties`: `sdk.dir=C:/Users/Admin/Android/Sdk`) and the signing values in the environment:
 ```bash
+export ANDROID_HOME="C:/Users/Admin/Android/Sdk"   # the signing task needs it, local.properties is not enough
 set -a; . <(grep -E '^ABDM_' ~/.myidm-signing/signing.properties | tr -d ''); set +a
 ./gradlew.bat createReleaseFolderForCi
 ```

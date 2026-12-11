@@ -638,3 +638,26 @@ video); clicking it opens the download window, and that window has a checkbox fo
 Ask the user to try the buttons in their Chrome with the app (rebuild/reinstall both) and the window's checkbox; fix what breaks,
 then merge both `phase-13/page-buttons` branches to `main`.
 
+## 2026-12-11 — Release v1.11.3-myidm.3 (Phase 13 page buttons)
+**Asked by the user:** merge Phase 13 and publish a new release.
+
+**Done:**
+- Both `phase-13/page-buttons` branches merged to `main` and pushed (app `d1d3805e`, extension `322390c`); extension version 1.5.3
+  (`f127dc2`).
+- Tag `v1.11.3-myidm.3` (pushed). Release build: installer 77,254,549 bytes (SHA-256 `fad6dbbc…3065`), zip 89,633,461 bytes
+  (`418af189…9f15`), APK 13,431,846 bytes (`66463d86…3aad`), extension zip 208,522 bytes (`eb403568…517e`).
+- GitHub release https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.3 (all 5 assets download publicly, sizes
+  checked); website `release.json`, release notes and extension page updated (`myidm` `47f7f19`), live on https://myidm.vercel.app.
+- RELEASE.md: the APK signing task needs `ANDROID_HOME` in the environment (the first build failed without it).
+
+**Tested:**
+- Zip has `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, the extension (manifest 1.5.3, content script with the page
+  buttons) and `extension\README.txt`. APK: `apksigner` signer `CN=MyIDM, O=MyIDM`, SHA-256 `4b7f5a78…99a4`; `aapt2`:
+  `com.myidm.android`, version 1.11.3-myidm.3.
+- Engine and phone-page test suites not re-run (no engine or phone-page change since `.2`).
+
+**Not tested:**
+- The installer was not run (not installed over the current version); the user's own Chrome with extension 1.5.3.
+
+**Next session should start with:**
+Ask the user to install `.3` (from Explorer) and reload the extension, then try the page buttons on YouTube and the window's checkbox.
