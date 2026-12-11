@@ -71,6 +71,11 @@ class DesktopAddSingleDownloadComponent(
     appRepository = appRepository,
     perHostSettingsManager = perHostSettingsManager,
 ) {
+    // MyIDM: opened from a download button on a page item (D-040)
+    val fromPageButton = importOptions.fromPageButton
+    val pageButtonShowAddDialog = org.koin.core.context.GlobalContext.get()
+        .get<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>().showAddDialog
+
     override fun getCategoryPageManager(): CategoryDialogManager {
         return categoryDialogManager
     }

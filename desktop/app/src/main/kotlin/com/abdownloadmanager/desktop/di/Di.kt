@@ -202,6 +202,16 @@ val downloaderModule = module {
             )
         )
     }
+    // MyIDM: download buttons on page items (D-040)
+    single {
+        com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("pageButtonOptions.json").toFile(),
+                com.abdownloadmanager.desktop.pagebutton.PageButtonOptions.json,
+                { com.abdownloadmanager.desktop.pagebutton.PageButtonOptions() },
+            )
+        )
+    }
     single {
         QueueManager(get(), get(), get<QueueOptionsStorage>().activeGlobalSchedule)
     }

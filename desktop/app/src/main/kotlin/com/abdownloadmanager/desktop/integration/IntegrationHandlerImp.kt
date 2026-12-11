@@ -29,6 +29,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     val queueManager by inject<QueueManager>()
     val appSettings by inject<AppRepository>()
     private val downloaderInUiRegistry by inject<DownloaderInUiRegistry>()
+    private val pageButtonOptions by inject<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>()
     private val linkRefreshManager by inject<com.abdownloadmanager.desktop.linkrefresh.LinkRefreshManager>()
 
     override suspend fun addDownloadByGui(
@@ -52,7 +53,11 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                     SilentImportOptions(
                         silentDownload = options.silentStart
                     )
-                } else null
+                } else if (options.fromPageButton && !pageButtonOptions.showAddDialog.value) {
+                    // MyIDM: the user turned the window off for page buttons
+                    SilentImportOptions(silentDownload = true)
+                } else null,
+                fromPageButton = options.fromPageButton,
             )
         )
     }

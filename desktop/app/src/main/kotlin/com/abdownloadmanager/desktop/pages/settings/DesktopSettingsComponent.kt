@@ -73,6 +73,7 @@ class DesktopSettingsComponent(
     private val sizeAndSpeedUnits by inject<com.abdownloadmanager.shared.util.SizeAndSpeedUnitProvider>()
     private val postDownloadOptions by inject<com.abdownloadmanager.desktop.postaction.PostDownloadOptionsStorage>()
     private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
+    private val pageButtonOptions by inject<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>()
     private val remoteAccess by inject<com.abdownloadmanager.desktop.remote.RemoteAccessManager>()
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
@@ -168,7 +169,13 @@ class DesktopSettingsComponent(
                             CommonSettings.apiAuthEnabled(appRepository),
                             CommonSettings.apiAuthKey(appRepository),
                         )
-                    )
+                    ),
+                    // MyIDM (D-040)
+                    ConfigurableGroup(
+                        nestedConfigurable = listOf(
+                            com.abdownloadmanager.desktop.pagebutton.PageButtonSettingsUi.showAddDialog(pageButtonOptions),
+                        )
+                    ),
                 )
 
                 DownloadEngine -> listOf(

@@ -191,6 +191,11 @@ fun AddDownloadPage(
             }
         }
         Spacer(Modifier.weight(1f))
+        // MyIDM: from a download button on a page item (D-040)
+        if (component is DesktopAddSingleDownloadComponent && component.fromPageButton) {
+            PageButtonDialogChoice(component)
+            Spacer(Modifier.size(8.dp))
+        }
         MainActionButtons(component)
         if (component.showSolutionsOnDuplicateDownloadUi) {
             ShowSolutionsOnDuplicateDownload(component)
@@ -438,6 +443,26 @@ fun ConfigActionsButtons(component: BaseAddSingleDownloadComponent) {
                 reason = downloadErrorReason,
             )
         }
+    }
+}
+
+/** MyIDM: lets the user skip this window for the next page-button downloads (D-040) */
+@Composable
+private fun PageButtonDialogChoice(component: DesktopAddSingleDownloadComponent) {
+    val showAddDialog by component.pageButtonShowAddDialog.collectAsState()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .onClick { component.pageButtonShowAddDialog.value = !showAddDialog }
+            .padding(vertical = 4.dp)
+    ) {
+        CheckBox(
+            size = 16.dp,
+            value = !showAddDialog,
+            onValueChange = { component.pageButtonShowAddDialog.value = !it }
+        )
+        Spacer(Modifier.width(4.dp))
+        Text("Don't show this window for page download buttons (start at once)")
     }
 }
 

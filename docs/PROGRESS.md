@@ -601,3 +601,40 @@ store-publishing preparation (no store links to upstream's extension).
 **Next session should start with:**
 Ask how the APK behaved on the user's phone and fix what breaks. Then (if wanted) the store submissions, using
 `ab-download-manager-browser-integration/store/STORE-LISTING.md`.
+
+## 2026-12-10 — Phase 13: download buttons on page items
+**Branches:** app `phase-13/page-buttons`, extension `phase-13/page-buttons` (not merged yet).
+
+**Asked by the user:** an extension setting that, when on, puts a download button on every item of a page (e.g. every YouTube
+video); clicking it opens the download window, and that window has a checkbox for whether page-button downloads open it at all.
+
+**Done:**
+- Extension: option "Download Buttons on Pages" in the options page and the popup (off by default); `PageButtons.ts` (content
+  script) and `PageButtonDownload.ts` (background, new command `page_button_download`, `options.fromPageButton`). D-040.
+- App: `AddDownloadOptionsFromIntegration.fromPageButton`, `ImportOptions.fromPageButton`, `PageButtonOptionsStorage`
+  (`pageButtonOptions.json`), silent import when the window is turned off, checkbox in the single Add Download window, switch in
+  Settings > Browser Integration.
+- `e2e/pagebuttons-e2e.mjs` (mock app).
+
+**Tested:**
+- `:desktop:app:classes` green; extension `build:chrome` (no new tsc errors; the old ones in manifest/webext-bridge types remain).
+- `pagebuttons-e2e.mjs`: Chrome twice and Edge once, 11/11 (no buttons while off, buttons on thumbnail/file/video only, title
+  link skipped, late thumbnail, a click sends one request with the right type/link and `fromPageButton`, the link is not opened,
+  buttons removed when off). The first Chrome run failed because a fixed 1.5 s wait was too short; the test now waits up to 8 s.
+- Real youtube.com in headless Chrome: search page 42/42 thumbnails with a button, watch page player + 25 sidebar thumbnails.
+
+- App (`:desktop:app:run`, a `POST /add` with `fromPageButton`): the Add Download window opens with the checkbox; ticking it
+  writes `{"showAddDialog":false}` to `pageButtonOptions.json`, unticking turns it back; Settings > Browser Integration shows the
+  switch. Found and fixed: the extra row cut off the window's buttons, so the window is 32 dp taller when opened from a page
+  button. Closed with Cancel, nothing added.
+
+**Not tested / pending:**
+- The silent path (window turned off -> added and started at once) was not run, to keep the user's download list untouched.
+- The user's own Chrome with the rebuilt extension + app together; a real yt-dlp download from a YouTube button; Firefox.
+- Seen during the check: the Add Download window of the dev run sometimes opened minimized / minimized itself when another
+  window took focus (not looked into; may be how it behaves when the app starts in the background).
+
+**Next session should start with:**
+Ask the user to try the buttons in their Chrome with the app (rebuild/reinstall both) and the window's checkbox; fix what breaks,
+then merge both `phase-13/page-buttons` branches to `main`.
+
