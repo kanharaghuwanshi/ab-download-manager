@@ -623,10 +623,16 @@ video); clicking it opens the download window, and that window has a checkbox fo
   buttons removed when off). The first Chrome run failed because a fixed 1.5 s wait was too short; the test now waits up to 8 s.
 - Real youtube.com in headless Chrome: search page 42/42 thumbnails with a button, watch page player + 25 sidebar thumbnails.
 
+- App (`:desktop:app:run`, a `POST /add` with `fromPageButton`): the Add Download window opens with the checkbox; ticking it
+  writes `{"showAddDialog":false}` to `pageButtonOptions.json`, unticking turns it back; Settings > Browser Integration shows the
+  switch. Found and fixed: the extra row cut off the window's buttons, so the window is 32 dp taller when opened from a page
+  button. Closed with Cancel, nothing added.
+
 **Not tested / pending:**
-- The app side was only compiled: the checkbox in the Add Download window, the silent path and the Settings switch were not run in
-  the app (needs `:desktop:app:run` or a new build, plus the user's own Chrome with the rebuilt extension).
-- A real yt-dlp download started from a YouTube button; Firefox.
+- The silent path (window turned off -> added and started at once) was not run, to keep the user's download list untouched.
+- The user's own Chrome with the rebuilt extension + app together; a real yt-dlp download from a YouTube button; Firefox.
+- Seen during the check: the Add Download window of the dev run sometimes opened minimized / minimized itself when another
+  window took focus (not looked into; may be how it behaves when the app starts in the background).
 
 **Next session should start with:**
 Ask the user to try the buttons in their Chrome with the app (rebuild/reinstall both) and the window's checkbox; fix what breaks,
