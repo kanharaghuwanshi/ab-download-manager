@@ -318,9 +318,11 @@ class HttpDownloadJob(
     }
 
     fun getRequestedPartitionCount(): Int {
-        return downloadItem.preferredConnectionCount
-            ?: downloadManager.settings.defaultThreadCount
+        return connectionsForShare()
     }
+
+    // MyIDM (D-044)
+    override fun onShareChanged() = onPreferredConnectionCountChanged()
 
     private suspend fun createPartsIfNotCreated() {
         if (parts.isNotEmpty()) {
@@ -336,7 +338,11 @@ class HttpDownloadJob(
                 setParts(
                     splitToRange(
                         minPartSize = downloadManager.settings.minPartSize,
-                        maxPartCount = getRequestedPartitionCount().toLong(),
+                        // MyIDM: a download that has to wait for another one gets its parts anyway, it uses fewer at a time
+                        maxPartCount = maxOf(
+                            getRequestedPartitionCount(),
+                            downloadItem.preferredConnectionCount ?: downloadManager.settings.defaultThreadCount,
+                        ).toLong(),
                         size = downloadItem.contentLength,
                     ).map {
                         RangedPart(it.first, it.last)

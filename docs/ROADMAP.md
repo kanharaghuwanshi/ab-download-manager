@@ -207,6 +207,12 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
       Settings > Browser Integration can turn the window back on. Off = added and started at once.
 - Later: buttons on images; per-site on/off; Firefox check.
 
+### Phase 14 — UI polish and progress widget `[built, not released]` (2026-12-12)
+- [x] Windows fade in (D-041), a taken port is explained instead of crashing, flat compact settings with search (D-042).
+- [x] Floating progress widget: bar, pill, ring, speedometer, speed graph (D-043).
+- [x] "Download First": priority list, the first one gets most of the connections (D-044).
+- Later: progress on the taskbar button, download history with statistics.
+
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,
 build, smoke-test, merge. Keep our code in new files/packages where possible to keep conflicts small.

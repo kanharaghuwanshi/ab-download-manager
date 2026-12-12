@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.ui.configurable.platform.item.FontConfigurable
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import com.abdownloadmanager.desktop.ui.configurable.configSpinnerMinWidth
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.shared.ui.configurable.RenderSpinner
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
@@ -43,7 +45,7 @@ object FontConfigurableRenderer : ConfigurableRenderer<FontConfigurable> {
                         setValue(it)
                     },
                     valueToString = cfg.valueToString,
-                    modifier = Modifier.widthIn(min = 160.dp),
+                    modifier = Modifier.widthIn(min = configSpinnerMinWidth()),
                     enabled = enabled,
                     render = {
                         Row(
@@ -55,7 +57,7 @@ object FontConfigurableRenderer : ConfigurableRenderer<FontConfigurable> {
                             Text(
                                 cfg.describe(it).rememberString(),
                                 fontFamily = it.fontFamily,
-                                fontSize = myTextSizes.lg,
+                                fontSize = if (LocalCompactControls.current) myTextSizes.base else myTextSizes.lg,
                             )
                         }
                     })

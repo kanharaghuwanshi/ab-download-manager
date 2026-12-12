@@ -27,7 +27,7 @@ object QueueSettings {
         val startEnabled = part({ it.enabledStartTime }, { copy(enabledStartTime = it) })
         val endEnabled = part({ it.enabledEndTime }, { copy(enabledEndTime = it) })
         return ConfigurableGroup(
-            groupTitle = MutableStateFlow(Res.string.global_scheduler.asStringSource()),
+            groupTitle = MutableStateFlow("Scheduler".asStringSource()),
             mainConfigurable = BooleanConfigurable(
                 title = Res.string.global_scheduler.asStringSource(),
                 description = Res.string.global_scheduler_description.asStringSource(),

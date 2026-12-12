@@ -7,9 +7,11 @@ import com.abdownloadmanager.integration.remote.RemoteServerStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlin.time.Duration.Companion.milliseconds
 
 /** MyIDM: starts and stops the phone / LAN server from [RemoteOptions] (D-036). */
 class RemoteAccessManager(
@@ -27,7 +29,10 @@ class RemoteAccessManager(
         if (options.token.value.isEmpty()) options.token.value = RemoteAccess.newToken()
         combine(options.enabled, options.port, options.token) { enabled, port, token ->
             if (enabled && token.isNotEmpty()) RemoteServerSettings(port = port, token = token) else null
-        }.distinctUntilChanged()
+        }
+            // typing a port passes through other valid ports: wait until it settles
+            .debounce(500.milliseconds)
+            .distinctUntilChanged()
             .onEach { server.apply(it) }
             .launchIn(scope)
     }

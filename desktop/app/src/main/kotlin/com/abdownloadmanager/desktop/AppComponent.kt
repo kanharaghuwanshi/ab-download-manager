@@ -586,6 +586,8 @@ class AppComponent(
     private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject()
     private val postDownloadActions: com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner by inject()
     private val remoteAccess: com.abdownloadmanager.desktop.remote.RemoteAccessManager by inject() // MyIDM
+    private val progressWidget: com.abdownloadmanager.desktop.progresswidget.ProgressWidgetManager by inject()
+    private val downloadPriority: ir.amirab.downloader.priority.DownloadPriorityManager by inject()
 
     init {
         downloadSystem
@@ -607,6 +609,10 @@ class AppComponent(
         postDownloadActions.boot()
         // MyIDM: phone / LAN access (D-036), after the UI exists because added links open (silent) add dialogs
         remoteAccess.boot()
+        // MyIDM: "download first" (D-044)
+        downloadPriority.boot()
+        // MyIDM: floating progress widget (D-043)
+        progressWidget.boot(this)
         postDownloadActions.reports
             .onEach { report ->
                 sendNotification(
@@ -629,7 +635,14 @@ class AppComponent(
                         sendDialogNotification(
                             title = Res.string.cant_run_browser_integration.asStringSource(),
                             type = MessageDialogType.Error,
-                            description = it.throwable.localizedMessage.asStringSource()
+                            // MyIDM: plain words for a taken port
+                            description = if (generateSequence(it.throwable) { e -> e.cause }.any { e -> e is java.net.BindException }) {
+                                ("Port ${appRepository.apiPort.value} is already in use, maybe by another app or by Phone Access. " +
+                                        "Browser integration was turned off: choose another port in " +
+                                        "Settings > Browser Integration and turn it on again.").asStringSource()
+                            } else {
+                                (it.throwable.localizedMessage ?: it.throwable.toString()).asStringSource()
+                            }
                         )
                     }
 

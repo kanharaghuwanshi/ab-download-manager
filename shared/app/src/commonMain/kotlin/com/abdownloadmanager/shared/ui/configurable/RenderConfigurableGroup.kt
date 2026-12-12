@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.shared.util.ui.theme.myShapes
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import ir.amirab.util.ifThen
 
 @Composable
@@ -25,6 +26,11 @@ fun RenderConfigurableGroup(
     itemPadding: PaddingValues = PaddingValues(),
     spaceBy: Dp = 8.dp,
 ) {
+    // MyIDM: flat settings pages
+    if (LocalCompactControls.current) {
+        RenderCompactConfigurableGroup(group, modifier, itemPadding)
+        return
+    }
     val enabled by group.nestedEnabled.collectAsState()
     val visible by group.nestedVisible.collectAsState()
     val title by group.groupTitle.collectAsState()

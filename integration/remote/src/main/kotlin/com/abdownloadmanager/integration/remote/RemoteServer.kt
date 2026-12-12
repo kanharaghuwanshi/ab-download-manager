@@ -3,6 +3,8 @@ package com.abdownloadmanager.integration.remote
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +13,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.net.BindException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicReference
 
 data class RemoteServerSettings(
@@ -25,6 +30,9 @@ sealed interface RemoteServerStatus {
     data object Off : RemoteServerStatus
     data class Running(val port: Int) : RemoteServerStatus
     data class Failed(val message: String) : RemoteServerStatus
+
+    /** [port] is taken (or reserved by Windows); [freePort] is a nearby one that works, if any */
+    data class PortInUse(val port: Int, val freePort: Int?) : RemoteServerStatus
 }
 
 /**
@@ -64,7 +72,11 @@ class RemoteServer(
                 _status.value = RemoteServerStatus.Running(settings.port)
             } catch (e: Throwable) {
                 stopServer()
-                _status.value = RemoteServerStatus.Failed(e.message ?: e::class.simpleName ?: "error")
+                _status.value = if (generateSequence(e) { it.cause }.any { it is BindException }) {
+                    RemoteServerStatus.PortInUse(settings.port, findFreePort(settings.host, settings.port))
+                } else {
+                    RemoteServerStatus.Failed(e.message ?: e::class.simpleName ?: "error")
+                }
             }
         }
     }
@@ -72,10 +84,18 @@ class RemoteServer(
     /**
      * Not inside a coroutine block: there `embeddedServer` resolves to Ktor's `CoroutineScope.embeddedServer`, the server
      * becomes a child of that block and [apply] never returns.
+     *
+     * It gets a scope of its own with an exception handler: when the port is taken Ktor throws from `start` (handled in
+     * [apply]) and also fails a root coroutine, which would reach the app's uncaught exception handler (crash window).
      */
     private fun createServer(settings: RemoteServerSettings): EmbeddedServer<*, *> =
-        embeddedServer(CIO, port = settings.port, host = settings.host) {
+        CoroutineScope(CoroutineExceptionHandler { _, _ -> }).embeddedServer(CIO, port = settings.port, host = settings.host) {
             setupRemoteRouting(json, handler, token::get, limiter)
+        }
+
+    private fun findFreePort(host: String, near: Int): Int? =
+        (near + 1..minOf(near + 20, 65535)).firstOrNull { port ->
+            runCatching { ServerSocket(port, 1, InetAddress.getByName(host)).close() }.isSuccess
         }
 
     private fun stopServer() {

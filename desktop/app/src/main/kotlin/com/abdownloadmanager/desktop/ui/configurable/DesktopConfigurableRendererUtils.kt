@@ -25,6 +25,7 @@ import com.abdownloadmanager.shared.ui.configurable.isConfigEnabled
 import com.abdownloadmanager.shared.ui.widget.Text
 import com.abdownloadmanager.shared.util.ui.WithContentAlpha
 import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import ir.amirab.util.ifThen
 
 @Composable
@@ -33,6 +34,11 @@ fun <T> TitleAndDescription(
     modifier: Modifier = Modifier.padding(8.dp),
     describe: Boolean = true,
 ) {
+    // MyIDM: flat settings pages
+    if (LocalCompactControls.current) {
+        CompactTitleAndDescription(cfg)
+        return
+    }
     val enabled = isConfigEnabled()
     Column(
         modifier.ifThen(!enabled) {
@@ -79,6 +85,10 @@ fun ConfigTemplate(
     value: @Composable ColumnScope.() -> Unit,
     nestedContent: @Composable ColumnScope.() -> Unit = {},
 ) {
+    if (LocalCompactControls.current) {
+        CompactConfigTemplate(modifier, title, value, nestedContent)
+        return
+    }
     Column(
         modifier
     ) {

@@ -55,6 +55,7 @@ class RemotePairingConfigurable(
     val token: StateFlow<String>,
     val urlOf: (address: String, port: Int, token: String) -> String,
     val renewToken: () -> Unit,
+    val setPort: (Int) -> Unit,
     visible: StateFlow<Boolean>,
 ) : Configurable<String>(
     title = "Pair a phone".asStringSource(),
@@ -83,6 +84,7 @@ object RemotePairingConfigurableRenderer : ConfigurableRenderer<RemotePairingCon
                 val text = when (val s = status) {
                     RemoteServerStatus.Off -> "Starting…"
                     is RemoteServerStatus.Running -> "Running on port ${s.port}"
+                    is RemoteServerStatus.PortInUse -> "Not running"
                     is RemoteServerStatus.Failed -> "Could not start: ${s.message}"
                 }
                 Text(
@@ -92,18 +94,22 @@ object RemotePairingConfigurableRenderer : ConfigurableRenderer<RemotePairingCon
                 )
             },
             nestedContent = {
+                (status as? RemoteServerStatus.PortInUse)?.let { busy ->
+                    PortInUseMessage(busy, configurable.setPort)
+                    return@ConfigTemplate
+                }
                 if (configurable.addresses.isEmpty()) {
                     Text(
                         "No local network address found. Is the PC connected to Wi-Fi or a network cable?",
                         fontSize = myTextSizes.base,
                         color = myColors.error,
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                     return@ConfigTemplate
                 }
                 if (configurable.addresses.size > 1) {
                     Row(
-                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        Modifier.padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -132,7 +138,7 @@ object RemotePairingConfigurableRenderer : ConfigurableRenderer<RemotePairingCon
                     ),
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(8.dp),
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -140,7 +146,8 @@ object RemotePairingConfigurableRenderer : ConfigurableRenderer<RemotePairingCon
                         painter = painter,
                         contentDescription = "QR code",
                         modifier = Modifier
-                            .size(180.dp)
+                            .size(160.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(Color.White)
                             .padding(8.dp),
                     )
@@ -167,6 +174,37 @@ object RemotePairingConfigurableRenderer : ConfigurableRenderer<RemotePairingCon
     }
 }
 
+/** shown in place of the QR code, which would point to a page that isn't there */
+@Composable
+private fun PortInUseMessage(status: RemoteServerStatus.PortInUse, setPort: (Int) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(myColors.warning / 0.12f)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "Port ${status.port} is already in use",
+                fontSize = myTextSizes.base,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Another app, or MyIDM's own browser integration, is using it. Nothing is broken: " +
+                        "choose a different port and the phone page starts by itself.",
+                fontSize = myTextSizes.base,
+            )
+        }
+        status.freePort?.let { free ->
+            ActionButton(text = "Use port $free", onClick = { setPort(free) })
+        }
+    }
+}
+
 /** MyIDM: Settings > Phone Access (D-036) */
 object RemoteSettingsUi {
     fun groups(manager: RemoteAccessManager): List<ConfigurableGroup> {
@@ -175,6 +213,7 @@ object RemoteSettingsUi {
         val selected = MutableStateFlow(addresses.firstOrNull() ?: "127.0.0.1")
         return listOf(
             ConfigurableGroup(
+                groupTitle = MutableStateFlow("Phone access".asStringSource()),
                 nestedConfigurable = listOf(
                     BooleanConfigurable(
                         title = "Control from phones on this network".asStringSource(),
@@ -202,6 +241,7 @@ object RemoteSettingsUi {
                         token = options.token,
                         urlOf = { address, port, token -> manager.pairingUrl(address, port, token) },
                         renewToken = manager::renewToken,
+                        setPort = { options.port.value = it },
                         visible = options.enabled,
                     ),
                 )

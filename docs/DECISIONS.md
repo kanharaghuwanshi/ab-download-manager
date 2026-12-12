@@ -319,3 +319,49 @@ is in Settings > Browser Integration.
 the extension only marks where the request came from. A separate options file keeps upstream's settings model untouched.
 **Costs:** sites that change their markup may lose the buttons; on YouTube a `<video>` gets a button only in the player of a video
 page; buttons are always visible (semi-transparent), which some pages may find busy.
+
+## D-041 — Windows fade in through native opacity; a taken port is a message, not a crash · 2026-12-12
+**Decision:** `CustomWindow` uses Compose's `SwingWindow` (v2) instead of `Window` to prepare the native window before it is shown:
+themed background and opacity 0, then a 160 ms fade to opaque (`SmoothWindowOpening.kt`). Only on Windows and only while the window
+is undecorated (our builds run on the Oracle JDK; with the JetBrains Runtime windows are decorated and open as before). Ktor servers
+(phone page and browser integration) are started in a scope of their own with an exception handler, because a taken port makes
+Ktor both throw from `start` and fail a root coroutine, which the app showed as a crash window.
+**Reason:** every window popped in abruptly after the ~0.25 s it takes to create; one shared place fixes all of them.
+**Costs:** creating the window still takes that time (Compose/Direct3D), the fade only hides the pop; closing is not animated.
+
+## D-042 — Flat settings look after shadcn/ui, behind one composition local · 2026-12-12
+**Decision:** Settings and the queue config page use a flat layout (sidebar with search, titled sections without cards, description
+under the title, thin lines, filled borderless controls). shadcn/ui itself is React/Tailwind and can't run in Compose, so only its
+design rules were reimplemented. `LocalCompactControls` (shared, default false) switches `Switch`, `MyTextField`, `ActionButton`,
+`RenderSpinner`, `RenderConfigurableGroup` and the desktop `ConfigTemplate`; colors come from the active theme.
+**Reason:** one switch keeps Android, other windows and upstream's layout unchanged and the fork easy to sync.
+**Costs:** `SettingsPage.kt` and the section list in `DesktopSettingsComponent.kt` differ from upstream; section titles are English only.
+
+## D-043 — Floating progress widget drawn with Java2D · 2026-12-12
+**Decision:** `desktop/.../progresswidget`: a small always-on-top window while something downloads, five templates (bar, pill, ring,
+speedometer, speed graph), opacity, position remembered, options in `config/options/progressWidget.json`, on by default. It is a
+plain Swing window painted with Java2D, not a Compose window. It exists only while something downloads (plus 4 s for the result),
+is drawn once per second (the speedometer's needle moves for about 0.3 s) and is hidden while a full screen app is in front
+(`SHQueryUserNotificationState`).
+**Reason:** the user wanted it only if it stays light. A Compose window would bring its own GPU surface. Measured with a steady
+download and the main window minimized: 0.1-0.3 ms per draw; whole process on average 6.1 % of one core without, 7.3 % (bar) and
+6.9 % (speedometer) with the widget; memory difference (about 10 MB or less) within the noise.
+**Controls (same day):** every template has a pause/resume button and an arrow that opens a list over or under the widget: per file
+pause/resume, reconnect (pause + resume, only when the server can continue), cancel (second click within 4 s, deletes the partial
+file) and details (server, average/peak speed, connections, folder). "Server speed" is what was measured while downloading; what the
+server could give at most isn't known. Pausing a download that can't be resumed also needs a second click. Items paused from the
+widget, and failed ones, stay in it until it is hidden.
+**Costs:** its look is drawn by hand and doesn't follow changes of the Compose controls; texts are English only.
+
+## D-044 — "Download first": an ordered priority list that shares by connections · 2026-12-12
+**Decision:** `DownloadPriorityManager` (engine, `priority` package) keeps an ordered list (`config/options/priorityList.json`). The
+first one that downloads gets `DownloadShare.Boosted` (twice the default connections, 16 to 32; a count the user set for that
+download is kept), all other downloads `DownloadShare.Background` (2 connections at first). It starts at once, beyond the limit of
+concurrent downloads, and nothing is paused for it. When it finishes or fails, the next one of the list starts; after a pause by the
+user nothing is started. `PriorityBalancer` raises the others one connection at a time as long as the first one keeps 95 % of its
+best speed, otherwise it halves them and waits a minute. The share is a runtime value in `DownloadJob`, never saved, so the user's
+thread and speed settings are untouched.
+**Reason:** the user chose "the others go on slowly". On a full line connections get about equal parts, and unlike speed limits they
+leave nothing unused when the server of the first one is the slow part.
+**Limits:** yt-dlp reads its connections only when it starts; torrents behind a priority download get a speed limit instead; a
+download that starts retrying while boosted loses the extra connections; total speed doesn't rise.

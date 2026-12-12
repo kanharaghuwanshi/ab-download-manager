@@ -94,6 +94,7 @@ fun NameCell(
 //            tint = LocalContentColor.current / 75
         )
         Spacer(Modifier.width(6.dp))
+        com.abdownloadmanager.desktop.priority.PriorityBadge(itemState.id) // MyIDM (D-044)
         Column {
             Text(
                 text = itemState.name,

@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.shared.util.div
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.util.ui.LocalContentColor
 import com.abdownloadmanager.shared.util.ui.WithContentAlpha
 import com.abdownloadmanager.shared.util.ui.WithContentColor
@@ -34,13 +35,13 @@ fun ActionButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    backgroundColor: Brush = SolidColor(myColors.surface),
+    backgroundColor: Brush = SolidColor(if (LocalCompactControls.current) myColors.onBackground / 0.12f else myColors.surface),
     disabledBackgroundColor: Brush = SolidColor(myColors.surface / 0.5f),
-    borderColor: Brush = SolidColor(myColors.onBackground / 10),
+    borderColor: Brush = SolidColor(if (LocalCompactControls.current) Color.Transparent else myColors.onBackground / 10),
     focusedBorderColor: Brush = SolidColor(myColors.focusedBorderColor),
     disabledBorderColor: Brush = SolidColor(myColors.onBackground / 10),
     contentColor: Color = LocalContentColor.current,
-    contentPadding: PaddingValues = PaddingValues(vertical = 6.dp, horizontal = 24.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 6.dp, horizontal = if (LocalCompactControls.current) 12.dp else 24.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     start: (@Composable RowScope.() -> Unit)? = null,
     end: (@Composable RowScope.() -> Unit)? = null,

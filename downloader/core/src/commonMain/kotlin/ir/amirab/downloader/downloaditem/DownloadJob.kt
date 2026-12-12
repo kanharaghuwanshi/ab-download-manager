@@ -1,6 +1,7 @@
 package ir.amirab.downloader.downloaditem
 
 import ir.amirab.downloader.DownloadManager
+import ir.amirab.downloader.priority.DownloadShare
 import ir.amirab.downloader.destination.DownloadDestination
 import ir.amirab.downloader.downloaditem.contexts.ResumingInfo
 import ir.amirab.downloader.exception.DownloadIsInUnstableStateException
@@ -38,6 +39,25 @@ abstract class DownloadJob(
 
     protected val _status = MutableStateFlow<DownloadJobStatus>(DownloadJobStatus.IDLE)
     val status = _status.asStateFlow()
+
+    /** MyIDM (D-044): set while a priority download runs; never saved, the user's own settings stay as they are */
+    @Volatile
+    var share: DownloadShare = DownloadShare.Normal
+        private set
+
+    fun changeShare(newShare: DownloadShare) {
+        if (share == newShare) return
+        share = newShare
+        onShareChanged()
+    }
+
+    protected open fun onShareChanged() {}
+
+    /** the connections to use now */
+    protected fun connectionsForShare(): Int = share.connections(
+        default = downloadManager.settings.defaultThreadCount,
+        chosenByUser = downloadItem.preferredConnectionCount,
+    )
 
     suspend fun boot() {
         booted.action {

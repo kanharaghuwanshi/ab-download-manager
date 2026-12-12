@@ -80,7 +80,9 @@ class Integration(
 
 
     private fun createServer(settings: IntegrationSettings): MyServer {
-        val server = embeddedServer(
+        // MyIDM: own scope with a handler; a taken port also fails a root coroutine of Ktor, which would open the crash
+        // window although startServer already reports the failure
+        val server = CoroutineScope(CoroutineExceptionHandler { _, _ -> }).embeddedServer(
             factory = CIO,
             port = settings.port,
             host = "127.0.0.1",

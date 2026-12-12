@@ -132,6 +132,7 @@ object Ui : KoinComponent {
                 PowerActionAlert(appComponent)
                 PerHostSettingsWindow(appComponent)
                 DownloadErrorDialog(appComponent)
+                com.abdownloadmanager.desktop.priority.PriorityListWindow() // MyIDM (D-044)
             }
         }
     }

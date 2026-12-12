@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowDecoration
-import androidx.compose.ui.window.v2.Window
+import androidx.compose.ui.awt.v2.SwingWindow
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.v2.WindowState
 import com.abdownloadmanager.desktop.window.custom.titlebar.TitleBar
@@ -384,7 +384,12 @@ fun CustomWindow(
         //we decorate window and add our custom layout
         WindowDecoration.Undecorated()
     }
-    Window(
+    val initialBackground = myColors.background.takeOrElse {
+        if (myColors.isLight) Color.White else Color.Black
+    }.toAwtColor()
+    // MyIDM: SwingWindow instead of Window, to prepare the native window before it is shown (no flash, fade in)
+    SwingWindow(
+        init = { it.prepareSmoothOpening(initialBackground, undecorated != WindowDecoration.SystemDefault) },
         state = state,
         transparent = false,
         decoration = undecorated,
@@ -397,6 +402,7 @@ fun CustomWindow(
         minSize = minSize,
         maxSize = maxSize,
     ) {
+        SmoothWindowOpening()
         val isLight = myColors.isLight
         val background = myColors.background
         LaunchedEffect(background) {

@@ -208,6 +208,7 @@ class HomeComponent(
                 +createDesktopEntryAction
             }
             separator()
+            +com.abdownloadmanager.desktop.priority.PriorityActions.openList // MyIDM (D-044)
             +perHostSettings
             +gotoSettingsAction
         }
