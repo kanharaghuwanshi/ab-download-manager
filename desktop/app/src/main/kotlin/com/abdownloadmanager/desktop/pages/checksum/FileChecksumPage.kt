@@ -120,10 +120,10 @@ private fun Actions(
     val uiState by component.state.collectAsState()
     Column(modifier) {
         Spacer(
-            Modifier.fillMaxWidth().height(1.dp).background(myColors.onBackground / 0.15f)
+            Modifier.fillMaxWidth().height(1.dp).background(myColors.onBackground / 0.08f)
         )
         Row(
-            Modifier.fillMaxWidth().background(myColors.surface / 0.5f).padding(horizontal = 16.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

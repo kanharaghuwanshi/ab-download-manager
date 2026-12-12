@@ -1,5 +1,11 @@
 package com.abdownloadmanager.desktop.pages.addDownload.shared
 
+import com.abdownloadmanager.shared.ui.util.LocalWindow
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.geometry.Rect
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,7 +59,10 @@ fun <T> DialogDropDown(
     renderItem: @Composable (T) -> Unit,
     renderEmpty: @Composable () -> Unit,
 ) {
-    Column(modifier) {
+    // MyIDM: opens under the field, as wide as it is, not at the mouse
+    val ownerWindow = LocalWindow.current
+    var headerBounds by remember { mutableStateOf<Rect?>(null) }
+    Column(modifier.onGloballyPositioned { headerBounds = it.boundsInWindow() }) {
         DropDownHeader(
             item = selectedItem,
             enabled = enabled,
@@ -64,6 +73,18 @@ fun <T> DialogDropDown(
             DropDownContent(
                 closeDialog = onRequestCloseDropDown,
                 dropDownSize = dropDownSize,
+                anchor = remember {
+                    headerBounds?.let { bounds ->
+                        val scale = ownerWindow.graphicsConfiguration.defaultTransform.scaleX
+                        val origin = ownerWindow.locationOnScreen
+                        java.awt.Rectangle(
+                            origin.x + (bounds.left / scale).roundToInt(),
+                            origin.y + (bounds.bottom / scale).roundToInt() + 4,
+                            (bounds.width / scale).roundToInt(),
+                            0,
+                        )
+                    }
+                },
                 possibleItems = possibleItems,
                 selectedItem = selectedItem,
                 onItemSelected = onItemSelected,
@@ -78,6 +99,7 @@ fun <T> DialogDropDown(
 fun <T> DropDownContent(
     closeDialog: () -> Unit,
     dropDownSize: DpSize,
+    anchor: java.awt.Rectangle? = null,
     possibleItems: List<T>,
     selectedItem: T?,
     onItemSelected: (T) -> Unit,
@@ -90,6 +112,7 @@ fun <T> DropDownContent(
             initialBoundsProvider = WindowBoundsProvider(
                 sizeProvider = WindowSizeProvider.Fixed(
                     size = dropDownSize.applyUiScale(LocalUiScale.current)
+                        .let { if (anchor == null) it else it.copy(width = anchor.width.dp) }
                 )
             ),
         ),
@@ -97,7 +120,7 @@ fun <T> DropDownContent(
         content = {
             LaunchedEffect(window) {
                 window.moveSafe(
-                    MouseInfo.getPointerInfo().location.run {
+                    (anchor?.location ?: MouseInfo.getPointerInfo().location).run {
                         DpOffset(
                             x = x.dp,
                             y = y.dp
@@ -110,21 +133,14 @@ fun <T> DropDownContent(
             Box(
                 Modifier
                     .clip(shape)
-                    .border(2.dp, myColors.onBackground / 10, shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                myColors.surface,
-                                myColors.background,
-                            )
-                        )
-                    )
+                    .border(1.dp, myColors.onBackground / 0.1f, shape)
+                    .background(myColors.surface)
             ) {
                 val listState = rememberLazyListState()
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
+                        .padding(4.dp),
                     state = listState,
                 ) {
                     items(possibleItems) {
@@ -139,10 +155,7 @@ fun <T> DropDownContent(
                                         onItemSelected(it)
                                         closeDialog()
                                     }
-                                    .padding(
-                                        vertical = 8.dp,
-                                        horizontal = 8.dp
-                                    )
+                                    .padding(vertical = 6.dp, horizontal = 8.dp)
                             ) {
                                 Box(
                                     Modifier.weight(1f)
@@ -182,7 +195,7 @@ fun <T> DropDownContent(
                                     colorStops = arrayOf(
                                         0f to Color.Transparent,
                                         0.8f to Color.Transparent,
-                                        1f to myColors.background,
+                                        1f to myColors.surface,
                                     )
                                 )
                             )
@@ -201,7 +214,7 @@ private fun <T> DropDownHeader(
     renderItem: @Composable (T) -> Unit,
 ) {
     val borderColor = myColors.onBackground / 0.1f
-    val background = myColors.surface / 50
+    val background = compactControlBackground
     val shape = myShapes.defaultRounded
     Row(
         Modifier
@@ -218,7 +231,7 @@ private fun <T> DropDownHeader(
             .padding(horizontal = 8.dp)
     ) {
         val contentModifier = Modifier
-            .padding(vertical = 8.dp)
+            .padding(vertical = 5.dp)
             .weight(1f)
         if (item != null) {
             Box(contentModifier) {
@@ -230,19 +243,13 @@ private fun <T> DropDownHeader(
                 contentModifier
             )
         }
-        Spacer(
-            Modifier
-                .padding(horizontal = 8.dp)
-                .fillMaxHeight().padding(vertical = 1.dp)
-                .width(1.dp)
-                .background(borderColor)
-        )
+        Spacer(Modifier.width(8.dp))
         MyIcon(
             MyIcons.down,
             null,
             Modifier
                 .align(Alignment.CenterVertically)
-                .size(16.dp),
+                .size(14.dp),
         )
     }
 }

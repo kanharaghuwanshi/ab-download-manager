@@ -67,12 +67,11 @@ private fun ContributionNotice(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
                 .padding(horizontal = 32.dp)
                 .padding(vertical = 16.dp),
         ) {

@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.category
 
+import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -348,7 +349,7 @@ private fun RenderIcon(
     requiresAttention: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = myShapes.defaultRounded
     Box(
         Modifier
             .border(

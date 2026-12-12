@@ -166,11 +166,10 @@ private fun RenderAppInfo(
                 onRequestShowOpenSourceLibraries = onRequestShowOpenSourceLibraries,
                 onRequestShowTranslators = onRequestShowTranslators,
             )
-            Spacer(Modifier.height(1.dp).fillMaxWidth().background(myColors.onBackground / 0.15f))
+            Spacer(Modifier.height(1.dp).fillMaxWidth().background(myColors.onBackground / 0.08f))
             SocialAndLinks(
                 Modifier
                     .fillMaxWidth()
-                    .background(myColors.surface / 0.5f)
                     .padding(top = 12.dp)
                     .padding(bottom = 16.dp)
                     .wrapContentWidth(),
@@ -300,10 +299,9 @@ private fun AboutPageListItemButton(
     val shape = myShapes.defaultRounded
     Row(
         modifier
-            .border(1.dp, myColors.onBackground / 0.15f, shape)
+            .border(1.dp, myColors.onBackground / 0.08f, shape)
             .clip(shape)
             .clickable(onClick = onClick)
-            .background(myColors.surface / 0.5f)
             .padding(
                 horizontal = 8.dp,
                 vertical = 8.dp,

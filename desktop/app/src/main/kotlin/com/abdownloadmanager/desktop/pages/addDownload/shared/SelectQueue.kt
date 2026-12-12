@@ -105,15 +105,8 @@ private fun ShowAddToQueueDialog(
             Modifier
                 .fillMaxSize()
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
         ) {
             WithContentColor(myColors.onBackground) {
                 // needs improvements: extract this layout for reuse

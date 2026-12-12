@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.priority
 
+import kotlinx.coroutines.flow.drop
 import com.abdownloadmanager.shared.util.ui.MultiplatformVerticalScrollbar
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -107,6 +108,20 @@ fun PriorityDownloadList(
         return
     }
     val listState = rememberLazyListState()
+    // the list would follow the download that was on top when the order changes; it stays at the top unless the user scrolled
+    val isAtTop = remember { booleanArrayOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.drop(1).collect { isScrolling ->
+            if (!isScrolling) isAtTop[0] = listState.firstVisibleItemIndex == 0
+        }
+    }
+    val placed = remember { arrayOf(emptyList<Long>()) }
+    SideEffect {
+        if (placed[0] != shown) {
+            placed[0] = shown
+            if (isAtTop[0] && dragged == null) listState.requestScrollToItem(0)
+        }
+    }
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         dragged = (dragged ?: shown).toMutableList().apply { add(to.index, removeAt(from.index)) }
     }
@@ -234,7 +249,12 @@ private fun StatusText(item: ProcessingDownloadItemState, isActive: Boolean) {
     val hasFailed = status is DownloadJobStatus.Canceled && !ExceptionUtils.isNormalCancellation(status.e)
     val speed = item.speed.takeIf { status == DownloadJobStatus.Downloading }
         ?.let { convertPositiveSpeedToHumanReadable(it.coerceAtLeast(0), LocalSpeedUnit.current) }
-    val text = speed ?: createStatusString(item).rememberString()
+    val text = when {
+        speed != null -> speed
+        status != DownloadJobStatus.IDLE || item.isWaiting -> createStatusString(item).rememberString()
+        item.hasProgress -> "Paused"
+        else -> "Not started"
+    }
     WithContentAlpha(if (hasFailed || isActive) 0.9f else 0.55f) {
         Text(
             listOfNotNull(item.percent?.let { "$it%" }, text).joinToString("  ·  "),
@@ -262,13 +282,11 @@ private fun PlaceNumber(place: Int, modifier: Modifier) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            if (place > 0) "$place" else "–",
-            color = when {
-                isFirst -> myColors.onPrimary
-                place > 1 -> myColors.onBackground
-                else -> myColors.onBackground / 0.35f
-            },
+        if (place == 0) {
+            Spacer(Modifier.size(6.dp, 1.dp).background(myColors.onBackground / 0.35f))
+        } else Text(
+            "$place",
+            color = if (isFirst) myColors.onPrimary else myColors.onBackground,
             fontSize = myTextSizes.sm,
             fontWeight = FontWeight.Medium,
             maxLines = 1,

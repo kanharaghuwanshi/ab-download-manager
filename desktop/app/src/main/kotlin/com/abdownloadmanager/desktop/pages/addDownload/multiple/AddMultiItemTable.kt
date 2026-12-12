@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.addDownload.multiple
 
+import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -83,7 +84,7 @@ fun AddMultiDownloadTable(
                 )
             },
             wrapItem = { _, item, content ->
-                val shape = RoundedCornerShape(12.dp)
+                val shape = myShapes.defaultRounded
                 WithContentAlpha(1f) {
                     val isSelected = remember(item, component.selectionList) {
                         component.isSelected(item.id)

@@ -1,5 +1,10 @@
 package com.abdownloadmanager.desktop.pages.addDownload.single
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.abdownloadmanager.shared.ui.widget.compact.*
+import com.abdownloadmanager.desktop.ui.template.DialogFooter
 import ir.amirab.downloader.queue.DefaultQueueInfo
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -55,11 +60,15 @@ fun AddDownloadPage(
     component: BaseAddSingleDownloadComponent,
 ) {
     val onDuplicateStrategy by component.onDuplicateStrategy.collectAsState()
-    Column(
-        Modifier
-            .padding(horizontal = 32.dp)
-            .padding(top = 8.dp, bottom = 16.dp)
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         val credentials by component.credentials.collectAsState()
         fun setLink(link: String) {
             component.setCredentials(
@@ -82,121 +91,104 @@ fun AddDownloadPage(
                 }
             }
         }
-        UrlTextField(
-            text = credentials.link,
-            setText = {
-                setLink(it)
-            },
-            modifier = Modifier
-        )
-        Row {
-            val canAddResult by component.canAddResult.collectAsState()
-            Column(Modifier.weight(1f)) {
-                val useCategory by component.useCategory.collectAsState()
-                Spacer(Modifier.size(8.dp))
-                Row(
-                    modifier = Modifier.height(IntrinsicSize.Max),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .onClick {
-                                component.setUseCategory(!useCategory)
-                            }
-                            .padding(vertical = 4.dp)
-                    ) {
-                        CheckBox(
-                            size = 16.dp,
-                            value = useCategory,
-                            onValueChange = { component.setUseCategory(it) }
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(myStringResource(Res.string.use_category))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    CategorySelect(
-                        modifier = Modifier.weight(1f),
-                        enabled = useCategory,
-                        categories = component.categories.collectAsState().value,
-                        selectedCategory = component.selectedCategory.collectAsState().value,
-                        onCategorySelected = {
-                            component.setSelectedCategory(it)
-                        },
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    CategoryAddButton(
-                        enabled = useCategory,
-                        modifier = Modifier.fillMaxHeight(),
-                        onClick = {
-                            component.addNewCategory()
-                        },
-                    )
-                }
-                val isFolderChanged by component.isFolderChangedResult.collectAsState()
-                val rememberFolderAsDefault by component.rememberFolderAsDefault.collectAsState()
-                Spacer(Modifier.size(8.dp))
-                LocationTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = component.folder.collectAsState().value,
-                    setText = {
-                        component.setFolder(it)
-                    },
-                    errorText = when (canAddResult) {
-                        CanAddResult.CantWriteInThisFolder -> myStringResource(Res.string.cant_write_to_this_folder)
-                        else -> null
-                    },
-                    lastUsedLocations = LastUsedLocationsProp(
-                        locations = component.lastUsedLocations.collectAsState().value,
-                        onRequestRemove = component::removeFromLastDownloadLocation,
-                    ),
-                    rememberFolderAsDefault = RememberFolderProp(
-                        isEnabled = isFolderChanged.isChanged,
-                        value = rememberFolderAsDefault,
-                        onValueChange = component::setRememberFolderAsDefault,
-                        categoryName = isFolderChanged.categoryOrNull()?.name,
-                    ),
-                )
-                val name by component.name.collectAsState()
-                Spacer(Modifier.size(8.dp))
-                NameTextField(
-                    text = name,
-                    setText = {
-                        component.setName(it)
-                    },
-                    errorText = when (canAddResult) {
-                        is CanAddResult.DownloadAlreadyExists -> {
-                            if (onDuplicateStrategy == null) {
-                                myStringResource(Res.string.download_already_exists)
-                            } else {
-                                null
-                            }
-                        }
-
-                        CanAddResult.InvalidFileName -> myStringResource(Res.string.invalid_file_name)
-                        else -> null
-                    }.takeIf { name.isNotEmpty() }
-                )
-            }
-            Spacer(Modifier.size(24.dp))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .align(Alignment.Top)
-                    .width(IntrinsicSize.Max)
-            ) {
-                RenderFileTypeAndSize(component)
-                RenderResumeSupport(component)
-                ConfigActionsButtons(component)
+        Row(verticalAlignment = Alignment.Top) {
+            UrlTextField(
+                text = credentials.link,
+                setText = {
+                    setLink(it)
+                },
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(6.dp))
+            IconActionButton(MyIcons.refresh, Res.string.refresh.asStringSource()) {
+                component.refresh()
             }
         }
-        Spacer(Modifier.weight(1f))
+        FileSummary(component)
+        val canAddResult by component.canAddResult.collectAsState()
+        val name by component.name.collectAsState()
+        FormRow({ FormLabel(myStringResource(Res.string.name)) }) {
+            NameTextField(
+                text = name,
+                setText = {
+                    component.setName(it)
+                },
+                errorText = when (canAddResult) {
+                    is CanAddResult.DownloadAlreadyExists -> {
+                        if (onDuplicateStrategy == null) {
+                            myStringResource(Res.string.download_already_exists)
+                        } else {
+                            null
+                        }
+                    }
+
+                    CanAddResult.InvalidFileName -> myStringResource(Res.string.invalid_file_name)
+                    else -> null
+                }.takeIf { name.isNotEmpty() }
+            )
+        }
+        val isFolderChanged by component.isFolderChangedResult.collectAsState()
+        val rememberFolderAsDefault by component.rememberFolderAsDefault.collectAsState()
+        FormRow({ FormLabel(myStringResource(Res.string.save_to)) }) {
+            LocationTextField(
+                modifier = Modifier.fillMaxWidth(),
+                text = component.folder.collectAsState().value,
+                setText = {
+                    component.setFolder(it)
+                },
+                errorText = when (canAddResult) {
+                    CanAddResult.CantWriteInThisFolder -> myStringResource(Res.string.cant_write_to_this_folder)
+                    else -> null
+                },
+                lastUsedLocations = LastUsedLocationsProp(
+                    locations = component.lastUsedLocations.collectAsState().value,
+                    onRequestRemove = component::removeFromLastDownloadLocation,
+                ),
+                rememberFolderAsDefault = RememberFolderProp(
+                    isEnabled = isFolderChanged.isChanged,
+                    value = rememberFolderAsDefault,
+                    onValueChange = component::setRememberFolderAsDefault,
+                    categoryName = isFolderChanged.categoryOrNull()?.name,
+                ),
+            )
+        }
+        val useCategory by component.useCategory.collectAsState()
+        FormRow({
+            LabeledCheckbox(
+                value = useCategory,
+                onValueChange = component::setUseCategory,
+                description = myStringResource(Res.string.use_category),
+            )
+        }) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CategorySelect(
+                    modifier = Modifier.weight(1f),
+                    enabled = useCategory,
+                    categories = component.categories.collectAsState().value,
+                    selectedCategory = component.selectedCategory.collectAsState().value,
+                    onCategorySelected = {
+                        component.setSelectedCategory(it)
+                    },
+                )
+                Spacer(Modifier.width(6.dp))
+                CategoryAddButton(
+                    enabled = useCategory,
+                    modifier = Modifier.fillMaxHeight(),
+                    onClick = {
+                        component.addNewCategory()
+                    },
+                )
+            }
+        }
         // MyIDM: from a download button on a page item (D-040)
         if (component is DesktopAddSingleDownloadComponent && component.fromPageButton) {
             PageButtonDialogChoice(component)
-            Spacer(Modifier.size(8.dp))
         }
-        MainActionButtons(component)
+        }
+        DialogFooter { MainActionButtons(component) }
         if (component.showSolutionsOnDuplicateDownloadUi) {
             ShowSolutionsOnDuplicateDownload(component)
         }
@@ -244,15 +236,8 @@ private fun ShowSolutionsOnDuplicateDownload(component: BaseAddSingleDownloadCom
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
         ) {
             WithContentColor(myColors.onBackground) {
                 Column(
@@ -375,73 +360,64 @@ private fun Divider() {
 
 
 @Composable
-fun RenderResumeSupport(component: BaseAddSingleDownloadComponent) {
-    val responseResult by component.checkResponseResult.collectAsState()
-    val fileInfo = responseResult?.getOrNull()?.takeIf { it.isSuccessFul }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.height(16.dp)
+private fun FormLabel(text: String) {
+    WithContentAlpha(0.75f) { Text(text, maxLines = 1) }
+}
 
-    ) {
-        val lineModifier = Modifier.weight(1f)
-            .height(1.dp)
-            .background(myColors.onBackground / 10)
-        Box(lineModifier)
-        val canAddToDownloads by component.canAddToDownloads.collectAsState()
-        AnimatedVisibility(
-            visible = canAddToDownloads && fileInfo != null,
-        ) {
-            fileInfo?.let { fileInfo ->
-                val iconModifier = Modifier
-                    .padding(horizontal = 2.dp)
-                    .size(10.dp)
-                if (fileInfo.resumeSupport) {
-                    MyIcon(
-                        icon = MyIcons.check,
-                        contentDescription = null,
-                        modifier = iconModifier,
-                        tint = myColors.success
-                    )
-                } else {
-                    MyIcon(
-                        icon = MyIcons.clear,
-                        contentDescription = null,
-                        modifier = iconModifier,
-                        tint = myColors.error,
-                    )
-                }
-            }
-        }
-        Box(lineModifier)
-
-
+/** labels in a column of their own, so that all fields start at the same place */
+@Composable
+private fun FormRow(label: @Composable () -> Unit, field: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth()) {
+        Box(Modifier.width(118.dp).heightIn(min = 30.dp), contentAlignment = Alignment.CenterStart) { label() }
+        Box(Modifier.weight(1f)) { field() }
     }
 }
 
-
+/** MyIDM (D-045): type, size, "can be resumed" and errors of the link in one line of a fixed height */
 @Composable
-fun ConfigActionsButtons(component: BaseAddSingleDownloadComponent) {
+private fun FileSummary(component: BaseAddSingleDownloadComponent) {
+    val isLinkLoading by component.isLinkLoading.collectAsState()
     val responseResult by component.checkResponseResult.collectAsState()
-    Row {
-        IconActionButton(MyIcons.refresh, Res.string.refresh.asStringSource()) {
-            component.refresh()
-        }
-        Spacer(Modifier.width(6.dp))
-        IconActionButton(
-            MyIcons.settings,
-            Res.string.settings.asStringSource(),
-            indicateActive = component.showMoreSettings,
-            requiresAttention = responseResult?.getOrNull()?.requireBasicAuth ?: false
-        ) {
-            component.showMoreSettings = true
-        }
-        Spacer(Modifier.width(6.dp))
-        component.lastError.collectAsState().value?.let { downloadErrorReason ->
-            DownloadErrorInfoButton(
-                onClick = component::openDownloadErrorDialog,
-                responseInfo = responseResult?.getOrNull(),
-                reason = downloadErrorReason,
-            )
+    val downloadItem by component.downloadItem.collectAsState()
+    val response = responseResult?.getOrNull()
+    val error by component.lastError.collectAsState()
+    Row(
+        Modifier.fillMaxWidth().height(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val iconModifier = Modifier.size(mySpacings.iconSize)
+        val reason = error
+        when {
+            isLinkLoading -> {
+                LoadingIndicator(iconModifier, strokeWidth = 2.dp)
+                FormLabel("Checking the link…")
+            }
+
+            reason != null -> {
+                MyIcon(
+                    if (response?.requireBasicAuth == true) MyIcons.lock else MyIcons.info,
+                    null, iconModifier, tint = myColors.error,
+                )
+                Text(
+                    reason.title,
+                    Modifier.weight(1f, false).clickable(onClick = component::openDownloadErrorDialog),
+                    color = myColors.error,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            responseResult != null -> {
+                MyIcon(component.iconProvider.rememberIcon(downloadItem.name), null, iconModifier)
+                Text(component.getLengthString().rememberString(), fontWeight = FontWeight.Medium, maxLines = 1)
+                if (response?.isSuccessFul == true) {
+                    if (response.resumeSupport) UiBadge("Can be resumed", color = myColors.success)
+                    else UiBadge("Can't be resumed", color = myColors.warning)
+                }
+            }
+
+            else -> FormLabel("Enter a download link")
         }
     }
 }
@@ -454,31 +430,45 @@ private fun PageButtonDialogChoice(component: DesktopAddSingleDownloadComponent)
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .onClick { component.pageButtonShowAddDialog.value = !showAddDialog }
-            .padding(vertical = 4.dp)
     ) {
         CheckBox(
             size = 16.dp,
             value = !showAddDialog,
             onValueChange = { component.pageButtonShowAddDialog.value = !it }
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         Text("Don't show this window for page download buttons (start at once)")
     }
 }
 
 @Composable
 private fun MainActionButtons(component: BaseAddSingleDownloadComponent) {
-    Row {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val responseResult by component.checkResponseResult.collectAsState()
+        TransparentIconActionButton(
+            MyIcons.settings,
+            Res.string.settings.asStringSource(),
+            indicateActive = component.showMoreSettings,
+            requiresAttention = responseResult?.getOrNull()?.requireBasicAuth ?: false
+        ) {
+            component.showMoreSettings = true
+        }
+        Spacer(Modifier.weight(1f))
+        UiButton(
+            text = myStringResource(Res.string.cancel),
+            variant = ButtonVariant.Ghost,
+            onClick = {
+                component.onRequestClose()
+            },
+        )
         val onDuplicateStrategy by component.onDuplicateStrategy.collectAsState()
         val canAddResult by component.canAddResult.collectAsState()
         if (canAddResult is CanAddResult.DownloadAlreadyExists && onDuplicateStrategy == null) {
-            ActionButton(
-                text = myStringResource(Res.string.show_solutions),
-                modifier = Modifier,
-                onClick = { component.showSolutionsOnDuplicateDownloadUi = true },
-            )
             if (component.shouldShowOpenFile.collectAsState().value) {
-                Spacer(Modifier.width(8.dp))
                 ActionButton(
                     text = myStringResource(Res.string.open_file),
                     modifier = Modifier,
@@ -486,8 +476,29 @@ private fun MainActionButtons(component: BaseAddSingleDownloadComponent) {
                     onLongClick = { component.openExistingFile(useAppChooser = true) },
                 )
             }
+            PrimaryMainActionButton(
+                text = myStringResource(Res.string.show_solutions),
+                modifier = Modifier,
+                onClick = { component.showSolutionsOnDuplicateDownloadUi = true },
+            )
         } else {
             val canAddToDownloads by component.canAddToDownloads.collectAsState()
+            if (onDuplicateStrategy != null) {
+                ActionButton(
+                    text = myStringResource(Res.string.change_solution),
+                    modifier = Modifier,
+                    onClick = { component.showSolutionsOnDuplicateDownloadUi = true },
+                )
+            }
+            // MyIDM: into the Main queue, not started
+            ActionButton(
+                text = myStringResource(Res.string.download_later),
+                modifier = Modifier,
+                enabled = canAddToDownloads,
+                onClick = {
+                    component.onRequestAddToQueue(DefaultQueueInfo.ID, startQueue = false)
+                },
+            )
             ActionButton(
                 text = myStringResource(Res.string.add),
                 modifier = Modifier,
@@ -498,19 +509,7 @@ private fun MainActionButtons(component: BaseAddSingleDownloadComponent) {
                 onLongClick = {
                     component.selectQueueComponent.fastConfirm()
                 }
-
             )
-            Spacer(Modifier.width(8.dp))
-            // MyIDM: into the Main queue, not started
-            ActionButton(
-                text = myStringResource(Res.string.download_later),
-                modifier = Modifier,
-                enabled = canAddToDownloads,
-                onClick = {
-                    component.onRequestAddToQueue(DefaultQueueInfo.ID, startQueue = false)
-                },
-            )
-            Spacer(Modifier.width(8.dp))
             PrimaryMainActionButton(
                 text = myStringResource(Res.string.download),
                 modifier = Modifier,
@@ -519,87 +518,6 @@ private fun MainActionButtons(component: BaseAddSingleDownloadComponent) {
                     component.onRequestDownload()
                 },
             )
-            if (onDuplicateStrategy != null) {
-                Spacer(Modifier.width(8.dp))
-                ActionButton(
-                    text = myStringResource(Res.string.change_solution),
-                    modifier = Modifier,
-                    onClick = { component.showSolutionsOnDuplicateDownloadUi = true },
-                )
-            }
-
-        }
-        //        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.weight(1f))
-
-        ActionButton(
-            text = myStringResource(Res.string.cancel),
-            modifier = Modifier,
-            onClick = {
-                component.onRequestClose()
-            },
-        )
-    }
-}
-
-@Composable
-fun RenderFileTypeAndSize(
-    component: BaseAddSingleDownloadComponent,
-) {
-    val isLinkLoading by component.isLinkLoading.collectAsState()
-    val linkCheckResult by component.checkResponseResult.collectAsState()
-    val fileIconProvider = component.iconProvider
-    val iconModifier = Modifier.size(mySpacings.iconSize)
-    Box(Modifier.padding(top = 16.dp)) {
-        AnimatedContent(
-            targetState = isLinkLoading,
-            transitionSpec = {
-                fadeIn() togetherWith fadeOut()
-            }
-        ) { loading ->
-            if (loading) {
-                LoadingIndicator(iconModifier)
-            } else {
-//                val extension = getExtension(fileInfo?.fileName ?: usersSetFileName) ?: "unknown"
-                val downloadItem by component.downloadItem.collectAsState()
-                val icon = fileIconProvider.rememberIcon(downloadItem.name)
-
-//                val bitmap = FileIconProvider.getIconOfFileExtension(extension)
-
-                AnimatedContent(
-                    linkCheckResult,
-                ) { linkCheckResult ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        WithContentAlpha(1f) {
-                            when (linkCheckResult) {
-                                null -> {
-                                    MyIcon(
-                                        icon = MyIcons.question,
-                                        contentDescription = null,
-                                        modifier = iconModifier,
-                                    )
-                                }
-
-                                else -> {
-                                    MyIcon(
-                                        icon,
-                                        null,
-                                        iconModifier
-                                    )
-                                    val size = component.getLengthString()
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        size.rememberString(),
-                                        fontSize = myTextSizes.sm,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -610,29 +528,6 @@ fun getExtension(s: String): String? {
         .takeIf { it.isNotBlank() }
 }
 
-
-@Composable
-private fun DownloadErrorInfoButton(
-    onClick: () -> Unit,
-    reason: DownloadErrorReason,
-    responseInfo: IResponseInfo?,
-) {
-    val tooltipStringSource = reason.title.asStringSource()
-    Tooltip(tooltipStringSource) {
-        IconActionButton(
-            onClick = {
-                onClick()
-            },
-            contentDescription = tooltipStringSource,
-            icon = if (responseInfo?.requireBasicAuth == true) {
-                MyIcons.lock
-            } else {
-                MyIcons.question
-            },
-            contentColor = myColors.error,
-        )
-    }
-}
 
 @Composable
 private fun UrlTextField(

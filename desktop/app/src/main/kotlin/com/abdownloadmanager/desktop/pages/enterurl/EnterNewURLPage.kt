@@ -80,12 +80,11 @@ fun EnterNewURLPage(component: DesktopEnterNewURLComponent) {
                 Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(myColors.onBackground / 0.15f)
+                    .background(myColors.onBackground / 0.08f)
             )
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(myColors.surface / 0.5f)
                     .padding(horizontal = 16.dp)
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -153,15 +152,8 @@ private fun DownloaderSelectionSection(
             Column(
                 Modifier
                     .clip(shape)
-                    .border(2.dp, myColors.onBackground / 10, shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                myColors.surface,
-                                myColors.background,
-                            )
-                        )
-                    )
+                    .border(1.dp, myColors.onBackground / 0.1f, shape)
+                    .background(myColors.surface)
             ) {
                 WithContentColor(myColors.onBackground) {
                     Column(

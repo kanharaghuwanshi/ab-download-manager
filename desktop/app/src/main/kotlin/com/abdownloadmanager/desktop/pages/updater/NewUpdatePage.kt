@@ -143,7 +143,7 @@ fun Actions(modifier: Modifier, update: () -> Unit, cancel: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Row(
             Modifier

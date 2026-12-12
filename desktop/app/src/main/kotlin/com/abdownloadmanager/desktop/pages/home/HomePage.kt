@@ -429,15 +429,8 @@ private fun ShowDeletePrompts(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
@@ -548,15 +541,8 @@ private fun ShowConfirmPrompt(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
@@ -606,15 +592,8 @@ private fun ShowDeleteCategoryPrompt(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
@@ -676,7 +655,7 @@ fun DragWidget(
     modifier: Modifier,
     linkCount: Int?,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = myShapes.defaultRounded
     val background = myColors.onBackground / 10
     Column(
         modifier

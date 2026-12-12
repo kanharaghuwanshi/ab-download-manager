@@ -1,5 +1,7 @@
 package com.abdownloadmanager.desktop.pages.addDownload.multiple
 
+import com.abdownloadmanager.shared.ui.widget.compact.ButtonVariant
+import com.abdownloadmanager.shared.ui.widget.compact.UiButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.onClick
@@ -80,17 +82,16 @@ fun Footer(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
         ) {
             Row(
                 Modifier
                     .padding(horizontal = 16.dp)
-                    .padding(vertical = 16.dp),
+                    .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SaveSettings(
@@ -140,7 +141,8 @@ fun Footer(
                             modifier = Modifier,
                         )
                         Spacer(Modifier.width(8.dp))
-                        ActionButton(
+                        UiButton(
+                            variant = ButtonVariant.Ghost,
                             text = myStringResource(Res.string.cancel),
                             onClick = {
                                 component.requestClose()
@@ -153,10 +155,8 @@ fun Footer(
             Spacer(
                 Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
-                    .background(
-                        myColors.surface
-                    )
+                    .height(1.dp)
+                    .background(myColors.onBackground / 0.08f)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                 SelectionDetail(

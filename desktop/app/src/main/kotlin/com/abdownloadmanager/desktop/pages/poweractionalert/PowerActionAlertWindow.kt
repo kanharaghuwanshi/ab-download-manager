@@ -217,12 +217,11 @@ private fun Actions(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
                 .padding(horizontal = 16.dp)
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
