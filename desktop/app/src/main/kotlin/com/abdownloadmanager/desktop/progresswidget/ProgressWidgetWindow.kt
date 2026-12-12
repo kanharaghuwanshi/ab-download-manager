@@ -1,5 +1,13 @@
 package com.abdownloadmanager.desktop.progresswidget
 
+import java.awt.geom.Rectangle2D
+import javax.swing.border.LineBorder
+import javax.swing.border.EmptyBorder
+import javax.swing.border.CompoundBorder
+import javax.swing.plaf.BorderUIResource
+import javax.swing.plaf.ColorUIResource
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import com.abdownloadmanager.shared.util.ui.MyColors
 import java.awt.Color
 import java.awt.Cursor
@@ -64,32 +72,41 @@ internal class ProgressWidgetWindow(
 
     private val controls = ProgressWidgetUi()
 
-    /** where the widget itself is on the screen; the opened list is added under or over it */
+    /** where the closed widget is on the screen */
     private var header = Rectangle(0, 0, template.width, template.height)
-    private var panel: Rectangle? = null
+
+    /**
+     * What the opened card may cover. The window always has this size (what isn't drawn is transparent and lets clicks through),
+     * so opening only draws: a window that changes its place and size while it grows upwards flickers.
+     */
+    private var room = Rectangle(header)
+    private var growsUp = false
+
+    /** 0 = closed, 1 = open */
+    private var openness = 0.0
+    private var listHeight = 0.0
 
     private val canvas = object : JComponent() {
         override fun paintComponent(g: Graphics) {
             val state = state ?: return
             val painter = painter ?: return
             controls.areas.clear()
-            paintPart(g, header) { painter.paint(it, template, state, gaugeSpeed, gaugeMax, controls) }
-            panel?.let { area ->
-                paintPart(g, area) { painter.paintPanel(it, state, controls, area.width.toDouble(), area.height.toDouble()) }
-            }
+            painter.paint(g as Graphics2D, template, state, gaugeSpeed, gaugeMax, controls, place())
         }
 
         override fun getToolTipText(e: MouseEvent): String? = controls.areaAt(e.x, e.y)?.tip
     }
 
-    private fun paintPart(g: Graphics, area: Rectangle, paint: (Graphics2D) -> Unit) {
-        val part = g.create() as Graphics2D
-        controls.originX = area.x - window.x
-        controls.originY = area.y - window.y
-        part.translate(controls.originX, controls.originY)
-        paint(part)
-        part.dispose()
+    private fun place(): ProgressWidgetPainter.Place {
+        val closed = Rectangle(header).apply { translate(-room.x, -room.y) }
+        val height = ProgressWidgetUi.HEADER_HEIGHT + listHeight
+        val open = Rectangle2D.Double(0.0, if (growsUp) closed.y + closed.height - height else closed.y.toDouble(), cardWidth().toDouble(), height)
+        // starts fast, ends slowly
+        val eased = 1 - (1 - openness) * (1 - openness) * (1 - openness)
+        return ProgressWidgetPainter.Place(closed, open, eased)
     }
+
+    private fun cardWidth() = maxOf(ProgressWidgetUi.CARD_WIDTH, header.width)
 
     private val window = JFrame(NAME).apply {
         isUndecorated = true
@@ -112,6 +129,38 @@ internal class ProgressWidgetWindow(
             needle.stop()
         }
         canvas.repaint()
+    }
+
+    // opens, closes and resizes the card in about 0.16 s; runs only while something moves
+    private var lastFrame = 0L
+    private val motion = Timer(12) { moveCard() }
+
+    private fun isOpen() = controls.isExpanded && !state?.items.isNullOrEmpty()
+
+    private fun wantedListHeight(): Double {
+        val state = state?.takeIf { it.items.isNotEmpty() } ?: return listHeight
+        return minOf(controls.contentHeight(state), (room.height - ProgressWidgetUi.HEADER_HEIGHT).toDouble())
+    }
+
+    private fun moveCard() {
+        val now = System.nanoTime()
+        val seconds = ((now - lastFrame) / 1e9).coerceIn(0.0, 0.03)
+        lastFrame = now
+        val target = if (isOpen()) 1.0 else 0.0
+        val step = seconds / OPEN_SECONDS
+        openness = if (target > openness) minOf(target, openness + step) else maxOf(target, openness - step)
+        val wanted = wantedListHeight()
+        // the height of an open list follows what is in it; while it opens the card grows to it anyway
+        listHeight = if (openness < 1 && target == 1.0 || abs(wanted - listHeight) < 0.6) wanted
+        else listHeight + (wanted - listHeight) * minOf(1.0, seconds * 22)
+        if (openness == target && listHeight == wanted) motion.stop()
+        canvas.repaint()
+    }
+
+    private fun startMotion() {
+        if (motion.isRunning) return
+        lastFrame = System.nanoTime()
+        motion.start()
     }
 
     private var isDragging = false
@@ -143,7 +192,7 @@ internal class ProgressWidgetWindow(
                 val dx = e.xOnScreen - start.x - window.x
                 val dy = e.yOnScreen - start.y - window.y
                 header.translate(dx, dy)
-                panel?.translate(dx, dy)
+                room.translate(dx, dy)
                 window.setLocation(window.x + dx, window.y + dy)
             }
 
@@ -169,7 +218,7 @@ internal class ProgressWidgetWindow(
             override fun mouseExited(e: MouseEvent) = hover(null)
 
             override fun mouseWheelMoved(e: MouseWheelEvent) {
-                if (panel?.contains(window.x + e.x, window.y + e.y) != true) return
+                if (openness < 1) return
                 controls.scroll += e.preciseWheelRotation * 36
                 layout()
             }
@@ -235,6 +284,10 @@ internal class ProgressWidgetWindow(
 
     fun setLook(options: ProgressWidgetOptions, colors: MyColors) {
         painter = ProgressWidgetPainter(colors)
+        UIManager.put("ToolTip.background", ColorUIResource(Color(colors.surface.toArgb())))
+        UIManager.put("ToolTip.foreground", ColorUIResource(Color(colors.onSurface.toArgb())))
+        val border = colors.onSurface.copy(alpha = 0.15f).compositeOver(colors.surface)
+        UIManager.put("ToolTip.border", BorderUIResource(CompoundBorder(LineBorder(Color(border.toArgb())), EmptyBorder(3, 7, 3, 7))))
         template = options.template
         header.setSize(template.width, template.height)
         if (!isDragging) {
@@ -257,6 +310,7 @@ internal class ProgressWidgetWindow(
 
     fun dispose() {
         needle.stop()
+        motion.stop()
         disarm.stop()
         ToolTipManager.sharedInstance().unregisterComponent(canvas)
         window.dispose()
@@ -292,29 +346,32 @@ internal class ProgressWidgetWindow(
         header.setLocation(target.x.coerceIn(area.x, maxOf(area.x, right)), target.y.coerceIn(area.y, maxOf(area.y, bottom)))
     }
 
-    /** the widget stays where it is; the list opens where there is room for it */
+    /** the closed widget stays where it is; the card grows to where there is more room */
     private fun layout() {
-        val state = state
-        panel = if (state != null && controls.isExpanded && state.items.isNotEmpty()) {
-            val area = screenOf(header)?.let(::usableArea) ?: Rectangle(header)
-            val below = area.y + area.height - (header.y + header.height) - GAP
-            val above = header.y - area.y - GAP
-            val content = controls.contentHeight(state).toInt()
-            val wanted = minOf(content, ProgressWidgetUi.MAX_PANEL_HEIGHT)
-            val isAbove = below < wanted && above > below
-            val height = minOf(wanted, maxOf(if (isAbove) above else below, 80))
-            controls.scroll = controls.scroll.coerceIn(0.0, maxOf(0, content - height).toDouble())
-            val width = maxOf(ProgressWidgetUi.PANEL_WIDTH, header.width)
-            Rectangle(
-                header.x.coerceIn(minOf(area.x, header.x), maxOf(area.x, area.x + area.width - width))
-                    // under a widget at the right edge of the screen both end at the same line
-                    .let { if (header.x + width > area.x + area.width) header.x + header.width - width else it },
-                if (isAbove) header.y - GAP - height else header.y + header.height + GAP,
-                width, height,
-            )
-        } else null
-        val bounds = panel?.union(header) ?: Rectangle(header)
-        if (window.bounds != bounds) window.bounds = bounds
+        val area = screenOf(header)?.let(::usableArea) ?: Rectangle(header)
+        val full = ProgressWidgetUi.HEADER_HEIGHT + ProgressWidgetUi.MAX_LIST_HEIGHT
+        val below = area.y + area.height - header.y
+        val above = header.y + header.height - area.y
+        growsUp = below < full && above > below
+        val height = minOf(full, maxOf(if (growsUp) above else below, ProgressWidgetUi.HEADER_HEIGHT + 80)).coerceAtLeast(header.height)
+        val width = cardWidth()
+        // at the right edge of the screen both end at the same line
+        val x = if (header.x + width > area.x + area.width) header.x + header.width - width else header.x
+        val wanted = Rectangle(x, if (growsUp) header.y + header.height - height else header.y, width, height)
+        if (room != wanted || window.bounds != wanted) {
+            room = wanted
+            window.bounds = wanted
+        }
+        state?.let {
+            val hidden = controls.contentHeight(it) - wantedListHeight()
+            controls.scroll = controls.scroll.coerceIn(0.0, maxOf(0.0, hidden))
+        }
+        if (openness != (if (isOpen()) 1.0 else 0.0) || (isOpen() && listHeight != wantedListHeight())) {
+            if (window.isVisible) startMotion() else {
+                openness = if (isOpen()) 1.0 else 0.0
+                listHeight = wantedListHeight()
+            }
+        }
         canvas.repaint()
     }
 
@@ -358,7 +415,7 @@ internal class ProgressWidgetWindow(
     }
 
     companion object {
-        private const val GAP = 6
+        private const val OPEN_SECONDS = 0.18
         const val NAME = "MyIDM progress"
     }
 }
