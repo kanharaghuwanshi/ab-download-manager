@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.batchdownload
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -179,7 +180,7 @@ fun BatchDownload(
         Row(
             modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.End)
         ) {
-            ActionButton(
+            PrimaryMainActionButton(
                 text = myStringResource(Res.string.ok),
                 enabled = component.canConfirm.collectAsState().value,
                 onClick = component::confirm

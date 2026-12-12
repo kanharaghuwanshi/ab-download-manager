@@ -99,6 +99,17 @@ class DownloadPriorityManager(
         if (storedItems.value.any(downloadManager::isJobActive)) startNext()
     }
 
+    /** into the list (or to another place of it) in front of [before]; at the end without it */
+    fun insertBefore(id: Long, before: Long?) = change {
+        if (id == before || !isUnfinished(id)) return@change
+        storedItems.update { current ->
+            val others = current - id
+            val place = others.indexOf(before).takeIf { it >= 0 } ?: others.size
+            others.take(place) + id + others.drop(place)
+        }
+        if (storedItems.value.any(downloadManager::isJobActive)) startNext()
+    }
+
     private fun change(block: suspend () -> Unit) {
         scope.launch(dispatcher) {
             block()

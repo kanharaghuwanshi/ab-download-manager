@@ -139,15 +139,8 @@ private fun LocationOptionsDialog(
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 320.dp, max = 460.dp)
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
         ) {
             WithContentColor(myColors.onBackground) {
                 Column {
@@ -162,7 +155,7 @@ private fun LocationOptionsDialog(
                                 myStringResource(Res.string.download_location),
                                 modifier = Modifier.weight(1f),
                                 fontSize = myTextSizes.lg,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
                             Spacer(Modifier.width(8.dp))
                             MyIcon(
@@ -199,7 +192,7 @@ private fun LocationOptionsDialog(
                             Text(
                                 text = myStringResource(Res.string.history),
                                 fontSize = myTextSizes.base,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                             Column(

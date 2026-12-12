@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.updater
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -65,7 +66,7 @@ fun NewUpdatePage(
                         Text(
                             text = myStringResource(Res.string.update_available),
                             fontSize = myTextSizes.xl,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -75,7 +76,7 @@ fun NewUpdatePage(
                                 )
                             ),
                             fontSize = myTextSizes.xl,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = myColors.success,
                         )
                     }
@@ -143,7 +144,7 @@ fun Actions(modifier: Modifier, update: () -> Unit, cancel: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Row(
             Modifier
@@ -164,27 +165,10 @@ fun UpdateButton(
     modifier: Modifier,
     update: () -> Unit,
 ) {
-    val backgroundColor = Brush.horizontalGradient(
-        myColors.primaryGradientColors.map {
-            it / 30
-        }
-    )
-    val borderColor = Brush.horizontalGradient(
-        myColors.primaryGradientColors
-    )
-    val disabledBorderColor = Brush.horizontalGradient(
-        myColors.primaryGradientColors.map {
-            it / 50
-        }
-    )
-    ActionButton(
+    PrimaryMainActionButton(
         text = myStringResource(Res.string.update),
         modifier = modifier,
         onClick = update,
-        backgroundColor = backgroundColor,
-        disabledBackgroundColor = backgroundColor,
-        borderColor = borderColor,
-        disabledBorderColor = disabledBorderColor,
     )
 }
 
@@ -216,7 +200,7 @@ private fun RenderChangeLog(
         Text(
             text = myStringResource(Res.string.update_release_notes),
             modifier = Modifier.padding(horizontal = horizontalPadding),
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             fontSize = myTextSizes.lg,
         )
         Spacer(Modifier.height(8.dp))

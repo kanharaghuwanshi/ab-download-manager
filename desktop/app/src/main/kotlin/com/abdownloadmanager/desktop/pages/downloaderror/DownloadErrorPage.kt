@@ -104,7 +104,7 @@ private fun DownloadErrorDialog(
                             Text(
                                 errorReason.title,
                                 fontSize = myTextSizes.lg,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                             )
                             Spacer(Modifier.height(mySpacings.smallSpace))
@@ -132,7 +132,7 @@ private fun DownloadErrorDialog(
                             myStringResource(Res.string.suggestion),
                             fontSize = myTextSizes.lg,
                             color = myColors.success,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(

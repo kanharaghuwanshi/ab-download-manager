@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.fadeInOnShow
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.BasicTooltipState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MutatePriority
@@ -27,7 +29,7 @@ import ir.amirab.util.compose.StringSource
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val TooltipDelay = 500L
+private const val TooltipDelay = 400L
 
 @Composable
 fun Tooltip(
@@ -72,20 +74,22 @@ fun TooltipPopup(
         onDismissRequest = onRequestCloseShowHelpContent
     ) {
         val shape = myShapes.defaultRounded
+        val compact = LocalCompactControls.current
         Box(
             Modifier
-                .padding(vertical = 4.dp)
-                .widthIn(max = 240.dp)
-                .shadow(4.dp, shape)
+                .fadeInOnShow()
+                .padding(4.dp)
+                .widthIn(max = if (compact) 280.dp else 240.dp)
+                .shadow(if (compact) 6.dp else 4.dp, shape)
                 .clip(shape)
-                .border(1.dp, myColors.onSurface / 0.1f, shape)
                 .background(myColors.surface)
-                .padding(8.dp)
+                .border(1.dp, myColors.onSurface / 0.12f, shape)
+                .then(if (compact) Modifier.padding(horizontal = 8.dp, vertical = 5.dp) else Modifier.padding(8.dp))
         ) {
             WithContentColor(myColors.onSurface) {
                 Text(
                     content,
-                    fontSize = myTextSizes.base,
+                    fontSize = if (compact) myTextSizes.sm else myTextSizes.base,
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.util.div
 import androidx.compose.animation.animateColorAsState
@@ -33,7 +34,7 @@ fun Handle(
     orientation: Orientation = Orientation.Horizontal,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     color: Color = myColors.surface,
-    inactiveColor: Color = myColors.surface / 50,
+    inactiveColor: Color = if (LocalCompactControls.current) Color.Transparent else myColors.surface / 50,
     onDrag: (Dp) -> Unit,
 ) {
     val isHovered by interactionSource.collectIsHoveredAsState()

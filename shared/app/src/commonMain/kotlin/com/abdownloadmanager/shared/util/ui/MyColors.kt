@@ -44,26 +44,28 @@ data class MyColors(
     val info: Color,
     val onInfo: Color,
     val isLight: Boolean,
+    /** MyIDM: one solid accent instead of gradients (desktop, D-045) */
+    val flat: Boolean = false,
 ) {
 
     val warningGradient: Brush by lazy {
         Brush.linearGradient(
-            listOf(warning, warning.darker())
+            listOf(warning, if (flat) warning else warning.darker())
         )
     }
     val errorGradient: Brush by lazy {
         Brush.linearGradient(
-            listOf(error, error.darker())
+            listOf(error, if (flat) error else error.darker())
         )
     }
     val successGradient: Brush by lazy {
         Brush.linearGradient(
-            listOf(success, success.darker())
+            listOf(success, if (flat) success else success.darker())
         )
     }
     val infoGradient: Brush by lazy {
         Brush.linearGradient(
-            listOf(info, info.darker())
+            listOf(info, if (flat) info else info.darker())
         )
     }
 
@@ -71,7 +73,7 @@ data class MyColors(
     val menuBorderColor = onSurface / 0.1f
     val onMenuColor = onSurface
 
-    val primaryGradientColors = listOf(primary, secondary)
+    val primaryGradientColors = listOf(primary, if (flat) primary else secondary)
     val primaryGradient by lazy {
         Brush.linearGradient(primaryGradientColors)
     }
@@ -81,7 +83,7 @@ data class MyColors(
         startAlpha: Float = 1f, endAlpha: Float = 0f,
         color: Color = surface,
     ): Brush {
-        return Brush.linearGradient(listOf(color / startAlpha, color / endAlpha))
+        return Brush.linearGradient(listOf(color / startAlpha, color / if (flat) startAlpha else endAlpha))
     }
 
     val focusedBorderColor = primary
@@ -158,6 +160,7 @@ private object AnimateMyColors {
             info = info,
             onInfo = onInfo,
             isLight = isLight,
+            flat = toBeAnimated.flat,
             name = toBeAnimated.name,
             id = toBeAnimated.id,
         )
@@ -228,6 +231,7 @@ private object AnimateMyColorsWithSingleTransition {
             info = info,
             onInfo = onInfo,
             isLight = toBeAnimated.isLight,
+            flat = toBeAnimated.flat,
             name = toBeAnimated.name,
             id = toBeAnimated.id,
         )

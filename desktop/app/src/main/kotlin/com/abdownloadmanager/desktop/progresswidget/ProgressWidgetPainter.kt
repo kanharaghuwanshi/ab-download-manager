@@ -1,11 +1,11 @@
 package com.abdownloadmanager.desktop.progresswidget
 
+import java.awt.AlphaComposite
 import androidx.compose.ui.graphics.toArgb
 import com.abdownloadmanager.shared.util.ui.MyColors
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
-import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.geom.Arc2D
@@ -61,12 +61,32 @@ internal class ProgressWidgetPainter(colors: MyColors) {
     private val background = Color(colors.background.toArgb())
     private val text = Color(colors.onBackground.toArgb())
     private val muted = text.alpha(0.62f)
-    private val line = text.alpha(0.14f)
+    private val line = text.alpha(0.12f)
     private val accent = Color(colors.primary.toArgb())
-    private val accentEnd = Color(colors.secondary.toArgb())
+    private val onAccent = Color(colors.onPrimary.toArgb())
     private val success = Color(colors.success.toArgb())
 
-    /** [gaugeSpeed] is the speed the needle points at (animated), [gaugeMax] the end of its scale */
+    /** where the card is drawn in the window, see [ProgressWidgetWindow] */
+    class Place(
+        /** the template */
+        val closed: Rectangle2D,
+        /** the card with the list */
+        val open: Rectangle2D,
+        /** 0 = closed, 1 = open, anything between while it changes */
+        val openness: Double,
+    ) {
+        fun card(): Rectangle2D {
+            fun mix(from: Double, to: Double) = from + (to - from) * openness
+            return Rectangle2D.Double(
+                mix(closed.x, open.x), mix(closed.y, open.y), mix(closed.width, open.width), mix(closed.height, open.height),
+            )
+        }
+    }
+
+    /**
+     * One card in every state: the template grows into a header with the list below it.
+     * [gaugeSpeed] is the speed the needle points at (animated), [gaugeMax] the end of its scale
+     */
     fun paint(
         g: Graphics2D,
         template: ProgressWidgetTemplate,
@@ -74,66 +94,111 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         gaugeSpeed: Double,
         gaugeMax: Double,
         ui: ProgressWidgetUi,
+        place: Place,
     ) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
-        val w = template.width.toDouble()
-        val h = template.height.toDouble()
-        val arc = when (template) {
-            ProgressWidgetTemplate.Pill, ProgressWidgetTemplate.Ring -> h
-            else -> 20.0
+        val t = place.openness
+        val card = place.card()
+        val closedArc = when (template) {
+            ProgressWidgetTemplate.Pill, ProgressWidgetTemplate.Ring -> template.height.toDouble()
+            else -> CARD_ARC
         }
-        val card = RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, arc, arc)
+        val arc = closedArc + (CARD_ARC - closedArc) * t
+        val shape = RoundRectangle2D.Double(card.x + 0.5, card.y + 0.5, card.width - 1, card.height - 1, arc, arc)
         g.color = background
-        g.fill(card)
+        g.fill(shape)
+
+        fun part(x: Double, y: Double, alpha: Double, isPassive: Boolean, draw: (Graphics2D) -> Unit) {
+            if (alpha <= 0.01) return
+            val part = g.create() as Graphics2D
+            part.clip(card)
+            part.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha.coerceIn(0.0, 1.0).toFloat())
+            part.translate(x, y)
+            ui.isPassive = isPassive
+            ui.originX = x
+            ui.originY = y
+            draw(part)
+            ui.isPassive = false
+            part.dispose()
+        }
+
+        val listHeight = card.height - ProgressWidgetUi.HEADER_HEIGHT
+        if (template == ProgressWidgetTemplate.Bar) {
+            // its header doesn't change at all
+            part(card.x, card.y, 1.0, false) { header(it, state, ui, card.width, t) }
+            part(card.x, card.y, t, t < 0.5) { list(it, state, ui, card.width, listHeight) }
+        } else {
+            part(place.closed.x, place.closed.y, 1 - t * 1.6, t >= 0.5) {
+                template(it, template, state, gaugeSpeed, gaugeMax, ui)
+            }
+            part(place.open.x, card.y, t * 1.6 - 0.6, t < 0.5) {
+                header(it, state, ui, place.open.width, 1.0)
+                list(it, state, ui, place.open.width, listHeight)
+            }
+        }
         g.color = line
         g.stroke = BasicStroke(1f)
-        g.draw(card)
-        when (template) {
-            ProgressWidgetTemplate.Bar -> bar(g, state, if (state.items.isEmpty()) w else w - BUTTONS + 14)
-            ProgressWidgetTemplate.Pill -> pill(g, state, w, h)
-            ProgressWidgetTemplate.Ring -> ring(g, state, w, h)
-            ProgressWidgetTemplate.Speedometer -> speedometer(g, state, w, gaugeSpeed, gaugeMax)
-            ProgressWidgetTemplate.Graph -> graph(g, state, w, h)
-        }
-        if (state.items.isEmpty()) return // the result of a finished download
-        fun toggle(x: Double, y: Double, size: Double = 11.0) = icons.button(
-            g, ui, ProgressWidgetAction.ToggleAll, x, y,
-            if (state.isPaused) ProgressWidgetIcon.Resume else ProgressWidgetIcon.Pause,
-            if (state.isPaused) "Resume" else "Pause", size = size,
-        )
+        g.draw(shape)
+    }
 
-        fun expand(x: Double, y: Double) = icons.button(
-            g, ui, ProgressWidgetAction.Expand, x, y,
-            if (ui.isExpanded) ProgressWidgetIcon.Up else ProgressWidgetIcon.Down,
-            if (ui.isExpanded) "Hide details" else "Show details",
-        )
-        when (template) {
-            ProgressWidgetTemplate.Bar -> {
-                toggle(w - 46, h / 2)
-                expand(w - 20, h / 2)
-            }
+    private fun toggle(g: Graphics2D, s: ProgressWidgetState, ui: ProgressWidgetUi, x: Double, y: Double, size: Double = 10.0) = icons.button(
+        g, ui, ProgressWidgetAction.ToggleAll, x, y,
+        if (s.isPaused) ProgressWidgetIcon.Resume else ProgressWidgetIcon.Pause,
+        if (s.isPaused) "Resume" else "Pause", size = size,
+    )
 
+    private fun expand(g: Graphics2D, ui: ProgressWidgetUi, x: Double, y: Double, turn: Double = 0.0) = icons.button(
+        g, ui, ProgressWidgetAction.Expand, x, y, ProgressWidgetIcon.Expand,
+        if (ui.isExpanded) "Hide downloads" else "Show downloads", turn = turn,
+    )
+
+    /** the bar, and the top of the opened card of every template */
+    private fun header(g: Graphics2D, s: ProgressWidgetState, ui: ProgressWidgetUi, w: Double, turn: Double) {
+        val hasButtons = s.items.isNotEmpty() // not for the result of a finished download
+        bar(g, s, if (hasButtons) w - BUTTONS + 14 else w)
+        if (!hasButtons) return
+        toggle(g, s, ui, w - 42, ProgressWidgetUi.HEADER_HEIGHT / 2.0)
+        expand(g, ui, w - 19, ProgressWidgetUi.HEADER_HEIGHT / 2.0, turn)
+    }
+
+    private fun template(
+        g: Graphics2D, template: ProgressWidgetTemplate, state: ProgressWidgetState,
+        gaugeSpeed: Double, gaugeMax: Double, ui: ProgressWidgetUi,
+    ) {
+        val w = template.width.toDouble()
+        val h = template.height.toDouble()
+        val hasButtons = state.items.isNotEmpty()
+        when (template) {
+            ProgressWidgetTemplate.Bar -> header(g, state, ui, w, 0.0)
             ProgressWidgetTemplate.Pill -> {
-                toggle(19.0, h / 2, 7.0)
-                expand(w - 18, h / 2)
+                pill(g, state, w, h)
+                if (!hasButtons) return
+                toggle(g, state, ui, 19.0, h / 2, 7.0)
+                expand(g, ui, w - 18, h / 2)
             }
 
             ProgressWidgetTemplate.Ring -> {
-                toggle(w / 2 - 12, 78.0)
-                expand(w / 2 + 12, 78.0)
+                ring(g, state, w, h)
+                if (!hasButtons) return
+                toggle(g, state, ui, w / 2 - 11, 78.0, 9.0)
+                expand(g, ui, w / 2 + 11, 78.0)
             }
 
             ProgressWidgetTemplate.Speedometer -> {
-                toggle(20.0, h - 18)
-                expand(w - 20, h - 18)
+                speedometer(g, state, w, gaugeSpeed, gaugeMax)
+                if (!hasButtons) return
+                toggle(g, state, ui, 20.0, h - 17)
+                expand(g, ui, w - 20, h - 17)
             }
 
             ProgressWidgetTemplate.Graph -> {
-                toggle(w - 46, 18.0)
-                expand(w - 20, 18.0)
+                graph(g, state, w, h)
+                if (!hasButtons) return
+                toggle(g, state, ui, w - 42, 18.0)
+                expand(g, ui, w - 19, 18.0)
             }
         }
     }
@@ -141,9 +206,9 @@ internal class ProgressWidgetPainter(colors: MyColors) {
     private fun bar(g: Graphics2D, s: ProgressWidgetState, w: Double) {
         val left = 14.0
         val right = w - 14
-        val percentWidth = textRight(g, s.percentText, right, 22.0, bold(12f), accentOf(s))
+        val percentWidth = textRight(g, s.percentText, right, 22.0, bold(12f), if (s.percent == 100) success else text)
         textLeft(g, s.title, left, 22.0, bold(12f), text, right - left - percentWidth - 10)
-        progress(g, s.percent, left, 30.0, right - left, 5.0)
+        progress(g, s.percent, left, 31.0, right - left, 4.0)
         val details = listOfNotNull(s.message, s.sizeText.takeIf { s.message == null || s.isPaused }, s.timeLeft).joinToString("  ·  ")
         val speedWidth = if (s.message == null) textRight(g, s.speedText, right, 51.0, bold(11f), text) else 0.0
         textLeft(g, details, left, 51.0, plain(11f), muted, right - left - speedWidth - 8)
@@ -151,7 +216,7 @@ internal class ProgressWidgetPainter(colors: MyColors) {
 
     private fun pill(g: Graphics2D, s: ProgressWidgetState, w: Double, h: Double) {
         val size = h - 14
-        circle(g, s, 8.0, 7.0, size, 3f)
+        circle(g, s, 8.0, 7.0, size, 2.5f)
         val x = 8 + size + 9
         val right = if (s.items.isEmpty()) w - 14 else w - 34
         if (s.message != null) {
@@ -163,7 +228,7 @@ internal class ProgressWidgetPainter(colors: MyColors) {
     }
 
     private fun ring(g: Graphics2D, s: ProgressWidgetState, w: Double, h: Double) {
-        circle(g, s, 7.0, 7.0, w - 14, 5f)
+        circle(g, s, 8.0, 8.0, w - 16, 4f)
         if (s.message != null) {
             textCenter(g, s.message, w / 2, if (s.items.isEmpty()) h / 2 + 4 else 60.0, if (s.items.isEmpty()) bold(11f) else plain(10f), text, w - 28)
             if (s.items.isNotEmpty()) textCenter(g, s.percentText, w / 2, 45.0, bold(17f), text, w - 26)
@@ -181,21 +246,21 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         val start = 190.0
         val sweep = 200.0
         val fraction = (speed / max).coerceIn(0.0, 1.0)
-        g.stroke = BasicStroke(8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        g.stroke = BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
         g.color = line
         g.draw(Arc2D.Double(cx - r, cy - r, r * 2, r * 2, start, -sweep, Arc2D.OPEN))
         if (fraction > 0.005) {
-            g.paint = GradientPaint((cx - r).toFloat(), 0f, accent, (cx + r).toFloat(), 0f, accentEnd)
+            g.color = accent
             g.draw(Arc2D.Double(cx - r, cy - r, r * 2, r * 2, start, -sweep * fraction, Arc2D.OPEN))
         }
 
         fun ray(angle: Double, from: Double, to: Double) =
             Line2D.Double(cx + cos(angle) * from, cy - sin(angle) * from, cx + cos(angle) * to, cy - sin(angle) * to)
 
-        g.stroke = BasicStroke(1.2f)
-        g.color = muted
-        for (i in 0..8) g.draw(ray((start - sweep * i / 8) * PI / 180, r - 9, r - 13))
-        g.stroke = BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        g.stroke = BasicStroke(1f)
+        g.color = text.alpha(0.3f)
+        for (i in 0..4) g.draw(ray((start - sweep * i / 4) * PI / 180, r - 8, r - 11))
+        g.stroke = BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
         g.color = text
         // the needle starts away from the centre so that it doesn't cross the number
         g.draw(ray((start - sweep * fraction) * PI / 180, 30.0, r - 12))
@@ -234,10 +299,10 @@ internal class ProgressWidgetPainter(colors: MyColors) {
             area.lineTo(right, bottom)
             area.lineTo(firstX, bottom)
             area.closePath()
-            g.paint = GradientPaint(0f, top.toFloat(), accent.alpha(0.4f), 0f, bottom.toFloat(), accent.alpha(0.04f))
+            g.color = accent.alpha(0.14f)
             g.fill(area)
             g.color = accent
-            g.stroke = BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            g.stroke = BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
             g.draw(curve)
         }
         val percent = textRight(g, s.percentText, right, h - 11, bold(11f), accentOf(s))
@@ -247,26 +312,30 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         )
     }
 
-    /** the opened list under (or over) the widget; */
-    fun paintPanel(g: Graphics2D, s: ProgressWidgetState, ui: ProgressWidgetUi, w: Double, h: Double) {
-        val card = RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20.0, 20.0)
-        g.color = background
-        g.fill(card)
+    /** the downloads under the header, [height] is what is visible of them */
+    private fun list(g: Graphics2D, s: ProgressWidgetState, ui: ProgressWidgetUi, w: Double, height: Double) {
+        if (height < 1 || s.items.isEmpty()) return
+        val top = ProgressWidgetUi.HEADER_HEIGHT.toDouble()
         g.color = line
         g.stroke = BasicStroke(1f)
-        g.draw(card)
-        val oldClip = g.clip
-        val viewport = Rectangle2D.Double(0.0, 4.0, w, h - 8)
+        g.draw(Line2D.Double(0.0, top, w, top))
+        val viewport = Rectangle2D.Double(0.0, top + 1, w, height - 2)
         g.clip(viewport)
         ui.viewport = viewport
-        var y = 6.0 - ui.scroll
+        var y = top + 4 - ui.scroll
         s.items.forEachIndexed { index, item ->
-            val height = ui.rowHeight(s, item)
-            if (y + height > 0 && y < h) row(g, s, item, ui, y, w, isFirst = index == 0)
-            y += height
+            val rowHeight = ui.rowHeight(s, item)
+            if (y + rowHeight > top && y < top + height) row(g, s, item, ui, y, w, isFirst = index == 0)
+            y += rowHeight
         }
         ui.viewport = null
-        g.clip = oldClip
+        val content = ui.contentHeight(s)
+        if (content > height + 1 && ui.isExpanded && height >= ProgressWidgetUi.MIN_LIST_HEIGHT_FOR_SCROLLBAR) {
+            val thumb = (height * height / content).coerceAtLeast(24.0)
+            val thumbY = top + 3 + (height - 6 - thumb) * (ui.scroll / (content - height)).coerceIn(0.0, 1.0)
+            g.color = text.alpha(0.2f)
+            g.fill(RoundRectangle2D.Double(w - 6, thumbY, 3.0, thumb, 3.0, 3.0))
+        }
     }
 
     private fun row(g: Graphics2D, s: ProgressWidgetState, item: ProgressWidgetItem, ui: ProgressWidgetUi, y: Double, w: Double, isFirst: Boolean) {
@@ -279,13 +348,20 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         }
         val several = s.items.size > 1
         val open = ui.isOpen(s, item)
-        var x = w - 20
-        fun button(kind: ProgressWidgetAction.Kind, icon: ProgressWidgetIcon, tip: String, enabled: Boolean = true, isOn: Boolean = false) {
-            icons.button(g, ui, ProgressWidgetAction.Item(item.id, kind), x, y + 17, icon, tip, enabled = enabled, isOn = isOn)
-            x -= 24
+        val middle = if (several) y + 16 else y + ProgressWidgetUi.SINGLE_ROW / 2
+        var x = w - 19
+        fun button(
+            kind: ProgressWidgetAction.Kind, icon: ProgressWidgetIcon, tip: String,
+            enabled: Boolean = true, isOn: Boolean = false, turn: Double = 0.0,
+        ) {
+            icons.button(g, ui, ProgressWidgetAction.Item(item.id, kind), x, middle, icon, tip, 9.5, enabled, isOn, turn)
+            x -= 22
         }
         if (several) {
-            button(ProgressWidgetAction.Kind.Details, if (open) ProgressWidgetIcon.Up else ProgressWidgetIcon.Down, if (open) "Hide details" else "Show details")
+            button(
+                ProgressWidgetAction.Kind.Details, ProgressWidgetIcon.Expand,
+                if (open) "Hide details" else "Show details", turn = if (open) 1.0 else 0.0,
+            )
         }
         button(ProgressWidgetAction.Kind.Remove, ProgressWidgetIcon.Cancel, "Cancel: remove it and its partial file")
         button(
@@ -295,29 +371,46 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         )
         if (item.isActive) button(ProgressWidgetAction.Kind.Toggle, ProgressWidgetIcon.Pause, "Pause")
         else button(ProgressWidgetAction.Kind.Toggle, ProgressWidgetIcon.Resume, "Resume")
-        if (several) {
-            button(
-                ProgressWidgetAction.Kind.First, ProgressWidgetIcon.First,
-                if (item.isBoosted) "Has priority. Click to take it away" else "Download this one first",
-                isOn = item.isBoosted,
-            )
-        }
-        textLeft(g, item.name, left, y + 20, bold(11.5f), text, x + 8 - left)
+        button(
+            ProgressWidgetAction.Kind.First, ProgressWidgetIcon.First,
+            if (item.isBoosted) "Has priority. Click to take it away" else "Download First",
+            isOn = item.isBoosted,
+        )
 
         val warning = when ((ui.armed as? ProgressWidgetAction.Item)?.takeIf { it.id == item.id }?.kind) {
-            ProgressWidgetAction.Kind.Remove -> "Click ✕ again to remove it and its partial file"
-            ProgressWidgetAction.Kind.Toggle -> "Can't be resumed later. Click again to stop it"
+            ProgressWidgetAction.Kind.Remove -> "Click ✕ again to delete it"
+            ProgressWidgetAction.Kind.Toggle -> "Can't be resumed. Click again to stop"
             else -> null
         }
-        val summary = warning ?: listOfNotNull(item.priority.takeIf { it > 0 }?.let { "#$it" }, item.percent?.let { "$it%" }, item.summary).joinToString("  ·  ")
-        textLeft(g, summary, left, y + 38, plain(10.5f), if (warning != null) icons.danger else muted, right - left)
-        progress(g, item.percent, left, y + 45, right - left, 3.0)
+        var textX = left
+        if (item.priority > 0) textX += badge(g, item, left, middle) + 7
+        val textWidth = x + 8 - textX
+        val summaryColor = if (warning != null) icons.danger else muted
+        if (several) {
+            textLeft(g, item.name, textX, y + 20, bold(11.5f), text, textWidth)
+            val summary = warning ?: listOfNotNull(item.percent?.let { "$it%" }, item.summary).joinToString("  ·  ")
+            textLeft(g, summary, left, y + 36, plain(10.5f), summaryColor, right - left)
+            progress(g, item.percent, left, y + 42, right - left, 2.5)
+        } else {
+            textLeft(g, warning ?: item.summary, textX, middle + 4, plain(11f), summaryColor, textWidth)
+        }
         if (!open) return
         item.details.forEachIndexed { i, (label, value) ->
-            val lineY = y + ProgressWidgetUi.ROW + 11 + i * ProgressWidgetUi.DETAIL
+            val lineY = y + ui.rowTop(s) + 12 + i * ProgressWidgetUi.DETAIL
             textLeft(g, label, left, lineY, plain(10.5f), muted, 84.0)
             textLeft(g, value, left + 90, lineY, plain(10.5f), text, right - left - 90)
         }
+    }
+
+    /** the place in the priority list; returns its width */
+    private fun badge(g: Graphics2D, item: ProgressWidgetItem, x: Double, middle: Double): Double {
+        val label = "${item.priority}"
+        g.font = bold(10f)
+        val width = maxOf(15.0, widthOf(g, label) + 8)
+        g.color = if (item.isBoosted) accent else text.alpha(0.14f)
+        g.fill(RoundRectangle2D.Double(x, middle - 7.5, width, 15.0, 7.0, 7.0))
+        textCenter(g, label, x + width / 2, middle + 3.7, bold(10f), if (item.isBoosted) onAccent else text, width)
+        return width
     }
 
     private fun accentOf(s: ProgressWidgetState) = if (s.percent == 100) success else accent
@@ -327,8 +420,7 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         g.fill(RoundRectangle2D.Double(x, y, w, h, h, h))
         val part = (percent ?: 0) / 100.0 * w
         if (part <= 0) return
-        g.paint = if (percent == 100) success
-        else GradientPaint(x.toFloat(), 0f, accent, (x + w).toFloat(), 0f, accentEnd)
+        g.color = if (percent == 100) success else accent
         g.fill(RoundRectangle2D.Double(x, y, part.coerceAtLeast(h), h, h, h))
     }
 
@@ -377,7 +469,8 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         const val HISTORY_SECONDS = 60
 
         /** room for the two buttons on the right */
-        private const val BUTTONS = 64.0
+        private const val BUTTONS = 58.0
+        private const val CARD_ARC = 22.0
 
         private val fonts = HashMap<Pair<Float, Boolean>, Font>()
 

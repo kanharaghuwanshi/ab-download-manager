@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget.menu.custom
 
+import com.abdownloadmanager.shared.ui.widget.compact.fadeInOnShow
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -22,14 +24,15 @@ fun MenuColumn(
     val shape = LocalMenuBoxClip.current
     Column(
         Modifier.Companion
-            .shadow(24.dp)
+            .fadeInOnShow()
+            .shadow(if (LocalCompactControls.current) 8.dp else 24.dp, shape)
 //                .verticalScroll(rememberScrollState())
             .clip(shape)
             .width(IntrinsicSize.Max)
             .widthIn(120.dp)
-            .border(1.dp, myColors.surface, shape)
+            .border(1.dp, if (LocalCompactControls.current) myColors.menuBorderColor else myColors.surface, shape)
             .background(myColors.menuGradientBackground)
-            .padding(horizontal = 0.dp, vertical = 0.dp)
+            .padding(if (LocalCompactControls.current) 4.dp else 0.dp)
     ) {
         content()
     }

@@ -1,5 +1,9 @@
 package com.abdownloadmanager.shared.ui.theme
 
+import androidx.compose.foundation.LocalIndication
+import com.abdownloadmanager.shared.util.ui.LocalMyColors
+import com.abdownloadmanager.shared.ui.widget.compact.FlatIndication
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,6 +25,10 @@ import io.github.oikvpqya.compose.fastscroller.TrackStyle
 actual fun PlatformDependentProviders(content: @Composable (() -> Unit)) {
     CompositionLocalProvider(
         LocalContextMenuRepresentation provides myContextMenuRepresentation(),
+        // MyIDM (D-045): the flat look is the default of the whole desktop app
+        LocalCompactControls provides true,
+        LocalMyColors provides myColors.copy(flat = true),
+        LocalIndication provides FlatIndication(myColors.onBackground),
         content = content,
     )
 }
@@ -46,18 +54,18 @@ actual fun myPlatformScrollbarStyle(): ScrollbarStyle {
 }
 
 private val desktopTextSizes = TextSizes(
-    xs = 8.sp,
-    sm = 10.sp,
-    base = 12.sp,
-    lg = 14.sp,
-    xl = 16.sp,
-    x2l = 18.sp,
+    xs = 10.sp,
+    sm = 11.sp,
+    base = 13.sp,
+    lg = 15.sp,
+    xl = 17.sp,
+    x2l = 19.sp,
     x3l = 20.sp,
     x4l = 22.sp,
     x5l = 24.sp,
 )
 private val desktopSpacings = MySpacings(
-    thumbSize = 24.dp,
+    thumbSize = 28.dp,
     iconSize = 16.dp,
     smallSpace = 4.dp,
     mediumSpace = 8.dp,

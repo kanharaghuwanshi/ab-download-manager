@@ -56,8 +56,8 @@ private fun AddDownloadWindow(
             // MyIDM: room for the page-button checkbox row (D-040)
             val fromPageButton = (addDownloadComponent as? com.abdownloadmanager.desktop.pages.addDownload.single.DesktopAddSingleDownloadComponent)
                 ?.fromPageButton == true
-            val h = (if (fromPageButton) 297 else 265).applyUiScale(uiScale)
-            val w = 500.applyUiScale(uiScale)
+            val h = (if (fromPageButton) 320 else 292).applyUiScale(uiScale)
+            val w = 540.applyUiScale(uiScale)
             val size = remember {
                 DpSize(
                     height = h.dp,

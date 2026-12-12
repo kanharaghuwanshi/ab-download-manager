@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.window.custom
 
+import androidx.compose.ui.graphics.compositeOver
 import com.abdownloadmanager.shared.util.ui.WithContentColor
 import ir.amirab.util.compose.IconSource
 import androidx.compose.foundation.background
@@ -77,7 +78,7 @@ private fun FrameWindowScope.CustomWindowFrame(
         Column(
             Modifier
                 .fillMaxSize()
-                .ifThen(!JBR.isWindowDecorationsSupported()) {
+                .ifThen(!JBR.isWindowDecorationsSupported() && !RoundedWindowFrame.isSupported) {
                     ifThen(isWindowFloating()) {
                         val borderColor = if (isLight) Color.LightGray else Color.DarkGray
                         border(1.dp, borderColor, RectangleShape)
@@ -405,13 +406,15 @@ fun CustomWindow(
         SmoothWindowOpening()
         val isLight = myColors.isLight
         val background = myColors.background
-        LaunchedEffect(background) {
+        val frameColor = (myColors.onBackground.copy(alpha = 0.2f)).compositeOver(background).toAwtColor()
+        LaunchedEffect(background, frameColor) {
             withContext(Dispatchers.Main) {
                 //I set window background fix window edge flickering on window resize
-                window.background = background.takeOrElse {
+                window.setBackgroundOfAll(background.takeOrElse {
                     if (isLight) Color.White
                     else Color.Black
-                }.toAwtColor()
+                }.toAwtColor())
+                if (!isAeroSnapSupported) RoundedWindowFrame.apply(window, frameColor)
             }
         }
         UiScaledContent {

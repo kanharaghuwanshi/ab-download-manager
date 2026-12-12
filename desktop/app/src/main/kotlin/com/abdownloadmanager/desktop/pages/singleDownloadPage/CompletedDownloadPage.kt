@@ -1,5 +1,8 @@
 package com.abdownloadmanager.desktop.pages.singleDownloadPage
 
+import com.abdownloadmanager.shared.util.ui.WithContentAlpha
+import com.abdownloadmanager.shared.ui.widget.compact.*
+import com.abdownloadmanager.shared.ui.widget.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.draganddrop.dragAndDropSource
@@ -39,26 +42,44 @@ fun CompletedDownloadPage(
     component: DesktopSingleDownloadComponent,
     completedDownloadItemState: CompletedDownloadItemState,
 ) {
-    Column {
+    Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp
-                )
+            Modifier.weight(1f).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            RenderFileIconAndSize(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                component = component,
-                itemState = completedDownloadItemState,
+            MyIcon(
+                icon = component.fileIconProvider.rememberIcon(completedDownloadItemState.name),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
             )
-            Spacer(Modifier.width(16.dp))
-            RenderName(
-                Modifier.weight(1f),
-                completedDownloadItemState.name,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = completedDownloadItemState.name,
+                    maxLines = 1,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MyIcon(MyIcons.check, null, Modifier.size(14.dp), tint = myColors.success)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        myStringResource(Res.string.download_page_download_completed),
+                        color = myColors.success,
+                        fontSize = myTextSizes.sm,
+                    )
+                    WithContentAlpha(0.6f) {
+                        Text(
+                            "  ·  " + convertPositiveSizeToHumanReadable(
+                                completedDownloadItemState.contentLength,
+                                LocalSizeUnit.current,
+                            ).rememberString(),
+                            fontSize = myTextSizes.sm,
+                        )
+                    }
+                }
+            }
         }
-        Spacer(Modifier.weight(1f))
         Actions(Modifier, component)
     }
 }
@@ -74,17 +95,16 @@ private fun Actions(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
                 .padding(horizontal = 16.dp)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ActionButton(
+            PrimaryMainActionButton(
                 myStringResource(Res.string.open),
                 modifier = Modifier,
                 onClick = {
@@ -140,73 +160,11 @@ private fun Actions(
             }
 
             Spacer(Modifier.weight(1f))
-            ActionButton(
+            UiButton(
                 myStringResource(Res.string.close),
-                modifier = Modifier,
+                variant = ButtonVariant.Ghost,
                 onClick = component::close,
             )
         }
-    }
-}
-
-@Composable
-private fun RenderName(
-    modifier: Modifier,
-    name: String,
-) {
-    Column(
-        modifier = modifier
-    ) {
-        WithContentColor(
-            myColors.success
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MyIcon(
-                    MyIcons.check, null,
-                    Modifier.size(24.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    myStringResource(Res.string.download_page_download_completed),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = myTextSizes.lg,
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = name,
-            maxLines = 1,
-            modifier = Modifier.basicMarquee(
-                iterations = Int.MAX_VALUE
-            )
-        )
-    }
-}
-
-@Composable
-private fun RenderFileIconAndSize(
-    modifier: Modifier,
-    component: DesktopSingleDownloadComponent,
-    itemState: CompletedDownloadItemState,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        MyIcon(
-            icon = component.fileIconProvider.rememberIcon(itemState.name),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = convertPositiveSizeToHumanReadable(
-                itemState.contentLength,
-                LocalSizeUnit.current,
-            ).rememberString(),
-        )
     }
 }

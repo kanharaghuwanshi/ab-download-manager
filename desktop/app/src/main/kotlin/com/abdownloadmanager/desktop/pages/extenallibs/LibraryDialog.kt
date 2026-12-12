@@ -47,15 +47,8 @@ fun LibraryDialog(
             Column(
                 Modifier
                     .clip(shape)
-                    .border(2.dp, myColors.onBackground / 10, shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                myColors.surface,
-                                myColors.background,
-                            )
-                        )
-                    )
+                    .border(1.dp, myColors.onBackground / 0.1f, shape)
+                    .background(myColors.surface)
                     .padding(16.dp)
             ) {
                 Column(
@@ -176,7 +169,7 @@ private fun LibraryNameAndVersion(
         Row {
             Text(
                 "$nameWithVersion",
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = myTextSizes.base,
             )
         }

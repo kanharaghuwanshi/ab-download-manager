@@ -1,5 +1,14 @@
 package com.abdownloadmanager.desktop.pages.singleDownloadPage
 
+import ir.amirab.downloader.downloaditem.contexts.User
+import ir.amirab.downloader.downloaditem.contexts.RemovedBy
+import ir.amirab.downloader.monitor.ProcessingDownloadItemState
+import ir.amirab.downloader.downloaditem.DownloadJobStatus
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import arrow.optics.copy
 import com.abdownloadmanager.desktop.storage.DesktopExtraDownloadItemSettings
 import com.abdownloadmanager.desktop.storage.PageStatesStorage
@@ -46,6 +55,8 @@ class DesktopSingleDownloadComponent(
     applicationScope = applicationScope,
     fileIconProvider = fileIconProvider,
 ) {
+    private val system = downloadSystem
+    private val appScope = applicationScope
     private val singleDownloadPageStateToPersist by lazy {
         get<PageStatesStorage>().singleDownloadPageState
     }
@@ -58,6 +69,27 @@ class DesktopSingleDownloadComponent(
                 SingleDownloadPageStateToPersist.showPartInfo.set(value)
             }
         }
+    }
+
+    /** MyIDM: stop and start again, e.g. for new connections; only the second part when it isn't running */
+    fun reconnect() {
+        scope.launch {
+            if (isRunning()) {
+                system.manualPause(downloadId)
+                withTimeoutOrNull(10.seconds) { while (isRunning()) delay(100.milliseconds) }
+                // the queues have to see that it stopped before it starts again
+                delay(700.milliseconds)
+            }
+            system.userManualResume(downloadId)
+        }
+    }
+
+    private fun isRunning() = (itemStateFlow.value as? ProcessingDownloadItemState)?.status is DownloadJobStatus.IsActive
+
+    /** MyIDM: off the list, with its partial file */
+    fun delete() {
+        appScope.launch { system.removeDownload(downloadId, alsoRemoveFile = true, context = RemovedBy(User)) }
+        close()
     }
 
     sealed interface Effects : BaseSingleDownloadComponent.Effects.Platform {

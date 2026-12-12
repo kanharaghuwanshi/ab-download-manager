@@ -1,5 +1,8 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.ButtonVariant
+import com.abdownloadmanager.shared.ui.widget.compact.UiButton
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.util.ui.widget.MyIcon
 import com.abdownloadmanager.shared.util.ui.icon.MyIcons
 import com.abdownloadmanager.shared.util.ui.myColors
@@ -23,6 +26,16 @@ fun AddUrlButton(
     modifier: Modifier=Modifier,
     onClick:()->Unit
 ) {
+    if (LocalCompactControls.current) {
+        UiButton(
+            text = myStringResource(Res.string.new_download),
+            onClick = onClick,
+            modifier = modifier,
+            variant = ButtonVariant.Primary,
+            icon = MyIcons.add,
+        )
+        return
+    }
     val shape = myShapes.defaultRounded
     val addUrlIcon = MyIcons.link
     val downloadIcon = MyIcons.download

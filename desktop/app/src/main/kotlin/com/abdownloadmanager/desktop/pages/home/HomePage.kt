@@ -294,7 +294,7 @@ fun HomePage(component: HomeComponent) {
             Spacer(
                 Modifier.fillMaxWidth()
                     .height(1.dp)
-                    .background(myColors.surface)
+                    .background(myColors.onBackground / 0.08f)
             )
             Row {
                 val categoriesWidth by component.categoriesWidth.collectAsState()
@@ -370,10 +370,8 @@ fun HomePage(component: HomeComponent) {
                     Spacer(
                         Modifier
                             .fillMaxWidth()
-                            .height(2.dp)
-                            .background(
-                                myColors.surface
-                            )
+                            .height(1.dp)
+                            .background(myColors.onBackground / 0.08f)
                     )
                     Footer(component)
                 }
@@ -429,23 +427,16 @@ private fun ShowDeletePrompts(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
         ) {
             Text(
                 myStringResource(Res.string.confirm_delete_download_items_title),
-                fontWeight = FontWeight.Bold,
-                fontSize = myTextSizes.xl,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = myTextSizes.lg,
                 color = myColors.onBackground,
             )
             Spacer(Modifier.height(12.dp))
@@ -548,23 +539,16 @@ private fun ShowConfirmPrompt(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
         ) {
             Text(
                 text = promptState.title.rememberString(),
-                fontWeight = FontWeight.Bold,
-                fontSize = myTextSizes.xl,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = myTextSizes.lg,
                 color = myColors.onBackground,
             )
             Spacer(Modifier.height(12.dp))
@@ -606,15 +590,8 @@ private fun ShowDeleteCategoryPrompt(
         Column(
             Modifier
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
+                .background(myColors.surface)
                 .padding(16.dp)
                 .width(IntrinsicSize.Max)
                 .widthIn(max = 260.dp)
@@ -626,8 +603,8 @@ private fun ShowDeleteCategoryPrompt(
                         name = deletePromptState.category.name
                     ),
                 ),
-                fontWeight = FontWeight.Bold,
-                fontSize = myTextSizes.xl,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = myTextSizes.lg,
                 color = myColors.onBackground,
             )
             Spacer(Modifier.height(12.dp))
@@ -676,7 +653,7 @@ fun DragWidget(
     modifier: Modifier,
     linkCount: Int?,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = myShapes.defaultRounded
     val background = myColors.onBackground / 10
     Column(
         modifier
@@ -700,7 +677,7 @@ fun DragWidget(
         )
         Text(
             text = myStringResource(Res.string.drop_link_or_file_here),
-            fontSize = myTextSizes.xl
+            fontSize = myTextSizes.lg
         )
         if (linkCount != null && Platform.isMac().not()) {
             when {
@@ -747,10 +724,7 @@ private fun Categories(
     }
     Column(
         modifier
-            .padding(start = 16.dp)
-            .clip(clipShape)
-            .border(1.dp, myColors.surface, clipShape)
-            .padding(1.dp)
+            .padding(start = 8.dp)
     ) {
         var expendedItem: DownloadStatusCategoryFilter? by remember {
             mutableStateOf(
@@ -829,7 +803,7 @@ private fun HomeMenuBar(
 @Composable
 private fun Footer(component: HomeComponent) {
     Row(
-        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+        modifier = Modifier.padding(vertical = 6.dp, horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val selectionCount = component.selectionList.collectAsState().value.size

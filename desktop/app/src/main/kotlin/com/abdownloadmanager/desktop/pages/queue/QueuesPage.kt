@@ -333,7 +333,7 @@ private fun LazyItemScope.RenderQueueItem(
                             "${index + 1}. ",
                             fontSize = myTextSizes.base,
                             maxLines = 1,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = (if (isActive) {
                                 myColors.success
                             } else {
@@ -417,7 +417,7 @@ private fun QueueListSection(
                         queueModel.name,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))

@@ -102,8 +102,8 @@ fun EditDownloadPage(
     component.editDownloadInputsFlow.collectAsState().value?.let { editDownloadUiChecker ->
         Column(
             Modifier
-                .padding(horizontal = 32.dp)
-                .padding(top = 8.dp, bottom = 16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 12.dp)
         ) {
             val canAddResult by editDownloadUiChecker.canEditDownloadResult.collectAsState()
             val link by editDownloadUiChecker.link.collectAsState()
@@ -343,6 +343,7 @@ private fun MainActionButtons(
     editDownloadUiChecker: TAEditDownloadInputs,
 ) {
     Row {
+        Spacer(Modifier.weight(1f))
         val canEditResult by editDownloadUiChecker.canEditDownloadResult.collectAsState()
 
         val canEdit = run {
@@ -382,8 +383,7 @@ private fun MainActionButtons(
                 },
             )
         }
-        //        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
 
         MainConfigActionButton(
             text = myStringResource(Res.string.cancel),
@@ -423,7 +423,7 @@ fun WarningPrompt(
                 Column {
                     Text(
                         myStringResource(Res.string.warning),
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = myColors.warning
                     )
                     Spacer(Modifier.height(4.dp))

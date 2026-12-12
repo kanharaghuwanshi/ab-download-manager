@@ -1,17 +1,14 @@
 package com.abdownloadmanager.desktop.priority
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.abdownloadmanager.shared.ui.widget.compact.UiDivider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.v2.WindowBoundsProvider
@@ -23,7 +20,6 @@ import arrow.optics.Lens
 import com.abdownloadmanager.desktop.window.custom.CustomWindow
 import com.abdownloadmanager.desktop.window.custom.WindowIcon
 import com.abdownloadmanager.desktop.window.custom.rememberWindowController
-import com.abdownloadmanager.shared.ui.widget.IconActionButton
 import com.abdownloadmanager.shared.ui.widget.Text
 import com.abdownloadmanager.shared.util.ConfigBaseSettingsByJson
 import com.abdownloadmanager.shared.util.LocalSpeedUnit
@@ -52,8 +48,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.koin.mp.KoinPlatform
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** MyIDM (D-044): the saved priority list, `config/options/priorityList.json` */
 @Serializable
@@ -126,7 +120,7 @@ fun PriorityBadge(id: Long) {
     Row(
         Modifier
             .padding(end = 6.dp)
-            .clip(myShapes.defaultRounded)
+            .clip(RoundedCornerShape(4.dp))
             .background(if (isBoosted) myColors.primary else myColors.onBackground / 0.12f)
             .padding(horizontal = 5.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -145,7 +139,7 @@ fun PriorityListWindow() {
     CustomWindow(
         state = rememberWindowState(
             initialBoundsProvider = WindowBoundsProvider(
-                sizeProvider = WindowSizeProvider.Fixed(DpSize(460.dp, 440.dp)),
+                sizeProvider = WindowSizeProvider.Fixed(DpSize(480.dp, 440.dp)),
                 positionProvider = WindowPositionProvider.CenteredOnScreen,
             )
         ),
@@ -160,110 +154,16 @@ fun PriorityListWindow() {
 
 @Composable
 private fun PriorityList() {
-    val monitor = remember { KoinPlatform.getKoin().get<IDownloadMonitor>() }
-    val ids by priority.items.collectAsState()
-    val boosted by priority.boosted.collectAsState()
-    val downloads by monitor.activeDownloadListFlow.collectAsState()
-    // while dragging only this copy changes, the downloads follow when the item is dropped
-    var order by remember { mutableStateOf(ids) }
-    var isDragging by remember { mutableStateOf(false) }
-    LaunchedEffect(ids, isDragging) { if (!isDragging) order = ids }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize()) {
         WithContentAlpha(0.65f) {
             Text(
-                "The first one gets most of the connections, the other downloads go on slowly. " +
-                        "When it is finished the next one starts. Drag to change the order.",
-                fontSize = myTextSizes.base,
+                "The first one gets most of the connections, the others go on slowly. " +
+                        "When it is finished the next one starts. Drag a download to its place.",
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                fontSize = myTextSizes.sm,
             )
         }
-        Spacer(Modifier.height(10.dp))
-        if (order.isEmpty()) {
-            WithContentAlpha(0.65f) {
-                Text(
-                    "The list is empty.\nRight-click a download and choose \"Download First\".",
-                    Modifier.fillMaxSize().wrapContentSize(),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            return@Column
-        }
-        val listState = rememberLazyListState()
-        val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-            order = order.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        }
-        LazyColumn(state = listState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            itemsIndexed(order, key = { _, id -> id }) { index, id ->
-                ReorderableItem(reorderState, key = id) {
-                    PriorityRow(
-                        place = index + 1,
-                        item = downloads.find { it.id == id },
-                        isBoosted = id == boosted,
-                        modifier = Modifier.draggableHandle(
-                            onDragStarted = { isDragging = true },
-                            onDragStopped = {
-                                priority.setOrder(order)
-                                isDragging = false
-                            },
-                        ),
-                        onFirst = { priority.downloadFirst(listOf(id)) },
-                        onRemove = { priority.remove(listOf(id)) },
-                    )
-                }
-            }
-        }
+        UiDivider()
+        PriorityDownloadList(Modifier.weight(1f).fillMaxWidth())
     }
-}
-
-@Composable
-private fun PriorityRow(
-    place: Int,
-    item: ProcessingDownloadItemState?,
-    isBoosted: Boolean,
-    modifier: Modifier,
-    onFirst: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(myShapes.defaultRounded)
-            .background(if (isBoosted) myColors.primary / 0.18f else myColors.onBackground / 0.06f)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            WithContentAlpha(0.5f) { MyIcon(MyIcons.grip, "Drag", Modifier.size(14.dp)) }
-            Text(
-                "$place",
-                Modifier.width(28.dp),
-                fontWeight = FontWeight.Bold,
-                fontSize = myTextSizes.lg,
-                textAlign = TextAlign.Center,
-            )
-            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(item?.name ?: "…", fontSize = myTextSizes.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                WithContentAlpha(0.65f) {
-                    Text(statusOf(item), fontSize = myTextSizes.sm, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        IconActionButton(MyIcons.up, "Download First".asStringSource(), enabled = !isBoosted, onClick = onFirst)
-        Spacer(Modifier.width(4.dp))
-        IconActionButton(MyIcons.clear, "Remove Priority".asStringSource(), onClick = onRemove)
-    }
-}
-
-@Composable
-private fun statusOf(item: ProcessingDownloadItemState?): String {
-    if (item == null) return ""
-    val status = when {
-        item.status is DownloadJobStatus.Retrying -> "Retrying"
-        item.status is DownloadJobStatus.IsActive ->
-            convertPositiveSpeedToHumanReadable(item.speed.coerceAtLeast(0), LocalSpeedUnit.current)
-
-        item.hasProgress -> "Paused"
-        else -> "Not started"
-    }
-    return listOfNotNull(item.percent?.let { "$it%" }, status).joinToString("  ·  ")
 }

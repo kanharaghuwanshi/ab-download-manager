@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.home.sections.category
 
+import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import androidx.compose.animation.*
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -76,9 +77,11 @@ private fun ReorderableListItemScope.CategoryFilterItem(
                 onItemsDropped = onItemsDropped,
             )
             .hoverable(interactionSource)
+            .padding(horizontal = 4.dp, vertical = 1.dp)
+            .clip(myShapes.defaultRounded)
             .background(
                 if (isSelected) {
-                    myColors.onBackground / 0.05f
+                    myColors.onBackground / 0.08f
                 } else Color.Transparent
             )
             .ifThen(isDraggingOnMe) {
@@ -106,8 +109,8 @@ private fun ReorderableListItemScope.CategoryFilterItem(
         }
         Row(
             modifier = Modifier
-                .padding(start = 24.dp)
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(start = 22.dp)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WithContentAlpha(if (isSelected) 1f else 0.75f) {
@@ -117,13 +120,13 @@ private fun ReorderableListItemScope.CategoryFilterItem(
                     null,
                     Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     category.name,
                     Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                     fontSize = myTextSizes.base
                 )
                 AnimatedVisibility(
@@ -145,27 +148,6 @@ private fun ReorderableListItemScope.CategoryFilterItem(
                     )
                 }
             }
-        }
-        AnimatedVisibility(
-            isSelected,
-            modifier = Modifier.align(Alignment.CenterStart),
-            enter = scaleIn(),
-            exit = scaleOut(),
-        ) {
-            Spacer(
-                Modifier
-                    .height(16.dp)
-                    .width(3.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 0.dp,
-                            bottomStart = 0.dp,
-                            bottomEnd = 12.dp,
-                            topEnd = 12.dp,
-                        )
-                    )
-                    .background(myColors.primary)
-            )
         }
     }
 }
@@ -198,10 +180,12 @@ fun StatusFilterItem(
         header = {
             Box(
                 Modifier
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                    .clip(myShapes.defaultRounded)
                     .height(IntrinsicSize.Max)
                     .background(
                         if (isSelected) {
-                            myColors.onBackground / 0.05f
+                            myColors.onBackground / 0.08f
                         } else Color.Transparent
                     )
                     .selectable(
@@ -215,8 +199,8 @@ fun StatusFilterItem(
                     )
             ) {
                 Row(
-                    Modifier.padding(vertical = 4.dp)
-                        .padding(start = 16.dp)
+                    Modifier.padding(vertical = 2.dp)
+                        .padding(start = 8.dp)
                         .padding(end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -226,12 +210,12 @@ fun StatusFilterItem(
                             null,
                             Modifier.size(mySpacings.iconSize)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             statusFilter.name.rememberString(),
                             Modifier.weight(1f),
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = myTextSizes.lg,
+                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                            fontSize = myTextSizes.base,
                             overflow = TextOverflow.Ellipsis,
                             maxLines = 1,
                         )
@@ -247,27 +231,6 @@ fun StatusFilterItem(
                                 .width(16.dp)
                                 .rotate(if (isExpanded) 0f else 180f))
                     }
-                }
-                AnimatedVisibility(
-                    isSelected,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    enter = scaleIn(),
-                    exit = scaleOut(),
-                ) {
-                    Spacer(
-                        Modifier
-                            .height(16.dp)
-                            .width(3.dp)
-                            .clip(
-                                RoundedCornerShape(
-                                    topStart = 0.dp,
-                                    bottomStart = 0.dp,
-                                    bottomEnd = 12.dp,
-                                    topEnd = 12.dp,
-                                )
-                            )
-                            .background(myColors.primary)
-                    )
                 }
             }
         },

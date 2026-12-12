@@ -51,7 +51,7 @@ fun AboutDialog(
         state = rememberWindowState(
             initialBoundsProvider = WindowBoundsProvider(
                 sizeProvider = WindowSizeProvider.Fixed(
-                    DpSize(600.dp, 310.dp)
+                    DpSize(600.dp, 350.dp)
                         .applyUiScale(LocalUiScale.current)
                 ),
                 positionProvider = WindowPositionProvider.CenteredOnScreen

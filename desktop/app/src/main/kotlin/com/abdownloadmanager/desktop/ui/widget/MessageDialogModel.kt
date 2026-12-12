@@ -80,11 +80,11 @@ fun MessageDialog(
         windowController = rememberWindowController(title = msgContent.type.toString()),
     ) {
         Row(
-            Modifier.padding(8.dp),
+            Modifier.padding(12.dp),
         ) {
             val color = when (msgContent.type) {
-                MessageDialogType.Error -> myColors.info
-                MessageDialogType.Info -> myColors.warning
+                MessageDialogType.Error -> myColors.error
+                MessageDialogType.Info -> myColors.info
                 MessageDialogType.Success -> myColors.success
                 MessageDialogType.Warning -> myColors.warning
             }
@@ -92,15 +92,15 @@ fun MessageDialog(
                 icon = MyIcons.info,
                 tint = color,
                 modifier = Modifier
-                    .padding(16.dp)
-                    .requiredSize(36.dp),
+                    .padding(start = 8.dp, end = 12.dp, top = 2.dp)
+                        .requiredSize(20.dp),
                 contentDescription = null,
             )
             Column {
                 Text(
                     msgContent.title.rememberString(),
-                    fontSize = myTextSizes.xl,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = myTextSizes.lg,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(

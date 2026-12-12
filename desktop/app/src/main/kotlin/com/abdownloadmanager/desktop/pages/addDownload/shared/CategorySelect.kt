@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.addDownload.shared
 
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +68,7 @@ fun CategorySelect(
                 Spacer(Modifier.height(16.dp))
                 Text(
                     myStringResource(Res.string.no_categories_found),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = myTextSizes.lg,
                 )
             }
@@ -113,7 +114,7 @@ fun CategoryAddButton(
     onClick: () -> Unit,
 ) {
     val borderColor = myColors.onBackground / 0.1f
-    val background = myColors.surface / 50
+    val background = compactControlBackground
     val shape = myShapes.defaultRounded
     Box(
         modifier

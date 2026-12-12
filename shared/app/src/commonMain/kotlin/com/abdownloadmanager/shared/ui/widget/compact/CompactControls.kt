@@ -7,8 +7,8 @@ import com.abdownloadmanager.shared.util.div
 import com.abdownloadmanager.shared.util.ui.myColors
 
 /**
- * MyIDM: the flat look of settings pages, after shadcn/ui (filled borderless inputs and selects, small solid switch, rows
- * separated by thin lines instead of cards). Off by default, so every other screen and Android keep the normal look.
+ * MyIDM: the flat look after shadcn/ui (filled inputs and selects with a thin border, small solid switch, rows separated by
+ * thin lines instead of cards). On for the whole desktop app (PlatformThemeDefinitions.desktop.kt); Android keeps the normal look.
  */
 val LocalCompactControls = staticCompositionLocalOf { false }
 
@@ -16,3 +16,8 @@ val LocalCompactControls = staticCompositionLocalOf { false }
 val compactControlBackground: Color
     @Composable
     get() = myColors.onBackground / 0.08f
+
+/** shadcn's "border": thin lines around controls, cards and between rows */
+val compactBorderColor: Color
+    @Composable
+    get() = myColors.onBackground / 0.1f

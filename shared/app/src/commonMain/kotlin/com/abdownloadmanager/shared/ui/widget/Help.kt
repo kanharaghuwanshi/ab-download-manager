@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.util.div
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,10 +40,10 @@ fun Help(
                     else Color.Transparent,
                     CircleShape
                 )
-                .background(myColors.surface)
-                .padding(4.dp)
-                .size(12.dp),
-            tint = myColors.onSurface,
+                .background(if (LocalCompactControls.current) Color.Transparent else myColors.surface)
+                .padding(if (LocalCompactControls.current) 2.dp else 4.dp)
+                .size(if (LocalCompactControls.current) 13.dp else 12.dp),
+            tint = myColors.onSurface / if (LocalCompactControls.current && !showHelpContent) 0.6f else 1f,
         )
         if (showHelpContent) {
             TooltipPopup(

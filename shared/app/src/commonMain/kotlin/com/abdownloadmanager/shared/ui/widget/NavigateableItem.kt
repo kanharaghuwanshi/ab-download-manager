@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.CompactNavigationItem
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.util.ui.WithContentAlpha
 import androidx.compose.foundation.background
@@ -19,6 +21,10 @@ fun NavigateableItem(
     onClick:()->Unit,
     content:@Composable ()->Unit,
 ){
+    if (LocalCompactControls.current) {
+        CompactNavigationItem(isSelected, onClick, content)
+        return
+    }
     val shape = RoundedCornerShape(12.dp)
     WithContentAlpha(if (isSelected)1f else 0.75f){
         Row(

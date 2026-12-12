@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import androidx.compose.ui.graphics.Color
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -18,6 +20,20 @@ fun PrimaryMainIconButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    if (LocalCompactControls.current) {
+        IconActionButton(
+            icon = icon,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            enabled = enabled,
+            onClick = onClick,
+            backgroundColor = myColors.primary,
+            disabledBackgroundColor = myColors.primary,
+            contentColor = myColors.onPrimary,
+            borderColor = Color.Transparent,
+        )
+        return
+    }
     val backgroundColor = Brush.horizontalGradient(
         myColors.primaryGradientColors.map {
             it / 30

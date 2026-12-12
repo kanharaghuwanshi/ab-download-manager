@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget.menu.custom
 
+import androidx.compose.ui.draw.clip
+import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 import ir.amirab.util.ifThen
@@ -41,6 +43,7 @@ fun MenuBar(
             Column {
                 Column(
                     modifier
+                        .clip(myShapes.defaultRounded)
                         .hoverable(interactionSource)
                         .clickable {
                             openedItem = subMenu
@@ -65,7 +68,7 @@ fun MenuBar(
                         focusable = false,
                     ) {
                         CompositionLocalProvider(
-                            LocalMenuBoxClip provides RectangleShape
+                            LocalMenuBoxClip provides myShapes.defaultRounded
                         ) {
                             SubMenu(subMenu, onRequestClose = onRequestClose)
                         }

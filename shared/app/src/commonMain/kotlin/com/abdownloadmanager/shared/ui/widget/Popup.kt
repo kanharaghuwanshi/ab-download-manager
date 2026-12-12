@@ -140,7 +140,12 @@ fun rememberMyComponentRectPositionProvider(
                     )
                 )
                 val position = alignment.align(popupContentSize, tooltipArea.size, layoutDirection)
-                return tooltipArea.topLeft + position + offsetPx
+                return keepInsideWindow(
+                    position = tooltipArea.topLeft + position + offsetPx,
+                    anchorBounds = anchorBounds,
+                    windowSize = windowSize,
+                    popup = popupContentSize,
+                )
             }
         }
     }
@@ -180,4 +185,28 @@ fun rememberMyComponentCustomRectPositionProvider(
             }
         }
     }
+}
+
+/**
+ * MyIDM: nothing is cut off at the edge of a window. A popup that doesn't fit below (above) its anchor opens on the other side
+ * when there is room, and is moved into the window otherwise.
+ */
+private fun keepInsideWindow(
+    position: IntOffset,
+    anchorBounds: IntRect,
+    windowSize: IntSize,
+    popup: IntSize,
+): IntOffset {
+    var (x, y) = position
+    val maxX = (windowSize.width - popup.width).coerceAtLeast(0)
+    val maxY = (windowSize.height - popup.height).coerceAtLeast(0)
+    if (y > maxY && y >= anchorBounds.bottom && anchorBounds.top - popup.height >= 0) {
+        y = anchorBounds.top - popup.height
+    } else if (y < 0 && y + popup.height <= anchorBounds.top && anchorBounds.bottom <= maxY) {
+        y = anchorBounds.bottom
+    }
+    if (x > maxX && x >= anchorBounds.right && anchorBounds.left - popup.width >= 0) {
+        x = anchorBounds.left - popup.width // a sub menu opens to the other side
+    }
+    return IntOffset(x.coerceIn(0, maxX), y.coerceIn(0, maxY))
 }

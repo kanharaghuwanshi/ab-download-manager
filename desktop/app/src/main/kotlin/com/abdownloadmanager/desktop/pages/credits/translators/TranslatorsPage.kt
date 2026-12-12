@@ -67,12 +67,11 @@ private fun ContributionNotice(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
                 .padding(horizontal = 32.dp)
                 .padding(vertical = 16.dp),
         ) {
@@ -80,7 +79,7 @@ private fun ContributionNotice(
                 myStringResource(Res.string.translators_page_thanks),
                 modifier = Modifier,
                 fontSize = myTextSizes.lg,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(
                 Modifier
@@ -98,7 +97,7 @@ private fun ContributionNotice(
                     Text(
                         myStringResource(Res.string.translators_contribute_title),
                         fontSize = myTextSizes.lg,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(

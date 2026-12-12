@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.perhostsettings
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -94,7 +95,7 @@ private fun Actions(
         val space = @Composable {
             Spacer(Modifier.width(4.dp))
         }
-        ActionButton(
+        PrimaryMainActionButton(
             text = myStringResource(
                 Res.string.update
             ),
@@ -282,7 +283,7 @@ private fun SideBarItem(
                 Text(
                     name,
                     Modifier.weight(1f),
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     fontSize = myTextSizes.lg,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,

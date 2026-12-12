@@ -1,5 +1,8 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import androidx.compose.ui.text.font.FontWeight
+import com.abdownloadmanager.shared.ui.widget.compact.compactBorderColor
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,9 +38,9 @@ fun ActionButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    backgroundColor: Brush = SolidColor(if (LocalCompactControls.current) myColors.onBackground / 0.12f else myColors.surface),
-    disabledBackgroundColor: Brush = SolidColor(myColors.surface / 0.5f),
-    borderColor: Brush = SolidColor(if (LocalCompactControls.current) Color.Transparent else myColors.onBackground / 10),
+    backgroundColor: Brush = SolidColor(if (LocalCompactControls.current) compactControlBackground else myColors.surface),
+    disabledBackgroundColor: Brush = SolidColor(if (LocalCompactControls.current) compactControlBackground else myColors.surface / 0.5f),
+    borderColor: Brush = SolidColor(if (LocalCompactControls.current) compactBorderColor else myColors.onBackground / 10),
     focusedBorderColor: Brush = SolidColor(myColors.focusedBorderColor),
     disabledBorderColor: Brush = SolidColor(myColors.onBackground / 10),
     contentColor: Color = LocalContentColor.current,
@@ -76,6 +79,7 @@ fun ActionButton(
                     text = text,
                     modifier = Modifier,
                     fontSize = myTextSizes.base,
+                    fontWeight = if (LocalCompactControls.current) FontWeight.Medium else null,
                     maxLines = 1,
                     softWrap = false,
                 )

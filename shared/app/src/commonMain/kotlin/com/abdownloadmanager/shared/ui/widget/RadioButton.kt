@@ -1,5 +1,6 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.util.ui.LocalContentColor
 import com.abdownloadmanager.shared.util.ui.widget.MyIcon
 import com.abdownloadmanager.shared.util.ui.icon.MyIcons
@@ -37,7 +38,7 @@ fun RadioButton(
     onValueChange: (Boolean) -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
+    size: Dp = if (LocalCompactControls.current) 16.dp else 18.dp,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     uncheckedAlpha: Float = 0.25f,
 ) {
@@ -73,7 +74,7 @@ fun RadioButton(
         AnimatedContent(
             value,
             transitionSpec = {
-                val tween = tween<Float>(220)
+                val tween = tween<Float>(140)
                 fadeIn(tween) togetherWith fadeOut(tween)
             }
         ) {

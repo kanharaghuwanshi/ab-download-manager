@@ -492,7 +492,7 @@ object ProxyConfigurableRenderer : ConfigurableRenderer<ProxyConfigurable> {
         Column(
             modifier = Modifier.Companion
                 .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
+                .border(1.dp, myColors.onBackground / 0.1f, shape)
                 .background(
                     Brush.Companion.linearGradient(
                         listOf(

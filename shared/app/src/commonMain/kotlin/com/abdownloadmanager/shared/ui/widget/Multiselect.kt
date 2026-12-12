@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -29,7 +31,7 @@ fun <T> Multiselect(
     onSelectionChange: (T) -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = myShapes.defaultRounded,
-    backgroundColour: Color = myColors.surface,
+    backgroundColour: Color = if (LocalCompactControls.current) compactControlBackground else myColors.surface,
     selectedColor: Color = LocalContentColor.current / 10,
     unselectedAlpha: Float = 0.5f,
     render: @Composable (T) -> Unit,
@@ -44,7 +46,7 @@ fun <T> Multiselect(
             val isSelected = item == selectedItem
             Box(
                 Modifier
-                    .padding(vertical = 4.dp, horizontal = 4.dp)
+                    .padding(if (LocalCompactControls.current) 2.dp else 4.dp)
                     .heightIn(mySpacings.thumbSize)
                     .clip(shape)
                     .ifThen(isSelected) {
@@ -53,7 +55,7 @@ fun <T> Multiselect(
                     .clickable {
                         onSelectionChange(item)
                     }
-                    .padding(vertical = 2.dp, horizontal = 4.dp),
+                    .padding(vertical = 2.dp, horizontal = if (LocalCompactControls.current) 10.dp else 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 WithContentAlpha(
