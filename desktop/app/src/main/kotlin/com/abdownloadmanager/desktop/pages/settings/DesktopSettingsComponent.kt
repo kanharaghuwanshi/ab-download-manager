@@ -3,6 +3,8 @@ package com.abdownloadmanager.desktop.pages.settings
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.pages.settings.SettingSection.*
+import com.abdownloadmanager.desktop.progresswidget.ProgressWidgetOptionsStorage
+import com.abdownloadmanager.desktop.progresswidget.ProgressWidgetSettingsUi
 import com.abdownloadmanager.desktop.repository.AppRepository
 import com.abdownloadmanager.desktop.storage.AppSettingsStorage
 import com.abdownloadmanager.desktop.storage.PageStatesStorage
@@ -74,6 +76,7 @@ class DesktopSettingsComponent(
     private val postDownloadOptions by inject<com.abdownloadmanager.desktop.postaction.PostDownloadOptionsStorage>()
     private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
     private val pageButtonOptions by inject<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>()
+    private val progressWidgetOptions by inject<ProgressWidgetOptionsStorage>()
     private val remoteAccess by inject<com.abdownloadmanager.desktop.remote.RemoteAccessManager>()
     private fun title(text: String) = MutableStateFlow<StringSource?>(text.asStringSource())
     private val allConfigs = object : SettingSectionGetter {
@@ -127,6 +130,7 @@ class DesktopSettingsComponent(
                             QueueSettings.queueDoneNotification(queueOptions),
                         )
                     ),
+                    ProgressWidgetSettingsUi.group(progressWidgetOptions),
                     ConfigurableGroup(
                         groupTitle = title("Sounds"),
                         mainConfigurable = CommonSettings.playSoundNotification(appSettings),

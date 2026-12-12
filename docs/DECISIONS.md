@@ -336,3 +336,14 @@ design rules were reimplemented. `LocalCompactControls` (shared, default false) 
 `RenderSpinner`, `RenderConfigurableGroup` and the desktop `ConfigTemplate`; colors come from the active theme.
 **Reason:** one switch keeps Android, other windows and upstream's layout unchanged and the fork easy to sync.
 **Costs:** `SettingsPage.kt` and the section list in `DesktopSettingsComponent.kt` differ from upstream; section titles are English only.
+
+## D-043 — Floating progress widget drawn with Java2D · 2026-12-12
+**Decision:** `desktop/.../progresswidget`: a small always-on-top window while something downloads, five templates (bar, pill, ring,
+speedometer, speed graph), opacity, position remembered, options in `config/options/progressWidget.json`, on by default. It is a
+plain Swing window painted with Java2D, not a Compose window. It exists only while something downloads (plus 4 s for the result),
+is drawn once per second (the speedometer's needle moves for about 0.3 s) and is hidden while a full screen app is in front
+(`SHQueryUserNotificationState`).
+**Reason:** the user wanted it only if it stays light. A Compose window would bring its own GPU surface. Measured with a steady
+download and the main window minimized: 0.1-0.3 ms per draw; whole process on average 6.1 % of one core without, 7.3 % (bar) and
+6.9 % (speedometer) with the widget; memory difference (about 10 MB or less) within the noise.
+**Costs:** its look is drawn by hand and doesn't follow changes of the Compose controls; texts are English only.

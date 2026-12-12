@@ -586,6 +586,7 @@ class AppComponent(
     private val checksumVerifier: com.abdownloadmanager.shared.util.checksum.ChecksumVerifier by inject()
     private val postDownloadActions: com.abdownloadmanager.desktop.postaction.PostDownloadActionRunner by inject()
     private val remoteAccess: com.abdownloadmanager.desktop.remote.RemoteAccessManager by inject() // MyIDM
+    private val progressWidget: com.abdownloadmanager.desktop.progresswidget.ProgressWidgetManager by inject()
 
     init {
         downloadSystem
@@ -607,6 +608,8 @@ class AppComponent(
         postDownloadActions.boot()
         // MyIDM: phone / LAN access (D-036), after the UI exists because added links open (silent) add dialogs
         remoteAccess.boot()
+        // MyIDM: floating progress widget (D-043)
+        progressWidget.boot(this)
         postDownloadActions.reports
             .onEach { report ->
                 sendNotification(

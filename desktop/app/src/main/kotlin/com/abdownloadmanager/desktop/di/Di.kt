@@ -202,6 +202,19 @@ val downloaderModule = module {
             )
         )
     }
+    // MyIDM: floating progress widget (D-043)
+    single {
+        com.abdownloadmanager.desktop.progresswidget.ProgressWidgetOptionsStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("progressWidget.json").toFile(),
+                com.abdownloadmanager.desktop.progresswidget.ProgressWidgetOptions.json,
+                { com.abdownloadmanager.desktop.progresswidget.ProgressWidgetOptions() },
+            )
+        )
+    }
+    single {
+        com.abdownloadmanager.desktop.progresswidget.ProgressWidgetManager(get(), get(), get(), get(), get())
+    }
     // MyIDM: download buttons on page items (D-040)
     single {
         com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage(
