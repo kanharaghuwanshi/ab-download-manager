@@ -691,3 +691,15 @@ queue config looked at in dark and/or light theme.
 **Not tested:** priority on a real internet line and with running yt-dlp/torrent downloads; widget over a real full screen game/video and with several monitors; packaged/installed build, Android APK (the shared module compiles for Android), other monitors/scales.
 
 **Next session should start with:** merge and release if the user is happy with it.
+
+## 2026-12-12 — Release v1.11.3-myidm.4 (Phase 14 UI polish, progress widget, Download First)
+**Asked by the user:** merge Phase 14 and publish it, without any tests.
+
+**Done:** `phase-14/ui-polish` merged to `main` (`586c8cc1`) and pushed; tag `v1.11.3-myidm.4` pushed. Built from the tag: installer
+77,573,271 bytes (SHA-256 `0178ae2b…9e7c`), zip 89,960,043 bytes (`d1911e45…08df`), APK 13,448,230 bytes (`34c39c18…e41e`); extension
+zip 1.5.3 reused. GitHub release https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.4; website updated.
+
+**This release was not tested:** only the build succeeded. No test suite was run for it, the installer, zip and APK were not opened,
+installed or checked (signature and contents included). What was tried while developing is in the Phase 14 entry above.
+
+**Next session should start with:** install `.4` from Explorer over `.3`, then the checklist in RELEASE.md section 4.
