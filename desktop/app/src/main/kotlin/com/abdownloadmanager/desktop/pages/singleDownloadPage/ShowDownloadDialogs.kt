@@ -1,5 +1,7 @@
 package com.abdownloadmanager.desktop.pages.singleDownloadPage
 
+import com.abdownloadmanager.desktop.priority.rememberOtherDownloads
+import com.abdownloadmanager.desktop.priority.PriorityRowHeight
 import com.abdownloadmanager.desktop.DesktopDownloadDialogManager
 import com.abdownloadmanager.desktop.window.custom.CustomWindow
 import com.abdownloadmanager.desktop.window.custom.WindowIcon
@@ -45,7 +47,7 @@ val LocalSingleDownloadPageSizing =
 @Stable
 class SingleProgressDownloadPageSizing {
     var resizingPartInfo by mutableStateOf(false)
-    var partInfoHeight by mutableStateOf(150.dp)
+    var partInfoHeight by mutableStateOf(230.dp)
 }
 
 @Composable
@@ -112,7 +114,7 @@ private fun CompletedWindow(
     val onRequestClose = {
         singleDownloadComponent.close()
     }
-    val defaultHeight = 160f
+    val defaultHeight = 170f
     val defaultWidth = 450f
     val uiScale = LocalUiScale.current
     val state = rememberWindowState(
@@ -168,8 +170,10 @@ private fun ProgressWindow(
         singleDownloadComponent.close()
     }
     val uiScale = LocalUiScale.current
-    val defaultHeight = 290f.applyUiScale(uiScale)
-    val defaultWidth = 450f.applyUiScale(uiScale)
+    val others by rememberOtherDownloads(excludeId = singleDownloadComponent.downloadId)
+    val otherRows = others.size.coerceAtMost(MAX_OTHER_ROWS)
+    val defaultHeight = (TITLE_BAR_HEIGHT + ProgressSummaryHeight.value).applyUiScale(uiScale)
+    val defaultWidth = 480f.applyUiScale(uiScale)
 
     val showPartInfo by singleDownloadComponent.showPartInfo.collectAsState()
     val singleDownloadPageSizing = remember(showPartInfo) { SingleProgressDownloadPageSizing() }
@@ -178,6 +182,9 @@ private fun ProgressWindow(
     if (showPartInfo) {
         h += singleDownloadPageSizing.partInfoHeight.value
             .applyUiScale(uiScale)
+    }
+    if (otherRows > 0) {
+        h += (OtherDownloadsHeaderHeight.value + otherRows * PriorityRowHeight.value + 12f).applyUiScale(uiScale)
     }
     val state = rememberWindowState(
         initialBoundsProvider = WindowBoundsProvider(
@@ -191,7 +198,7 @@ private fun ProgressWindow(
     CustomWindow(
         state = state,
         onRequestToggleMaximize = null,
-        resizable = false,
+        resizable = others.isNotEmpty(),
         onCloseRequest = onRequestClose,
         minSize = DpSize(defaultWidth.dp, defaultHeight.dp),
         windowController = rememberWindowController(
@@ -294,3 +301,8 @@ private fun IDownloadItemState.isActive(): Boolean {
         is ProcessingDownloadItemState -> status is DownloadJobStatus.IsActive
     }
 }
+
+private const val TITLE_BAR_HEIGHT = 34f
+
+/** more of them are scrolled */
+private const val MAX_OTHER_ROWS = 5

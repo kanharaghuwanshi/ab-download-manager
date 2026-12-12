@@ -106,6 +106,26 @@ class DownloadPriorityTest {
     }
 
     @Test
+    fun insertsAtThePlaceWhereItWasDropped() = run {
+        val (a, b, c, d) = List(4) { add("insert-$it.bin") }
+        priority.addToEnd(listOf(a.id, b.id))
+        until("two in the list") { stored.value == listOf(a.id, b.id) }
+        priority.insertBefore(c.id, before = b.id)
+        until("between them") { stored.value == listOf(a.id, c.id, b.id) }
+        priority.insertBefore(d.id, before = null)
+        until("at the end") { stored.value == listOf(a.id, c.id, b.id, d.id) }
+        priority.insertBefore(d.id, before = a.id)
+        until("moved to the front") { stored.value == listOf(d.id, a.id, c.id, b.id) }
+        delay(300.milliseconds)
+        assertTrue(listOf(a, b, c, d).none(::isActive), "sorting paused downloads starts nothing")
+        // in front of the one that downloads: it takes over
+        queue.resume(b.id)
+        until("b has priority") { priority.boosted.value == b.id }
+        priority.insertBefore(c.id, before = d.id)
+        until("c took over") { priority.boosted.value == c.id && isActive(b) }
+    }
+
+    @Test
     fun theNextOneStartsWhenTheFirstIsFinished() = run {
         val items = List(10) { add("list-$it.bin", size = 300_000, perConnection = 400_000) }
         val order = items.reversed()

@@ -1,5 +1,15 @@
 package com.abdownloadmanager.desktop.pages.singleDownloadPage
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.ScrollState
+import com.abdownloadmanager.desktop.pages.singleDownloadPage.SingleDownloadPageSections.Connections
+import com.abdownloadmanager.shared.util.*
+import com.abdownloadmanager.shared.singledownloadpage.createStatusStringWithReason
+import com.abdownloadmanager.shared.ui.widget.menu.custom.MyDropDown
+import com.abdownloadmanager.shared.ui.widget.compact.*
+import com.abdownloadmanager.desktop.priority.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
@@ -67,117 +77,194 @@ enum class SingleDownloadPageSections(
         Res.string.on_completion.asStringSource(),
         MyIcons.flag
     ),
+    Connections(
+        Res.string.parts_info.asStringSource(),
+        MyIcons.network
+    ),
 }
 
 private val tabs = entries.toList()
 
+/** MyIDM (D-045): heights the window is made of, without its title bar */
+internal val ProgressSummaryHeight = 150.dp
+internal val OtherDownloadsHeaderHeight = 34.dp
+
 @Composable
 fun ProgressDownloadPage(
     singleDownloadComponent: DesktopSingleDownloadComponent,
-    itemState: ProcessingDownloadItemState
+    itemState: ProcessingDownloadItemState,
 ) {
-    var selectedTab by remember { mutableStateOf(Info) }
-    val showPartInfo by singleDownloadComponent.showPartInfo.collectAsState()
-    val setShowPartInfo = singleDownloadComponent::setShowPartInfo
-    val downloadHasError by singleDownloadComponent.lastError.collectAsState()
-    val resizingState = LocalSingleDownloadPageSizing.current
-    val horizontalPadding = 16.dp
+    val showDetails by singleDownloadComponent.showPartInfo.collectAsState()
+    val errorReason by singleDownloadComponent.lastError.collectAsState()
+    val sizing = LocalSingleDownloadPageSizing.current
+    val others by rememberOtherDownloads(excludeId = itemState.id)
 
-    LaunchedEffect(resizingState.resizingPartInfo) {
-        if (resizingState.partInfoHeight <= 0.dp) {
-            setShowPartInfo(false)
+    LaunchedEffect(sizing.resizingPartInfo) {
+        if (sizing.partInfoHeight <= 80.dp) {
+            singleDownloadComponent.setShowPartInfo(false)
         }
     }
-    Column(
-        Modifier.fillMaxSize()
-    ) {
+    Column(Modifier.fillMaxSize()) {
         Column(
             Modifier
-                .clip(myShapes.defaultRounded)
-                .padding(1.dp),
+                .fillMaxWidth()
+                .height(ProgressSummaryHeight)
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            //tabs
+            RenderTitle(singleDownloadComponent, itemState, errorReason)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RenderProgressBar(itemState)
+                RenderNumbers(itemState)
+            }
+            RenderActions(
+                itemState = itemState,
+                component = singleDownloadComponent,
+                showDetails = showDetails,
+                errorReason = errorReason,
+            )
+        }
+        if (showDetails) {
+            Column(Modifier.height(sizing.partInfoHeight.coerceAtLeast(0.dp))) {
+                UiDivider()
+                RenderDetails(Modifier.weight(1f), singleDownloadComponent, itemState)
+                val handleInteraction = remember { MutableInteractionSource() }
+                val isResizing by handleInteraction.collectIsDraggedAsState()
+                LaunchedEffect(isResizing) { sizing.resizingPartInfo = isResizing }
+                Handle(
+                    Modifier.fillMaxWidth().height(8.dp),
+                    orientation = Orientation.Vertical,
+                    interactionSource = handleInteraction,
+                ) {
+                    sizing.partInfoHeight += it
+                }
+            }
+        }
+        if (others.isNotEmpty()) {
+            UiDivider()
+            Row(
+                Modifier.fillMaxWidth().height(OtherDownloadsHeaderHeight - 1.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Other downloads", fontSize = myTextSizes.sm, fontWeight = FontWeight.Medium)
+                UiBadge("${others.size}")
+                Spacer(Modifier.weight(1f))
+                WithContentAlpha(0.5f) {
+                    Text("Drag to change the priority", fontSize = myTextSizes.sm, maxLines = 1)
+                }
+            }
+            PriorityDownloadList(Modifier.weight(1f).fillMaxWidth(), excludeId = itemState.id)
+        }
+    }
+}
+
+@Composable
+private fun RenderTitle(
+    component: DesktopSingleDownloadComponent,
+    itemState: ProcessingDownloadItemState,
+    errorReason: DownloadErrorReason?,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MyIcon(component.fileIconProvider.rememberIcon(itemState.name), null, Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                itemState.name,
+                fontWeight = FontWeight.Medium,
+                fontSize = myTextSizes.base,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val status = itemState.status
+            val hasFailed = status is DownloadJobStatus.Canceled && !ExceptionUtils.isNormalCancellation(status.e)
+            WithContentAlpha(if (hasFailed) 1f else 0.6f) {
+                Text(
+                    createStatusStringWithReason(itemState, errorReason).rememberString(),
+                    color = if (hasFailed) myColors.error else LocalContentColor.current,
+                    fontSize = myTextSizes.sm,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        PriorityBadge(itemState.id)
+        Text(
+            itemState.percent?.let { "$it%" }.orEmpty(),
+            fontSize = myTextSizes.xl,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+}
+
+/** size on the left, speed and time on the right */
+@Composable
+private fun RenderNumbers(itemState: ProcessingDownloadItemState) {
+    val sizeUnit = LocalSizeUnit.current
+    val done = convertPositiveSizeToHumanReadable(itemState.progress, sizeUnit).rememberString()
+    val total = itemState.contentLength.takeIf { it > 0 }
+        ?.let { convertPositiveSizeToHumanReadable(it, sizeUnit).rememberString() }
+    val isActive = itemState.status is DownloadJobStatus.IsActive
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        WithContentAlpha(0.7f) {
+            Text(listOfNotNull(done, total).joinToString(" / "), fontSize = myTextSizes.sm, maxLines = 1)
+        }
+        Spacer(Modifier.weight(1f))
+        if (isActive) {
+            val timeLeft = itemState.remainingTime?.let { convertTimeRemainingToHumanReadable(it, TimeNames.ShortNames) }
+            WithContentAlpha(0.7f) {
+                if (!timeLeft.isNullOrBlank()) Text("$timeLeft  ·  ", fontSize = myTextSizes.sm, maxLines = 1)
+            }
+            Text(
+                convertPositiveSpeedToHumanReadable(itemState.speed.coerceAtLeast(0), LocalSpeedUnit.current),
+                fontSize = myTextSizes.sm,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RenderDetails(
+    modifier: Modifier,
+    component: DesktopSingleDownloadComponent,
+    itemState: ProcessingDownloadItemState,
+) {
+    var selectedTab by remember { mutableStateOf(Info) }
+    val horizontalPadding = 16.dp
+    Column(modifier) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             MyTabRow {
                 for (tab in tabs) {
                     MyTab(
                         selected = tab == selectedTab,
-                        onClick = {
-                            selectedTab = tab
-                        },
+                        onClick = { selectedTab = tab },
                         icon = tab.icon,
                         title = tab.title,
                     )
                 }
             }
-            val scrollState = rememberScrollState()
-            //info / settings ...
-            val tabContentModifier = Modifier
-
-            Spacer(Modifier.fillMaxWidth().height(1.dp).background(myColors.surface))
-            Box(
-                Modifier
-                    .height(150.dp)
-                    .background(myColors.background)
-                    .verticalScroll(scrollState)
-            ) {
-                when (selectedTab) {
-                    Info -> RenderInfo(
-                        tabContentModifier,
-                        horizontalPadding,
-                        singleDownloadComponent,
-                    )
-
-                    Settings -> RenderSettings(
-                        modifier = tabContentModifier.padding(end = 12.dp),
-                        horizontalPadding = horizontalPadding,
-                        singleDownloadComponent = singleDownloadComponent,
-                    )
-
-                    OnCompletion -> RenderOnCompletion(
-                        modifier = tabContentModifier.padding(end = 12.dp),
-                        horizontalPadding = horizontalPadding,
-                        singleDownloadComponent = singleDownloadComponent,
-                    )
+        }
+        if (selectedTab == Connections) {
+            RenderPartInfo(Modifier.weight(1f), itemState, horizontalPadding)
+        } else {
+            val scrollState = remember(selectedTab) { ScrollState(0) }
+            Box(Modifier.weight(1f)) {
+                Box(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+                    val paddingForScrollbar = Modifier.padding(end = 12.dp)
+                    when (selectedTab) {
+                        Info, Connections -> RenderInfo(Modifier, horizontalPadding, component)
+                        Settings -> RenderSettings(paddingForScrollbar, horizontalPadding, component)
+                        OnCompletion -> RenderOnCompletion(paddingForScrollbar, horizontalPadding, component)
+                    }
                 }
                 MultiplatformVerticalScrollbar(
                     adapter = rememberScrollbarAdapter(scrollState),
                     modifier = Modifier.matchParentSize().wrapContentWidth(Alignment.End),
-                )
-            }
-        }
-        Spacer(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .background(myColors.surface / 0.5f)
-        ) {
-            Column(
-                Modifier
-                    .padding(horizontal = horizontalPadding)
-            ) {
-                Spacer(Modifier.size(8.dp))
-                RenderProgressBar(itemState)
-                Spacer(Modifier.size(8.dp))
-                RenderActions(
-                    itemState = itemState,
-                    singleDownloadComponent = singleDownloadComponent,
-                    showingPartInfo = showPartInfo,
-                    onRequestShowPartInfo = setShowPartInfo,
-                    downloadErrorReason = downloadHasError,
-                    onRequestShowDownloadError = singleDownloadComponent::openDownloadErrorPage
-                )
-                Spacer(Modifier.size(8.dp))
-            }
-            if (showPartInfo) {
-                RenderPartInfo(
-                    modifier = Modifier.weight(1f),
-                    itemState = itemState,
-                    horizontalPadding = horizontalPadding,
                 )
             }
         }
@@ -260,9 +347,9 @@ private fun RenderProgressBar(itemState: IDownloadItemState) {
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(myShapes.defaultRounded)
-            .height(14.dp)
-            .background(myColors.onBackground / 15)
+            .clip(CircleShape)
+            .height(6.dp)
+            .background(myColors.onBackground / 0.1f)
     ) {
         progress?.let { progress ->
             Box(
@@ -272,25 +359,10 @@ private fun RenderProgressBar(itemState: IDownloadItemState) {
                     .fillMaxWidth(
                         animateFloatAsState(
                             progress,
-                            tween(100, easing = LinearEasing)
+                            tween(200, easing = LinearEasing)
                         ).value
                     )
-            ) {
-                if (progress == 1f) {
-                    MyIcon(
-                        MyIcons.check,
-                        null,
-                        Modifier
-                            .padding(1.dp)
-                            .clip(CircleShape)
-                            .background(myColors.onBackground)
-                            .padding(1.dp)
-                            .fillMaxHeight()
-                            .align(Alignment.CenterEnd),
-                        tint = myColors.background,
-                    )
-                }
-            }
+            )
         }
         if (progress == null && status is DownloadJobStatus.IsActive) {
             val anim = rememberInfiniteTransition()
@@ -335,12 +407,6 @@ private fun RenderPartInfo(
     horizontalPadding: Dp,
 ) {
     Column(modifier) {
-        val singleDownloadPageSizing = LocalSingleDownloadPageSizing.current
-        val mutableInteractionSource = remember { MutableInteractionSource() }
-        val isDraggingHandle by mutableInteractionSource.collectIsDraggedAsState()
-        LaunchedEffect(isDraggingHandle) {
-            singleDownloadPageSizing.resizingPartInfo = isDraggingHandle
-        }
         Column(
             Modifier.weight(1f)
         ) {
@@ -462,13 +528,6 @@ private fun RenderPartInfo(
                 }
             }
         }
-        Handle(
-            Modifier.fillMaxWidth().height(8.dp),
-            orientation = Orientation.Vertical,
-            interactionSource = mutableInteractionSource
-        ) {
-            singleDownloadPageSizing.partInfoHeight += it
-        }
     }
 }
 
@@ -582,205 +641,115 @@ private fun RenderInfo(
 @Composable
 private fun RenderActions(
     itemState: ProcessingDownloadItemState,
-    singleDownloadComponent: DesktopSingleDownloadComponent,
-    showingPartInfo: Boolean,
-    onRequestShowPartInfo: (show: Boolean) -> Unit,
-    downloadErrorReason: DownloadErrorReason?,
-    onRequestShowDownloadError: () -> Unit,
+    component: DesktopSingleDownloadComponent,
+    showDetails: Boolean,
+    errorReason: DownloadErrorReason?,
 ) {
-    Row {
-        PartInfoButton(showingPartInfo, onRequestShowPartInfo)
-        downloadErrorReason?.let {
-            Spacer(Modifier.width(mySpacings.smallSpace))
-            DownloadErrorInfoButton(
-                downloadErrorReason = it,
-                onClick = onRequestShowDownloadError,
+    val isActive = itemState.status is DownloadJobStatus.IsActive
+    val startsOverAfterPause = itemState.supportResume != true
+    val deletesOnCancel by component.deletePartialFileOnDownloadCancellation.collectAsState()
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        WithConfirmation(
+            message = myStringResource(Res.string.unsupported_resume_warning),
+            confirmText = myStringResource(Res.string.stop_anyway),
+            isNeeded = isActive && startsOverAfterPause,
+            onConfirm = component::pause,
+        ) { ask ->
+            val canBeResumed = itemState.canBeResumed()
+            PrimaryMainIconButton(
+                icon = if (canBeResumed) MyIcons.resume else MyIcons.pause,
+                contentDescription = (if (canBeResumed) Res.string.resume else Res.string.pause).asStringSource(),
+                enabled = canBeResumed || itemState.canBePaused(),
+                onClick = { if (isActive) ask(component::toggle) else component.toggle() },
+            )
+        }
+        IconActionButton(
+            icon = MyIcons.refresh,
+            contentDescription = (if (isActive) "Reconnect" else "Retry").asStringSource(),
+            enabled = if (isActive) !startsOverAfterPause else itemState.canBeResumed(),
+            onClick = component::reconnect,
+        )
+        IconActionButton(
+            icon = MyIcons.stop,
+            contentDescription = (
+                    if (deletesOnCancel) "Cancel and delete the partial file"
+                    else "Cancel, keep the partial file"
+                    ).asStringSource(),
+            onClick = component::cancel,
+        )
+        WithConfirmation(
+            message = "Delete this download and its partial file?",
+            confirmText = myStringResource(Res.string.delete),
+            isNeeded = true,
+            onConfirm = component::delete,
+        ) { ask ->
+            IconActionButton(
+                icon = MyIcons.remove,
+                contentDescription = "Delete Download".asStringSource(),
+                onClick = { ask {} },
             )
         }
         Spacer(Modifier.weight(1f))
-        ToggleButton(
-            itemState = itemState,
-            toggle = singleDownloadComponent::toggle,
-            pause = singleDownloadComponent::pause,
-        )
-        Spacer(Modifier.width(8.dp))
-        CancelButton(
-            cancel = singleDownloadComponent::cancel,
-            icon = if (singleDownloadComponent.deletePartialFileOnDownloadCancellation.collectAsState().value) {
-                MyIcons.stop
-            } else {
-                null
-            },
-        )
-    }
-}
-
-@Composable
-private fun PartInfoButton(
-    showing: Boolean,
-    onClick: (Boolean) -> Unit,
-) {
-    val partsInfoTitle = Res.string.parts_info.asStringSource()
-    Tooltip(partsInfoTitle) {
-        IconActionButton(
-            onClick = {
-                onClick(!showing)
-            },
-            contentDescription = partsInfoTitle,
-            icon = if (showing) {
-                MyIcons.up
-            } else {
-                MyIcons.down
-            }
-        )
-    }
-}
-
-@Composable
-private fun DownloadErrorInfoButton(
-    downloadErrorReason: DownloadErrorReason,
-    onClick: () -> Unit,
-) {
-    val description = downloadErrorReason.title.asStringSource()
-    Tooltip(description) {
-        IconActionButton(
-            onClick = {
-                onClick()
-            },
-            contentDescription = description,
-            icon = MyIcons.question,
-            contentColor = myColors.error,
-        )
-    }
-}
-
-@Composable
-private fun SingleDownloadPageButton(
-    onClick: () -> Unit,
-    text: String,
-    color: Color = LocalContentColor.current,
-    icon: IconSource? = null,
-) {
-    ActionButton(
-        text = text,
-        start = {
-            icon?.let {
-                Row {
-                    MyIcon(it, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-            }
-        },
-        contentPadding = PaddingValues(vertical = 6.dp, horizontal = 12.dp),
-        contentColor = color,
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun CancelButton(
-    cancel: () -> Unit,
-    icon: IconSource?,
-) {
-    SingleDownloadPageButton(
-        {
-            cancel()
-        },
-        icon = icon,
-        text = myStringResource(Res.string.cancel)
-    )
-}
-
-@Composable
-private fun ToggleButton(
-    itemState: ProcessingDownloadItemState,
-    toggle: () -> Unit,
-    pause: () -> Unit,
-) {
-    var showPromptOnNonePresumablePause by remember(itemState.status is DownloadJobStatus.IsActive) {
-        mutableStateOf(false)
-    }
-
-    val isResumeSupported = itemState.supportResume == true
-    val (icon, text) = when {
-        itemState.canBeResumed() -> {
-            MyIcons.resume to Res.string.resume
+        errorReason?.let {
+            TransparentIconActionButton(
+                icon = MyIcons.question,
+                contentDescription = it.title.asStringSource(),
+                contentColor = myColors.error,
+                onClick = component::openDownloadErrorPage,
+            )
         }
-
-        itemState.canBePaused() -> {
-            MyIcons.pause to Res.string.pause
-        }
-
-        else -> return
+        DownloadFirstButton(itemState.id)
+        TransparentIconActionButton(
+            icon = if (showDetails) MyIcons.up else MyIcons.down,
+            contentDescription = (if (showDetails) "Hide Details" else "Show Details").asStringSource(),
+            onClick = { component.setShowPartInfo(!showDetails) },
+        )
     }
+}
 
+/** [content] gets a function that asks before [onConfirm] when it [isNeeded], and runs its parameter otherwise */
+@Composable
+private fun WithConfirmation(
+    message: String,
+    confirmText: String,
+    isNeeded: Boolean,
+    onConfirm: () -> Unit,
+    content: @Composable (ask: (orElse: () -> Unit) -> Unit) -> Unit,
+) {
+    var isAsking by remember(isNeeded) { mutableStateOf(false) }
     Box {
-        SingleDownloadPageButton(
-            {
-                if (isResumeSupported) {
-                    toggle()
-                } else {
-                    if (itemState.status is DownloadJobStatus.IsActive) {
-                        showPromptOnNonePresumablePause = true
-                    } else {
-                        toggle()
-                    }
-                }
-            },
-            icon = icon,
-            text = myStringResource(text),
-            color = if (isResumeSupported) {
-                LocalContentColor.current
-            } else {
-                if (itemState.status is DownloadJobStatus.IsActive) {
-                    myColors.error
-                } else {
-                    LocalContentColor.current
-                }
-            },
-        )
-        if (showPromptOnNonePresumablePause) {
-            val shape = myShapes.defaultRounded
-            val closePopup = {
-                showPromptOnNonePresumablePause = false
-            }
-            Popup(
-                popupPositionProvider = rememberMyComponentRectPositionProvider(
-                    offset = DpOffset.Zero,
-                    anchor = Alignment.TopEnd,
-                    alignment = Alignment.TopStart,
-                ),
-                onDismissRequest = closePopup
+        content { orElse -> if (isNeeded) isAsking = true else orElse() }
+        if (isAsking) {
+            MyDropDown(
+                onDismissRequest = { isAsking = false },
+                offset = DpOffset(0.dp, 4.dp),
+                anchor = Alignment.BottomStart,
+                alignment = Alignment.BottomEnd,
             ) {
-                Column(
+                val shape = myShapes.defaultRounded
+                Row(
                     Modifier
+                        .fadeInOnShow()
+                        .shadow(8.dp, shape)
                         .clip(shape)
-                        .border(2.dp, myColors.onBackground / 10, shape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    myColors.surface,
-                                    myColors.background,
-                                )
-                            )
-                        )
-                        .padding(16.dp)
-                        .widthIn(max = 140.dp)
+                        .background(myColors.surface)
+                        .border(1.dp, myColors.menuBorderColor, shape)
+                        .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(buildAnnotatedString {
-                        withStyle(SpanStyle(color = myColors.warning)) {
-                            append("${myStringResource(Res.string.warning)}:\n")
-                        }
-                        append(myStringResource(Res.string.unsupported_resume_warning))
-                    })
-                    Spacer(Modifier.height(8.dp))
-                    ActionButton(
-                        myStringResource(Res.string.stop_anyway),
+                    Text(message, Modifier.widthIn(max = 230.dp), fontSize = myTextSizes.sm)
+                    UiButton(
+                        confirmText,
                         onClick = {
-                            closePopup()
-                            pause()
+                            isAsking = false
+                            onConfirm()
                         },
-                        contentColor = myColors.error
+                        variant = ButtonVariant.Destructive,
                     )
                 }
             }
