@@ -103,6 +103,9 @@ class DesktopDownloadActions(
         +openFolderAction
         +resumeAction
         +pauseAction
+        // MyIDM (D-044)
+        +com.abdownloadmanager.desktop.priority.PriorityActions.downloadFirst(selections)
+        +com.abdownloadmanager.desktop.priority.PriorityActions.menu(selections)
         separator()
         +deleteAction
         +reDownloadAction

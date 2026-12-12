@@ -277,8 +277,9 @@ class TorrentDownloadJob(
     }
 
     // the global limit is shared by all downloads, here it can only be the limit of each one
+    // MyIDM (D-044): peers can't be counted like connections, behind a priority download a torrent gets a speed limit
     private fun effectiveSpeedLimit(): Long =
-        listOf(downloadItem.speedLimit, downloadManager.settings.globalSpeedLimit).filter { it > 0 }.minOrNull() ?: 0
+        listOf(downloadItem.speedLimit, downloadManager.settings.globalSpeedLimit, share.torrentBytesPerSecond).filter { it > 0 }.minOrNull() ?: 0
 
     override fun onDownloadFinishedBeforeSave() {
         activeDownloadScope?.coroutineContext?.job?.cancel()

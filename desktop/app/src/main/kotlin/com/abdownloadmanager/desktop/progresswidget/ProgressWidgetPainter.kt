@@ -29,6 +29,9 @@ data class ProgressWidgetItem(
     val isActive: Boolean,
     /** false = pausing loses what was downloaded */
     val canContinueLater: Boolean,
+    /** place in the priority list, 0 = not in it */
+    val priority: Int,
+    val isBoosted: Boolean,
     /** label to value */
     val details: List<Pair<String, String>>,
 )
@@ -277,8 +280,8 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         val several = s.items.size > 1
         val open = ui.isOpen(s, item)
         var x = w - 20
-        fun button(kind: ProgressWidgetAction.Kind, icon: ProgressWidgetIcon, tip: String, enabled: Boolean = true) {
-            icons.button(g, ui, ProgressWidgetAction.Item(item.id, kind), x, y + 17, icon, tip, enabled = enabled)
+        fun button(kind: ProgressWidgetAction.Kind, icon: ProgressWidgetIcon, tip: String, enabled: Boolean = true, isOn: Boolean = false) {
+            icons.button(g, ui, ProgressWidgetAction.Item(item.id, kind), x, y + 17, icon, tip, enabled = enabled, isOn = isOn)
             x -= 24
         }
         if (several) {
@@ -292,6 +295,13 @@ internal class ProgressWidgetPainter(colors: MyColors) {
         )
         if (item.isActive) button(ProgressWidgetAction.Kind.Toggle, ProgressWidgetIcon.Pause, "Pause")
         else button(ProgressWidgetAction.Kind.Toggle, ProgressWidgetIcon.Resume, "Resume")
+        if (several) {
+            button(
+                ProgressWidgetAction.Kind.First, ProgressWidgetIcon.First,
+                if (item.isBoosted) "Has priority. Click to take it away" else "Download this one first",
+                isOn = item.isBoosted,
+            )
+        }
         textLeft(g, item.name, left, y + 20, bold(11.5f), text, x + 8 - left)
 
         val warning = when ((ui.armed as? ProgressWidgetAction.Item)?.takeIf { it.id == item.id }?.kind) {
@@ -299,7 +309,7 @@ internal class ProgressWidgetPainter(colors: MyColors) {
             ProgressWidgetAction.Kind.Toggle -> "Can't be resumed later. Click again to stop it"
             else -> null
         }
-        val summary = warning ?: listOfNotNull(item.percent?.let { "$it%" }, item.summary).joinToString("  ·  ")
+        val summary = warning ?: listOfNotNull(item.priority.takeIf { it > 0 }?.let { "#$it" }, item.percent?.let { "$it%" }, item.summary).joinToString("  ·  ")
         textLeft(g, summary, left, y + 38, plain(10.5f), if (warning != null) icons.danger else muted, right - left)
         progress(g, item.percent, left, y + 45, right - left, 3.0)
         if (!open) return

@@ -38,6 +38,8 @@ internal interface ProgressWidgetActions {
     /** stop and go on with new connections */
     fun reconnect(id: Long)
 
+    fun setFirst(id: Long, first: Boolean)
+
     /** with its partial file */
     fun remove(id: Long)
     fun pauseAll()
@@ -212,6 +214,7 @@ internal class ProgressWidgetWindow(
                 val item = items.find { it.id == action.id } ?: return
                 when (action.kind) {
                     ProgressWidgetAction.Kind.Details -> controls.openItem = item.id.takeIf { it != controls.openItem }
+                    ProgressWidgetAction.Kind.First -> actions.setFirst(item.id, !item.isBoosted)
                     ProgressWidgetAction.Kind.Reconnect -> actions.reconnect(item.id)
                     ProgressWidgetAction.Kind.Remove -> if (wasArmed) actions.remove(item.id) else arm(action)
                     ProgressWidgetAction.Kind.Toggle -> when {

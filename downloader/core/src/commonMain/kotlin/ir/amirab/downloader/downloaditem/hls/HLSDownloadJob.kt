@@ -250,9 +250,11 @@ class HLSDownloadJob(
     }
 
     fun getRequestedThreadCount(): Int {
-        return downloadItem.preferredConnectionCount
-            ?: downloadManager.settings.defaultThreadCount
+        return connectionsForShare()
     }
+
+    // MyIDM (D-044): fewer connections take effect as the running segments end
+    override fun onShareChanged() = onPreferredConnectionCountChanged()
 
 
     private val partLoopLock = Mutex()

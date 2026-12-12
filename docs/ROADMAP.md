@@ -210,6 +210,7 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 ### Phase 14 — UI polish and progress widget `[built, not released]` (2026-12-12)
 - [x] Windows fade in (D-041), a taken port is explained instead of crashing, flat compact settings with search (D-042).
 - [x] Floating progress widget: bar, pill, ring, speedometer, speed graph (D-043).
+- [x] "Download First": priority list, the first one gets most of the connections (D-044).
 - Later: progress on the taskbar button, download history with statistics.
 
 ## Upstream sync

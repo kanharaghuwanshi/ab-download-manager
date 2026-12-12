@@ -204,8 +204,8 @@ class YtDlpDownloadJob(
         extension = destination.outputFile.extension.lowercase(),
         folder = tempDirectory,
         bytesPerSecond = speedLimit,
-        fragmentConnections = (downloadItem.preferredConnectionCount ?: downloadManager.settings.defaultThreadCount)
-            .coerceIn(1, 16),
+        // yt-dlp reads it only when it starts, a later change of the share has no effect
+        fragmentConnections = connectionsForShare().coerceIn(1, 16),
     )
 
     // the global limit is shared by all downloads, here it can only be the limit of each one

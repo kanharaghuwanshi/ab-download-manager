@@ -15,6 +15,7 @@ import ir.amirab.downloader.downloaditem.contexts.RemovedBy
 import ir.amirab.downloader.downloaditem.contexts.User
 import ir.amirab.downloader.monitor.ProcessingDownloadItemState
 import ir.amirab.downloader.part.PartDownloadStatus
+import ir.amirab.downloader.priority.DownloadPriorityManager
 import ir.amirab.downloader.utils.ExceptionUtils
 import ir.amirab.util.platform.Platform
 import ir.amirab.util.platform.isWindows
@@ -47,6 +48,7 @@ class ProgressWidgetManager(
     private val downloadSystem: DownloadSystem,
     private val themeManager: ThemeManager,
     private val units: SizeAndSpeedUnitProvider,
+    private val priority: DownloadPriorityManager,
 ) {
     private val monitor = downloadSystem.downloadMonitor
     private val hiddenForNow = MutableStateFlow(false)
@@ -132,6 +134,10 @@ class ProgressWidgetManager(
                 delay(700)
             }
             downloadSystem.userManualResume(id)
+        }
+
+        override fun setFirst(id: Long, first: Boolean) = act(listOf(id)) {
+            if (first) priority.downloadFirst(listOf(id)) else priority.remove(listOf(id))
         }
 
         override fun remove(id: Long) = act(listOf(id)) {
@@ -345,6 +351,8 @@ class ProgressWidgetManager(
             },
             isActive = isActive,
             canContinueLater = item.supportResume != false,
+            priority = priority.items.value.indexOf(item.id) + 1,
+            isBoosted = priority.boosted.value == item.id,
             details = buildList {
                 add("Server" to serverOf(item.downloadLink))
                 if (stats != null && stats.peak > 0) {

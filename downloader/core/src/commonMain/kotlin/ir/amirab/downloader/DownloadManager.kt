@@ -226,6 +226,9 @@ class DownloadManager(
         }
     }
 
+    /** MyIDM (D-044) */
+    fun isRetrying(id: Long) = getJobStatusOf(id) is DownloadJobStatus.Retrying
+
     private fun getDownloadJob(id: Long): DownloadJob? {
 //        thisLogger().info("finding job for $id")
         return downloadJobs.find {

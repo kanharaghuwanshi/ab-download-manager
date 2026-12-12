@@ -19,7 +19,7 @@ internal sealed interface ProgressWidgetAction {
     data object ToggleAll : ProgressWidgetAction
     data object Expand : ProgressWidgetAction
     data class Item(val id: Long, val kind: Kind) : ProgressWidgetAction
-    enum class Kind { Toggle, Reconnect, Remove, Details }
+    enum class Kind { Toggle, Reconnect, Remove, Details, First }
 }
 
 /** what the user opened and points at; the painter adds the places that can be clicked */
@@ -58,10 +58,11 @@ internal class ProgressWidgetUi {
     }
 }
 
-internal enum class ProgressWidgetIcon { Pause, Resume, Refresh, Cancel, Up, Down }
+internal enum class ProgressWidgetIcon { First, Pause, Resume, Refresh, Cancel, Up, Down }
 
 internal class ProgressWidgetIcons(colors: MyColors) {
     private val text = Color(colors.onBackground.toArgb())
+    private val accent = Color(colors.primary.toArgb())
     val danger = Color(colors.error.toArgb())
 
     /** draws an icon around ([x], [y]) and registers the place for clicks */
@@ -75,6 +76,7 @@ internal class ProgressWidgetIcons(colors: MyColors) {
         tip: String,
         size: Double = 11.0,
         enabled: Boolean = true,
+        isOn: Boolean = false,
     ) {
         val hovered = enabled && ui.hovered == action
         if (hovered) {
@@ -83,6 +85,7 @@ internal class ProgressWidgetIcons(colors: MyColors) {
         }
         g.color = when {
             ui.armed == action -> danger
+            isOn -> accent
             else -> Color(text.red, text.green, text.blue, if (!enabled) 70 else if (hovered) 255 else 205)
         }
         draw(g, icon, x, y, size)
@@ -103,6 +106,13 @@ internal class ProgressWidgetIcons(colors: MyColors) {
             for (i in 2 until points.size step 2) lineTo(x + points[i], y + points[i + 1])
         }
         when (icon) {
+            // a lightning bolt, like the priority icon of the main window
+            ProgressWidgetIcon.First -> {
+                val bolt = line(1.2, -6.0, -4.2, 1.0, -0.6, 1.0, -1.4, 6.0, 4.2, -1.4, 0.5, -1.4)
+                bolt.closePath()
+                g.fill(bolt)
+            }
+
             ProgressWidgetIcon.Pause -> {
                 val bar = size * 0.3
                 g.fill(RoundRectangle2D.Double(x - r * 0.8, y - r, bar, size, 1.5, 1.5))

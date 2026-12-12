@@ -352,3 +352,16 @@ file) and details (server, average/peak speed, connections, folder). "Server spe
 server could give at most isn't known. Pausing a download that can't be resumed also needs a second click. Items paused from the
 widget, and failed ones, stay in it until it is hidden.
 **Costs:** its look is drawn by hand and doesn't follow changes of the Compose controls; texts are English only.
+
+## D-044 — "Download first": an ordered priority list that shares by connections · 2026-12-12
+**Decision:** `DownloadPriorityManager` (engine, `priority` package) keeps an ordered list (`config/options/priorityList.json`). The
+first one that downloads gets `DownloadShare.Boosted` (twice the default connections, 16 to 32; a count the user set for that
+download is kept), all other downloads `DownloadShare.Background` (2 connections at first). It starts at once, beyond the limit of
+concurrent downloads, and nothing is paused for it. When it finishes or fails, the next one of the list starts; after a pause by the
+user nothing is started. `PriorityBalancer` raises the others one connection at a time as long as the first one keeps 95 % of its
+best speed, otherwise it halves them and waits a minute. The share is a runtime value in `DownloadJob`, never saved, so the user's
+thread and speed settings are untouched.
+**Reason:** the user chose "the others go on slowly". On a full line connections get about equal parts, and unlike speed limits they
+leave nothing unused when the server of the first one is the slow part.
+**Limits:** yt-dlp reads its connections only when it starts; torrents behind a priority download get a speed limit instead; a
+download that starts retrying while boosted loses the extra connections; total speed doesn't rise.

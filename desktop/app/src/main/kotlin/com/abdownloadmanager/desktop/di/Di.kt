@@ -202,6 +202,24 @@ val downloaderModule = module {
             )
         )
     }
+    // MyIDM: "download first" (D-044)
+    single {
+        com.abdownloadmanager.desktop.priority.PriorityListStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().optionsDir.resolve("priorityList.json").toFile(),
+                com.abdownloadmanager.desktop.priority.PriorityListData.json,
+                { com.abdownloadmanager.desktop.priority.PriorityListData() },
+            )
+        )
+    }
+    single {
+        ir.amirab.downloader.priority.DownloadPriorityManager(
+            downloadManager = get(),
+            manualDownloadQueue = get(),
+            scope = get(),
+            storedItems = get<com.abdownloadmanager.desktop.priority.PriorityListStorage>().downloads,
+        )
+    }
     // MyIDM: floating progress widget (D-043)
     single {
         com.abdownloadmanager.desktop.progresswidget.ProgressWidgetOptionsStorage(
@@ -213,7 +231,7 @@ val downloaderModule = module {
         )
     }
     single {
-        com.abdownloadmanager.desktop.progresswidget.ProgressWidgetManager(get(), get(), get(), get(), get())
+        com.abdownloadmanager.desktop.progresswidget.ProgressWidgetManager(get(), get(), get(), get(), get(), get())
     }
     // MyIDM: download buttons on page items (D-040)
     single {
