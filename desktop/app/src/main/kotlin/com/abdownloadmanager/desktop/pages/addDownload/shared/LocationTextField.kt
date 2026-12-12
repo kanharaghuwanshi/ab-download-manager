@@ -155,7 +155,7 @@ private fun LocationOptionsDialog(
                                 myStringResource(Res.string.download_location),
                                 modifier = Modifier.weight(1f),
                                 fontSize = myTextSizes.lg,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
                             Spacer(Modifier.width(8.dp))
                             MyIcon(
@@ -192,7 +192,7 @@ private fun LocationOptionsDialog(
                             Text(
                                 text = myStringResource(Res.string.history),
                                 fontSize = myTextSizes.base,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                             Column(

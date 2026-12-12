@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.home.sections
 
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -427,7 +428,7 @@ private fun ProgressAndPercent(
             myColors.errorGradient
         }
 
-        DownloadProgressStatus.Paused, DownloadProgressStatus.Added -> myColors.warningGradient
+        DownloadProgressStatus.Paused, DownloadProgressStatus.Added -> SolidColor(myColors.onBackground / 0.35f)
         DownloadProgressStatus.CreatingFile -> myColors.infoGradient
         DownloadProgressStatus.Resuming -> myColors.infoGradient
         DownloadProgressStatus.Downloading -> myColors.primaryGradient
@@ -475,19 +476,19 @@ private fun ProgressStatus(
     Box(
         Modifier
             .fillMaxWidth()
+            .height(4.dp)
             .clip(CircleShape)
-            .border(Dp.Hairline, myColors.onSurface / 0.1f, CircleShape)
-            .background(myColors.surface)
+            .background(myColors.onBackground / 0.1f)
     ) {
         if (percent != null) {
             val w = (percent / 100f).coerceIn(0f..1f)
             Spacer(
                 Modifier
-                    .height(5.dp)
+                    .height(4.dp)
                     .fillMaxWidth(
                         animateFloatAsState(
                             w,
-                            tween(100)
+                            tween(200)
                         ).value
                     )
                     .background(background)

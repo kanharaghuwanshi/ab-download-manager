@@ -154,7 +154,7 @@ private fun PowerActionAlertPage(component: PowerActionComponent) {
                         texts.failed.rememberString()
                     },
                     fontSize = myTextSizes.x3l,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (powerActionError == null) {
                         myColors.warning
                     } else {

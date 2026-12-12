@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.newQueue
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import com.abdownloadmanager.shared.ui.widget.ActionButton
 import com.abdownloadmanager.shared.ui.widget.MyTextField
 import androidx.compose.foundation.layout.*
@@ -45,7 +46,7 @@ fun NewQueue(
                 .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            ActionButton(
+            PrimaryMainActionButton(
                 text = myStringResource(Res.string.add),
                 onClick = {
                     onQueueCreate(name)

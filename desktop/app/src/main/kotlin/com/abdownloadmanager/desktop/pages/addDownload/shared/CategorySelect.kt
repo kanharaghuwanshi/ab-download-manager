@@ -68,7 +68,7 @@ fun CategorySelect(
                 Spacer(Modifier.height(16.dp))
                 Text(
                     myStringResource(Res.string.no_categories_found),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = myTextSizes.lg,
                 )
             }

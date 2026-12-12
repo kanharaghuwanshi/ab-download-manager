@@ -181,7 +181,7 @@ private fun ReactableItem(
                 MyIcon(icon, null, iconModifier)
                 Spacer(Modifier.width(8.dp))
             } else {
-                Spacer(iconModifier)
+                Spacer(if (compact) Modifier.width(26.dp) else iconModifier)
             }
         }
         Text(

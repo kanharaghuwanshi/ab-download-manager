@@ -333,7 +333,7 @@ private fun OnDuplicateStrategySolutionItem(
             Text(
                 title,
                 fontSize = myTextSizes.base,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(4.dp))
             WithContentAlpha(0.7f) {

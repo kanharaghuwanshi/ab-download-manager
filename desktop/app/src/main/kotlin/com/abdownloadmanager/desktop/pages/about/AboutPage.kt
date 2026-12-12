@@ -42,7 +42,6 @@ fun AboutPage(
     onRequestShowTranslators: () -> Unit,
 ) {
     Box {
-        BackgroundEffects()
         RenderAppInfo(
             modifier = Modifier,
             onRequestShowOpenSourceLibraries = onRequestShowOpenSourceLibraries,
@@ -62,32 +61,19 @@ private fun AppIconAndVersion(
             vertical = 8.dp,
         )
     ) {
-        val shape = RoundedCornerShape(16.dp)
         Image(
             MyIcons.appIcon.rememberPainter(),
             null,
-            Modifier
-                .shadow(12.dp, shape, spotColor = myColors.primary)
-                .clip(shape)
-                .border(
-                    1.dp,
-                    Brush.linearGradient(
-                        listOf(myColors.primary, myColors.secondary)
-                    ),
-                    shape
-                )
-                .background(myColors.surface)
-                .padding(16.dp)
-                .size(52.dp)
+            Modifier.padding(top = 12.dp).size(56.dp)
         )
         Spacer(Modifier.size(16.dp))
         Column(
-            horizontalAlignment = Alignment.Start
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 AppInfo.displayName,
                 fontSize = myTextSizes.lg,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(2.dp))
             WithContentAlpha(0.75f) {
@@ -99,6 +85,7 @@ private fun AppIconAndVersion(
                         )
                     ),
                     fontSize = myTextSizes.base,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 // MyIDM: credit the upstream project (D-037)
                 Text("Based on AB Download Manager", fontSize = myTextSizes.sm)
@@ -156,7 +143,7 @@ private fun RenderAppInfo(
             Modifier
                 .fillMaxHeight()
                 .width(1.dp)
-                .background(myColors.onBackground.copy(0.15f))
+                .background(myColors.onBackground / 0.08f)
         )
         Column(
             Modifier.weight(1f)
@@ -318,7 +305,7 @@ private fun AboutPageListItemButton(
             Text(
                 title.rememberString(),
                 fontSize = myTextSizes.base,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(2.dp))
             Text(description.rememberString())

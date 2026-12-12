@@ -92,10 +92,7 @@ internal fun QueuesSection(
     val (isExpanded, setExpanded) = remember { mutableStateOf(true) }
     Column(
         modifier
-            .padding(start = 16.dp)
-            .clip(clipShape)
-            .border(1.dp, myColors.surface, clipShape)
-            .padding(1.dp),
+            .padding(start = 8.dp),
     ) {
         ExpandableItem(
             isExpanded = isExpanded,
@@ -108,6 +105,8 @@ internal fun QueuesSection(
             header = {
                 Box(
                     Modifier
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .clip(myShapes.defaultRounded)
                         .height(IntrinsicSize.Max)
                         .clickable(
                             onClick = {
@@ -116,8 +115,8 @@ internal fun QueuesSection(
                         )
                 ) {
                     Row(
-                        Modifier.padding(vertical = 4.dp)
-                            .padding(start = 16.dp)
+                        Modifier.padding(vertical = 2.dp)
+                            .padding(start = 8.dp)
                             .padding(end = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -127,12 +126,12 @@ internal fun QueuesSection(
                                 null,
                                 Modifier.size(mySpacings.iconSize)
                             )
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
                                 myStringResource(Res.string.queues),
                                 Modifier.weight(1f),
                                 fontWeight = FontWeight.Normal,
-                                fontSize = myTextSizes.lg,
+                                fontSize = myTextSizes.base,
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 1,
                             )
@@ -210,9 +209,11 @@ private fun QueueFilterItem(
                 onDragDone = { isDraggingOnMe = false },
                 onItemsDropped = onItemsDroppedInQueue,
             )
+            .padding(horizontal = 4.dp, vertical = 1.dp)
+            .clip(myShapes.defaultRounded)
             .background(
                 if (isSelected) {
-                    myColors.onBackground / 0.05f
+                    myColors.onBackground / 0.08f
                 } else Color.Transparent
             )
             .ifThen(isDraggingOnMe) {
@@ -252,8 +253,8 @@ private fun QueueFilterItem(
         }
         Row(
             Modifier
-                .padding(start = 24.dp)
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(start = 22.dp)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WithContentAlpha(if (isSelected) 1f else 0.75f) {
@@ -262,12 +263,12 @@ private fun QueueFilterItem(
                     null,
                     Modifier.size(mySpacings.iconSize)
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     queueModel.name,
                     Modifier.weight(1f),
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    fontSize = myTextSizes.lg,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                    fontSize = myTextSizes.base,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
@@ -284,27 +285,6 @@ private fun QueueFilterItem(
                     color = counterColor
                 )
             }
-        }
-        AnimatedVisibility(
-            isSelected,
-            modifier = Modifier.align(Alignment.CenterStart),
-            enter = scaleIn(),
-            exit = scaleOut(),
-        ) {
-            Spacer(
-                Modifier
-                    .height(16.dp)
-                    .width(3.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 0.dp,
-                            bottomStart = 0.dp,
-                            bottomEnd = 12.dp,
-                            topEnd = 12.dp,
-                        )
-                    )
-                    .background(myColors.primary)
-            )
         }
     }
 }

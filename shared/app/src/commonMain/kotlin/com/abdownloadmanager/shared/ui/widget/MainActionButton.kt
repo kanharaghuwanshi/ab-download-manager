@@ -13,7 +13,7 @@ import com.abdownloadmanager.shared.util.ui.myColors
 @Composable
 fun PrimaryMainActionButton(
     text: String,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,

@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import com.abdownloadmanager.desktop.window.custom.CustomWindow
 import com.abdownloadmanager.desktop.window.custom.rememberWindowController
 import com.abdownloadmanager.shared.util.ui.widget.MyIcon
@@ -73,11 +74,11 @@ fun ConfirmDialog(
             Row(
                 Modifier
                     .weight(1f)
-                    .padding(8.dp),
+                    .padding(12.dp),
             ) {
                 val color = when (type) {
-                    ConfirmDialogType.Error -> myColors.info
-                    ConfirmDialogType.Info -> myColors.warning
+                    ConfirmDialogType.Error -> myColors.error
+                    ConfirmDialogType.Info -> myColors.info
                     ConfirmDialogType.Success -> myColors.success
                     ConfirmDialogType.Warning -> myColors.warning
                 }
@@ -85,15 +86,15 @@ fun ConfirmDialog(
                     icon = MyIcons.info,
                     tint = color,
                     modifier = Modifier
-                        .padding(16.dp)
-                        .requiredSize(36.dp),
+                        .padding(start = 8.dp, end = 12.dp, top = 2.dp)
+                        .requiredSize(20.dp),
                     contentDescription = null,
                 )
                 Column {
                     Text(
                         title.rememberString(),
-                        fontSize = myTextSizes.xl,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = myTextSizes.lg,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -118,7 +119,7 @@ fun ConfirmDialog(
                     LaunchedEffect(Unit) {
                         confirmFocusRequester.requestFocus()
                     }
-                    ActionButton(
+                    PrimaryMainActionButton(
                         myStringResource(Res.string.ok),
                         onClick = onConfirm,
                         modifier = Modifier.focusRequester(confirmFocusRequester)

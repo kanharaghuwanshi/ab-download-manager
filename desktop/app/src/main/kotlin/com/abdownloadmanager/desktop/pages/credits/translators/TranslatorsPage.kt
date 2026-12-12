@@ -79,7 +79,7 @@ private fun ContributionNotice(
                 myStringResource(Res.string.translators_page_thanks),
                 modifier = Modifier,
                 fontSize = myTextSizes.lg,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(
                 Modifier
@@ -97,7 +97,7 @@ private fun ContributionNotice(
                     Text(
                         myStringResource(Res.string.translators_contribute_title),
                         fontSize = myTextSizes.lg,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(

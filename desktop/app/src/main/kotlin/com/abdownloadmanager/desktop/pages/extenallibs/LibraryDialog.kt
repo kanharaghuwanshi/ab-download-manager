@@ -169,7 +169,7 @@ private fun LibraryNameAndVersion(
         Row {
             Text(
                 "$nameWithVersion",
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = myTextSizes.base,
             )
         }

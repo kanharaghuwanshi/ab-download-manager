@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.checksum
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -156,7 +157,7 @@ private fun Actions(
             }
             Spacer(Modifier.weight(1f))
             Row {
-                ActionButton(
+                PrimaryMainActionButton(
                     myStringResource(Res.string.start),
                     onClick = component::onRequestStartCheck,
                     enabled = !uiState.isChecking

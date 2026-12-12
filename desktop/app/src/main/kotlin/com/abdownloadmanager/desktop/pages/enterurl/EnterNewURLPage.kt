@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.enterurl
 
+import com.abdownloadmanager.shared.ui.widget.PrimaryMainActionButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -211,7 +212,7 @@ private fun rememberDownloaderSelectionItemString(
 private fun Actions(
     component: DesktopEnterNewURLComponent,
 ) {
-    ActionButton(
+    PrimaryMainActionButton(
         myStringResource(Res.string.ok),
         enabled = component.canAdd.collectAsState().value,
         onClick = {
