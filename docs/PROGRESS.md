@@ -703,3 +703,15 @@ zip 1.5.3 reused. GitHub release https://github.com/kanharaghuwanshi/myidm/relea
 installed or checked (signature and contents included). What was tried while developing is in the Phase 14 entry above.
 
 **Next session should start with:** install `.4` from Explorer over `.3`, then the checklist in RELEASE.md section 4.
+
+## 2026-12-12 — Phase 15: UI redesign (branch `phase-15/ui-redesign` in the app and the extension, not merged)
+**Done:** shared flat design system for the desktop app; add download, progress and completed popups; "other downloads" with
+drag-and-drop priority in the progress popup, reused in the Priority List window; widget that grows into one card (all five
+templates); main window and all dialogs; extension 1.6.0 with shadcn/ui (popup, options, media list, page buttons). See D-045.
+**Checked:** `DownloadPriorityTest` (new test for `insertBefore`), desktop and Android compile, Chrome and Firefox builds. Screenshots
+of the running app: home, menus, add (single, multiple), progress with drag, completed, priority list, queues, settings, per host,
+batch, enter URL, edit, category, about, widget closed/open in all templates (dark), several in light. Extension in a throwaway
+Chrome: popup, options, page-button e2e and HLS media e2e against a mock app.
+**Not checked:** Android on a device, checksum/updater/power action/error windows in the running app, right-to-left languages, UI scales
+other than 100 %, several monitors, Firefox and Edge at runtime, the selection popup on pages, the widget's CPU use after the change.
+**Next:** user feedback, then merge, release and update the website's screenshots.

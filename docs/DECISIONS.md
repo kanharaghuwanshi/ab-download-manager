@@ -365,3 +365,18 @@ thread and speed settings are untouched.
 leave nothing unused when the server of the first one is the slow part.
 **Limits:** yt-dlp reads its connections only when it starts; torrents behind a priority download get a speed limit instead; a
 download that starts retrying while boosted loses the extra connections; total speed doesn't rise.
+
+## D-045 — One flat design for the whole desktop app; shadcn/ui in the extension · 2026-12-12
+**Decision:** `LocalCompactControls` (D-042) is now on for the whole desktop app. It is provided once, together with
+`MyColors.flat` (gradients become one solid accent) and `FlatIndication` (quiet hover/press tint instead of the ripple), in
+`PlatformThemeDefinitions.desktop.kt`. New building blocks are in `shared/ui/widget/compact/FlatControls.kt` (buttons, badge,
+progress, card, tabs). Android doesn't provide any of it and keeps its look. Popups are moved into the window instead of being cut.
+**Priority list:** one composable, `PriorityDownloadList`, shows all unfinished downloads in the progress popup and in the Priority
+List window. Dropping a row calls `DownloadPriorityManager.insertBefore(id, before)`: an id, not an index, because the list can
+change while the user drags and the popup doesn't show the current download.
+**Floating widget (replaces the separate list of D-043):** the window always has the size of the opened card; opening only draws.
+Resizing a transparent window while it grows upwards flickers, and what isn't drawn lets clicks through.
+**Extension:** real shadcn/ui components (Radix, Tailwind 3 tokens, light and dark by the browser's setting); daisyUI is removed.
+The media list on pages moved into a shadow root, and names from the page are now set as text, not as HTML.
+**Costs:** more upstream files differ (all dialogs, the progress page), new texts are English only, and the opened widget's window
+needs about 1 MB more memory.

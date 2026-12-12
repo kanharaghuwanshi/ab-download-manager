@@ -209,7 +209,8 @@ class ProgressWidgetManager(
                 // what is finished or removed isn't in the list any more
                 kept.update { kept -> (kept + failed).filterTo(HashSet()) { id -> all.any { it.id == id } } }
             }
-            val shown = all.filter { it.status is DownloadJobStatus.IsActive || it.id in kept.value }.sortedBy { it.dateAdded }
+            val shown = all.filter { it.status is DownloadJobStatus.IsActive || it.id in kept.value }
+                .sortedWith(compareBy({ priority.items.value.indexOf(it.id).takeIf { place -> place >= 0 } ?: Int.MAX_VALUE }, { it.dateAdded }))
             if (shown.isEmpty()) {
                 // not measured yet
                 delay(200)

@@ -213,6 +213,12 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - [x] "Download First": priority list, the first one gets most of the connections (D-044).
 - Later: progress on the taskbar button, download history with statistics.
 
+### Phase 15 — UI redesign `[in review]` (2026-12-12, branch `phase-15/ui-redesign`, not merged)
+- [x] Flat design system as the default of the desktop app (D-045).
+- [x] Popups, priority list in the progress popup, widget as one growing card, all other windows.
+- [x] Extension 1.6.0: shadcn/ui instead of daisyUI.
+- [ ] User review, merge, release.
+
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,
 build, smoke-test, merge. Keep our code in new files/packages where possible to keep conflicts small.
