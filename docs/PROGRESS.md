@@ -715,3 +715,16 @@ Chrome: popup, options, page-button e2e and HLS media e2e against a mock app.
 **Not checked:** Android on a device, checksum/updater/power action/error windows in the running app, right-to-left languages, UI scales
 other than 100 %, several monitors, Firefox and Edge at runtime, the selection popup on pages, the widget's CPU use after the change.
 **Next:** user feedback, then merge, release and update the website's screenshots.
+
+## 2026-12-12 — Release v1.11.3-myidm.5 (Phase 15 UI redesign, extension 1.6.0)
+**Done:** `phase-15/ui-redesign` merged to `main` in the app (`25f657a6`) and the extension (`6851b44`), pushed; tag
+`v1.11.3-myidm.5`. Installer 77,690,468 bytes (SHA-256 `4aa4e0d8…8724`), zip 90,083,597 (`4d567ec9…675c`), APK 13,464,614
+(`9592a539…9ab8`), extension zip 1.6.0 246,462 (`5b174287…b4c0`). GitHub release
+https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.5; website updated.
+
+**Tested:** all engine tests and the phone page tests pass; the packaged app from the zip started with a separate data folder and
+downloaded a file correctly; APK signature and app id; extension version in the zip.
+**Not tested:** installing over the previous version, the installer itself, native messaging with the new extension, the APK on a phone.
+The website still shows screenshots of the old design.
+
+**Next session should start with:** install `.5` from Explorer, reload the extension, RELEASE.md section 4, new website screenshots.
