@@ -163,7 +163,7 @@ class RemoteServerTest {
     fun busyPortIsReportedAndStopWorks() {
         ServerSocket(port, 50, java.net.InetAddress.getByName("127.0.0.1")).use {
             start()
-            assertIs<RemoteServerStatus.Failed>(server.status.value)
+            assertIs<RemoteServerStatus.PortInUse>(server.status.value)
         }
         start()
         assertIs<RemoteServerStatus.Running>(server.status.value)
@@ -174,6 +174,30 @@ class RemoteServerTest {
             fail("server still answers after stop")
         } catch (_: java.io.IOException) {
             // refused: expected
+        }
+    }
+
+    /** a busy port must only show up in the status: an uncaught exception opens the app's crash window */
+    @Test
+    fun busyPortIsReportedWithoutUncaughtException() {
+        val uncaught = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
+        try {
+            ServerSocket(port, 50, java.net.InetAddress.getByName("127.0.0.1")).use {
+                start()
+                Thread.sleep(500)
+                val status = assertIs<RemoteServerStatus.PortInUse>(server.status.value)
+                assertEquals(port, status.port)
+                assertTrue(status.freePort != null && status.freePort != port)
+            }
+            assertEquals(emptyList<Throwable>(), uncaught.toList())
+            // the port is free again: the same settings work now
+            start()
+            assertIs<RemoteServerStatus.Running>(server.status.value)
+            assertEquals(200, call("/api/state").statusCode())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(previous)
         }
     }
 }

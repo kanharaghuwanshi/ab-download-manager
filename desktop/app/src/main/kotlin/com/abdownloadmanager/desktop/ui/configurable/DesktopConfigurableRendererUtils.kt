@@ -30,7 +30,7 @@ import ir.amirab.util.ifThen
 @Composable
 fun <T> TitleAndDescription(
     cfg: Configurable<T>,
-    modifier: Modifier = Modifier.padding(8.dp),
+    modifier: Modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
     describe: Boolean = true,
 ) {
     val enabled = isConfigEnabled()

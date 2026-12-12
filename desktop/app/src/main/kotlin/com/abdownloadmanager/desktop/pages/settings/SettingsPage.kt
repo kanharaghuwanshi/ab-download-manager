@@ -12,6 +12,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
@@ -182,7 +187,13 @@ fun SettingsPage(
             ) {
                 sideBarWidth = (sideBarWidth + it).coerceIn(150.dp..300.dp)
             }
-            AnimatedContent(currentConfigurables) { configurableGroups ->
+            AnimatedContent(
+                currentConfigurables,
+                // MyIDM: the default fades out first and scales, which reads as a flicker
+                transitionSpec = {
+                    (fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 40 }) togetherWith fadeOut(tween(90))
+                },
+            ) { configurableGroups ->
                 val scrollState = rememberScrollState()
                 val scrollbarAdapter = rememberScrollbarAdapter(scrollState)
                 Row {
@@ -194,16 +205,18 @@ fun SettingsPage(
                                 horizontal = 8.dp,
                                 vertical = 8.dp
                             ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         for (cfgGroup in configurableGroups) {
                             RenderConfigurableGroup(
                                 cfgGroup,
                                 Modifier,
                                 itemPadding = PaddingValues(
-                                    vertical = 8.dp,
-                                    horizontal = 16.dp
-                                )
+                                    vertical = 3.dp,
+                                    horizontal = 8.dp
+                                ),
+                                spaceBy = 0.dp,
+                                showDividers = true,
                             )
                         }
                     }

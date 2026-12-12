@@ -319,3 +319,12 @@ is in Settings > Browser Integration.
 the extension only marks where the request came from. A separate options file keeps upstream's settings model untouched.
 **Costs:** sites that change their markup may lose the buttons; on YouTube a `<video>` gets a button only in the player of a video
 page; buttons are always visible (semi-transparent), which some pages may find busy.
+
+## D-041 — Windows fade in through native opacity; a taken port is a message, not a crash · 2026-12-12
+**Decision:** `CustomWindow` uses Compose's `SwingWindow` (v2) instead of `Window` to prepare the native window before it is shown:
+themed background and opacity 0, then a 160 ms fade to opaque (`SmoothWindowOpening.kt`). Only on Windows and only while the window
+is undecorated (our builds run on the Oracle JDK; with the JetBrains Runtime windows are decorated and open as before). Ktor servers
+(phone page and browser integration) are started in a scope of their own with an exception handler, because a taken port makes
+Ktor both throw from `start` and fail a root coroutine, which the app showed as a crash window.
+**Reason:** every window popped in abruptly after the ~0.25 s it takes to create; one shared place fixes all of them.
+**Costs:** creating the window still takes that time (Compose/Direct3D), the fade only hides the pop; closing is not animated.

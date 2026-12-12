@@ -376,9 +376,11 @@ private fun RenderQueueConfig(
                     cfgGroup,
                     Modifier,
                     itemPadding = PaddingValues(
-                        vertical = 8.dp,
-                        horizontal = 16.dp
+                        vertical = 3.dp,
+                        horizontal = 8.dp
                     ),
+                    spaceBy = 0.dp,
+                    showDividers = true,
                 )
             }
         }

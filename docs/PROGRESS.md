@@ -661,3 +661,24 @@ then merge both `phase-13/page-buttons` branches to `main`.
 
 **Next session should start with:**
 Ask the user to install `.3` (from Explorer) and reload the extension, then try the page buttons on YouTube and the window's checkbox.
+
+## 2026-12-12 — UI polish: window opening, port in use, compact settings
+**Branch:** `phase-14/ui-polish` (not merged, not released).
+
+**Asked by the user:** no flicker when Settings (and other windows) open, a friendly message instead of the error when the phone
+access address/port is already taken, whether the app runs in development mode, less vertical space between settings.
+
+**Done:**
+- All `CustomWindow`s fade in (D-041); Settings pages change with a short cross-fade.
+- `RemoteServerStatus.PortInUse` with a nearby free port; Phone Access shows a message and "Use port N" in place of the QR code; the
+  port is applied 500 ms after the last change. Browser integration's dialog explains a taken port in plain words.
+- Settings and Queues: smaller paddings and thin dividers (`RenderConfigurableGroup(showDividers = true)`; Android unchanged).
+- Development mode: the installed app was already in production mode (`app.debug=false`, packaged exe); nothing to change.
+
+**Tested:** new test `busyPortIsReportedWithoutUncaughtException` (failed before the fix with the uncaught `BindException`);
+`:integration:remote:test`. App run from the classes with a separate data folder: opacity/content sampled while Settings and Queues
+open (fade 0 -> opaque, no other colour in between), both port clashes, "Use port N", Settings and Queues pages looked at.
+
+**Not tested:** packaged/installed build, light theme, other monitors/scales.
+
+**Next session should start with:** merge and release if the user is happy with it.

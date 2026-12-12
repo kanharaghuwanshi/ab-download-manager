@@ -629,7 +629,14 @@ class AppComponent(
                         sendDialogNotification(
                             title = Res.string.cant_run_browser_integration.asStringSource(),
                             type = MessageDialogType.Error,
-                            description = it.throwable.localizedMessage.asStringSource()
+                            // MyIDM: plain words for a taken port
+                            description = if (generateSequence(it.throwable) { e -> e.cause }.any { e -> e is java.net.BindException }) {
+                                ("Port ${appRepository.apiPort.value} is already in use, maybe by another app or by Phone Access. " +
+                                        "Browser integration was turned off: choose another port in " +
+                                        "Settings > Browser Integration and turn it on again.").asStringSource()
+                            } else {
+                                (it.throwable.localizedMessage ?: it.throwable.toString()).asStringSource()
+                            }
                         )
                     }
 
