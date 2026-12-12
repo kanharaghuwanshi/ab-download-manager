@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.CompactTab
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import ir.amirab.util.compose.IconSource
 import com.abdownloadmanager.shared.util.ui.widget.MyIcon
 import com.abdownloadmanager.shared.util.ui.myColors
@@ -37,6 +39,10 @@ fun MyTab(
     title: StringSource,
     selectionBackground: Color = myColors.surface,
 ) {
+    if (LocalCompactControls.current) {
+        CompactTab(selected, onClick, icon, title)
+        return
+    }
     WithContentAlpha(
         if (selected) 1f else 0.75f
     ) {

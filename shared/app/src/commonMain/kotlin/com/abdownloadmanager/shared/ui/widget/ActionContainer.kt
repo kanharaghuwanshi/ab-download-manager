@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import androidx.compose.ui.graphics.Color
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -22,12 +24,12 @@ fun ActionContainer(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / if (LocalCompactControls.current) 0.08f else 0.15f)
         )
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
+                .background(if (LocalCompactControls.current) Color.Transparent else myColors.surface / 0.5f)
                 .padding(contentPadding),
         ) {
             content()

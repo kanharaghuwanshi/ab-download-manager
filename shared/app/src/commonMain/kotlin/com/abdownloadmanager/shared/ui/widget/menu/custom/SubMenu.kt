@@ -1,5 +1,8 @@
 package com.abdownloadmanager.shared.ui.widget.menu.custom
 
+import androidx.compose.foundation.layout.heightIn
+import com.abdownloadmanager.shared.ui.widget.compact.fadeInOnShow
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,14 +96,15 @@ fun SubMenu(
         val shape = LocalMenuBoxClip.current
         Column(
             Modifier
-                .shadow(24.dp)
+                .fadeInOnShow()
+                .shadow(if (LocalCompactControls.current) 8.dp else 24.dp, shape)
 //                .verticalScroll(rememberScrollState())
                 .clip(shape)
                 .width(IntrinsicSize.Max)
                 .widthIn(120.dp)
-                .border(1.dp, myColors.surface, shape)
+                .border(1.dp, if (LocalCompactControls.current) myColors.menuBorderColor else myColors.surface, shape)
                 .background(myColors.menuGradientBackground)
-                .padding(horizontal = 0.dp, vertical = 0.dp)
+                .padding(if (LocalCompactControls.current) 4.dp else 0.dp)
         ) {
             header?.invoke()
             for (menuItem in subMenu) {
@@ -138,10 +142,11 @@ private fun ReactableItem(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     extraContent: @Composable () -> Unit = {},
 ) {
-    val iconModifier = Modifier.size(16.dp)
+    val compact = LocalCompactControls.current
+    val iconModifier = Modifier.size(if (compact) 14.dp else 16.dp)
     val title by item.title.collectAsState()
     val icon by item.icon.collectAsState()
-    val itemPadding = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+    val itemPadding = if (compact) Modifier.heightIn(28.dp).padding(horizontal = 6.dp, vertical = 5.dp) else Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isEnabled = (item as? MenuItem.HasEnable)
         ?.isEnabled
@@ -151,10 +156,11 @@ private fun ReactableItem(
         modifier
             .ifThen(!isEnabled) { alpha(0.5f) }
             .hoverable(interactionSource)
+            .ifThen(compact) { clip(RoundedCornerShape(4.dp)) }
             .background(
                 when {
                     (isHovered && isEnabled) || isSelected -> {
-                        myColors.surface
+                        if (compact) myColors.onSurface / 0.08f else myColors.surface
                     }
 
                     else -> {
@@ -218,6 +224,7 @@ private fun RenderMenuItem(
             MenuItem.Separator -> {
                 Spacer(
                     Modifier
+                        .ifThen(LocalCompactControls.current) { padding(vertical = 4.dp) }
                         .fillMaxWidth()
                         .height(1.dp)
                         .background(myColors.onSurface / 5)
@@ -330,8 +337,8 @@ private fun RenderShortcutStroke(shortcutStroke: PlatformKeyStroke) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            val shape = RoundedCornerShape(10)
-            WithContentColor(myColors.onBackground) {
+            val shape = RoundedCornerShape(4.dp)
+            WithContentColor(myColors.onBackground / if (LocalCompactControls.current) 0.6f else 1f) {
                 Text(
                     modifiers.joinToString("+"),
                     Modifier

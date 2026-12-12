@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.configurable
 
+import com.abdownloadmanager.shared.ui.widget.compact.fadeInOnShow
+import com.abdownloadmanager.shared.ui.widget.compact.compactBorderColor
 import com.abdownloadmanager.shared.util.ui.WithContentAlpha
 import com.abdownloadmanager.shared.util.ui.WithContentColor
 import com.abdownloadmanager.shared.util.ui.widget.MyIcon
@@ -127,7 +129,7 @@ fun <T> RenderSpinner(
                     alpha(0.5f)
                 }
                 .background(if (compact) compactControlBackground else myColors.surface)
-                .border(borderWidth, if (compact) Color.Transparent else borderColor, shape)
+                .border(borderWidth, if (compact) compactBorderColor else borderColor, shape)
                 .heightIn(mySpacings.thumbSize)
                 .clickable(enabled = enabled) {
                     isOpen = true
@@ -184,7 +186,7 @@ fun <T> RenderSpinner(
                         itemToBeIndicated = -1
                     }
                 }
-                Box {
+                Box(Modifier.fadeInOnShow()) {
                     val scrollState = rememberScrollState()
                     Column(
                         Modifier

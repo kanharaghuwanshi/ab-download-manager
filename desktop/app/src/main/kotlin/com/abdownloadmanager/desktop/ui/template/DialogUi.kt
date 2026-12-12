@@ -47,14 +47,13 @@ fun DialogFooter(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(myColors.onBackground / 0.15f)
+                .background(myColors.onBackground / 0.08f)
         )
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(myColors.surface / 0.5f)
                 .padding(horizontal = 16.dp)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 10.dp),
         ) {
             content()
         }

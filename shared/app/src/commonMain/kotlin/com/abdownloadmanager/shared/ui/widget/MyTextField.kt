@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import androidx.compose.animation.core.tween
+import com.abdownloadmanager.shared.ui.widget.compact.compactBorderColor
 import com.abdownloadmanager.shared.util.ui.LocalContentColor
 import com.abdownloadmanager.shared.util.ui.LocalTextStyle
 import com.abdownloadmanager.shared.util.ui.myColors
@@ -54,7 +56,7 @@ fun MyTextField(
     contentColor: Color = myColors.getContentColorFor(background).takeIf { it.isSpecified }
         ?: LocalContentColor.current,
     focusedBorderColor: Color = myColors.primary,
-    borderColor: Color = if (LocalCompactControls.current) Color.Transparent else myColors.onBackground / 0.1f,
+    borderColor: Color = if (LocalCompactControls.current) compactBorderColor else myColors.onBackground / 0.1f,
     shape: Shape = myShapes.defaultRounded,
     textPadding: PaddingValues = PaddingValues(8.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -105,7 +107,8 @@ fun MyTextField(
                 1.dp,
                 animateColorAsState(
                     if (isFocused) focusedBorderColor
-                    else borderColor
+                    else borderColor,
+                    tween(140),
                 ).value,
                 shape
             )

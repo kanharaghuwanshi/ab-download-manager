@@ -1,5 +1,7 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import ir.amirab.util.ifThen
@@ -39,7 +41,7 @@ fun Switch(
             }
             .background(
                 if (compact) {
-                    SolidColor(if (checked) myColors.primary else myColors.onBackground / 0.25f)
+                    SolidColor(animateColorAsState(if (checked) myColors.primary else myColors.onBackground / 0.25f, tween(140)).value)
                 } else if (checked) {
                     myColors.primaryGradient
                 }else {

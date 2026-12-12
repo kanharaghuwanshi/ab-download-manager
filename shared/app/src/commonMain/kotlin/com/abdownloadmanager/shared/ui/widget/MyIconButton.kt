@@ -1,5 +1,8 @@
 package com.abdownloadmanager.shared.ui.widget
 
+import com.abdownloadmanager.shared.ui.widget.compact.compactBorderColor
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -52,11 +55,11 @@ fun IconActionButton(
     requiresAttention: Boolean = false,
     enabled: Boolean = true,
     shape: Shape = myShapes.defaultRounded,
-    backgroundColor: Color = myColors.surface,
-    disabledBackgroundColor: Color = myColors.surface / 0.5f,
+    backgroundColor: Color = if (LocalCompactControls.current) compactControlBackground else myColors.surface,
+    disabledBackgroundColor: Color = if (LocalCompactControls.current) backgroundColor else myColors.surface / 0.5f,
     contentColor: Color = LocalContentColor.current,
-    borderColor: Color = myColors.onBackground / 10,
-    disabledBorderColor: Color = myColors.onBackground / 10,
+    borderColor: Color = if (LocalCompactControls.current) compactBorderColor else myColors.onBackground / 10,
+    disabledBorderColor: Color = if (LocalCompactControls.current) borderColor else myColors.onBackground / 10,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     automaticMirrorIcon: Boolean = true,
     iconSize: Dp = mySpacings.iconSize,
