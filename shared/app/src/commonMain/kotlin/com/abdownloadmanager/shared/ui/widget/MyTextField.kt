@@ -38,8 +38,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
 import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import com.abdownloadmanager.shared.util.ui.theme.mySpacings
+import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 
 @Composable
 fun MyTextField(
@@ -47,11 +50,11 @@ fun MyTextField(
     onTextChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier,
-    background: Color = myColors.surface,
+    background: Color = if (LocalCompactControls.current) compactControlBackground else myColors.surface,
     contentColor: Color = myColors.getContentColorFor(background).takeIf { it.isSpecified }
         ?: LocalContentColor.current,
     focusedBorderColor: Color = myColors.primary,
-    borderColor: Color = myColors.onBackground / 0.1f,
+    borderColor: Color = if (LocalCompactControls.current) Color.Transparent else myColors.onBackground / 0.1f,
     shape: Shape = myShapes.defaultRounded,
     textPadding: PaddingValues = PaddingValues(8.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -69,6 +72,9 @@ fun MyTextField(
     val fm = LocalFocusManager.current
     val isFocused by interactionSource.collectIsFocusedAsState()
 
+    val compact = LocalCompactControls.current
+    val textPadding = if (compact) PaddingValues(horizontal = 10.dp, vertical = 6.dp) else textPadding
+    val fontSize = if (compact) fontSize.takeOrElse { myTextSizes.base } else fontSize
     val textSize = fontSize.takeOrElse { LocalTextStyle.current.fontSize }
     Row(
         modifier

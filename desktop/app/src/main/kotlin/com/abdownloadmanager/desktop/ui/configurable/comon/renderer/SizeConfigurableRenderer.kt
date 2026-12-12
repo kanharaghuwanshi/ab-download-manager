@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import androidx.compose.ui.unit.TextUnit
+import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.shared.ui.configurable.RenderSpinner
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
@@ -98,8 +101,8 @@ object SizeConfigurableRenderer : ConfigurableRenderer<SizeConfigurable> {
             value = {
                 Row(
                     Modifier
-                        .padding(vertical = 8.dp)
-                        .width(200.dp)
+                        .padding(vertical = if (LocalCompactControls.current) 0.dp else 8.dp)
+                        .width(if (LocalCompactControls.current) 220.dp else 200.dp)
                 ) {
                     val range = remember(cfg.range, currentUnit) {
                         val converter = currentUnit.asConverterConfig()
@@ -141,7 +144,7 @@ object SizeConfigurableRenderer : ConfigurableRenderer<SizeConfigurable> {
                                 }
                             }
                         }
-                        Text(prettified)
+                        Text(prettified, fontSize = if (LocalCompactControls.current) myTextSizes.base else TextUnit.Unspecified)
                     }
                 }
             }

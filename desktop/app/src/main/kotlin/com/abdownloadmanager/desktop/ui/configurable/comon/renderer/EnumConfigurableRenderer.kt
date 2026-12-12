@@ -9,6 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
+import androidx.compose.ui.unit.TextUnit
+import com.abdownloadmanager.desktop.ui.configurable.configSpinnerMinWidth
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.shared.ui.configurable.RenderSpinner
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
@@ -46,13 +50,16 @@ object EnumConfigurableRenderer : ConfigurableRenderer<EnumConfigurable<Any>> {
                             setValue(it)
                         },
                         valueToString = cfg.valueToString,
-                        modifier = Modifier.widthIn(min = 160.dp),
+                        modifier = Modifier.widthIn(min = configSpinnerMinWidth()),
                         enabled = enabled,
                         render = {
                             val itemTitle = remember(cfg, it) {
                                 cfg.itemTitle(it)
                             }
-                            Text(itemTitle.rememberString())
+                            Text(
+                                itemTitle.rememberString(),
+                                fontSize = if (LocalCompactControls.current) myTextSizes.base else TextUnit.Unspecified,
+                            )
                         })
                 }
             }

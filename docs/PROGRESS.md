@@ -672,13 +672,15 @@ access address/port is already taken, whether the app runs in development mode, 
 - All `CustomWindow`s fade in (D-041); Settings pages change with a short cross-fade.
 - `RemoteServerStatus.PortInUse` with a nearby free port; Phone Access shows a message and "Use port N" in place of the QR code; the
   port is applied 500 ms after the last change. Browser integration's dialog explains a taken port in plain words.
-- Settings and Queues: smaller paddings and thin dividers (`RenderConfigurableGroup(showDividers = true)`; Android unchanged).
+- Settings redesigned flat like the Claude app, with shadcn/ui's design rules, and a search over all pages; the queue config page
+  has the same look (D-042; Android unchanged).
 - Development mode: the installed app was already in production mode (`app.debug=false`, packaged exe); nothing to change.
 
 **Tested:** new test `busyPortIsReportedWithoutUncaughtException` (failed before the fix with the uncaught `BindException`);
 `:integration:remote:test`. App run from the classes with a separate data folder: opacity/content sampled while Settings and Queues
-open (fade 0 -> opaque, no other colour in between), both port clashes, "Use port N", Settings and Queues pages looked at.
+open (fade 0 -> opaque, no other colour in between), both port clashes, "Use port N", every Settings page, search, a select, the proxy dialog and the
+queue config looked at in dark and/or light theme.
 
-**Not tested:** packaged/installed build, light theme, other monitors/scales.
+**Not tested:** packaged/installed build, Android build after the shared UI changes, other monitors/scales.
 
 **Next session should start with:** merge and release if the user is happy with it.

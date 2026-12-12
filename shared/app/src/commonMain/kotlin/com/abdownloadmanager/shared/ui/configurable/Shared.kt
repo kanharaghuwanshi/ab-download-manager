@@ -38,6 +38,12 @@ import androidx.compose.ui.window.PopupProperties
 import com.abdownloadmanager.shared.ui.widget.Help
 import com.abdownloadmanager.shared.ui.widget.rememberMyComponentRectPositionProvider
 import com.abdownloadmanager.shared.util.div
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import com.abdownloadmanager.shared.ui.widget.compact.compactControlBackground
+import androidx.compose.ui.graphics.Color
+import com.abdownloadmanager.shared.util.ui.ProvideTextStyle
+import com.abdownloadmanager.shared.util.ui.LocalTextStyle
+import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 import com.abdownloadmanager.shared.util.ui.MultiplatformVerticalScrollbar
 import com.abdownloadmanager.shared.util.ui.theme.myShapes
 import com.abdownloadmanager.shared.util.ui.theme.mySpacings
@@ -94,8 +100,9 @@ fun <T> RenderSpinner(
 //    minWidth:Dp,
     render: @Composable (T) -> Unit,
 ) {
-    val verticalPadding = 4.dp
-    val horizontalPadding = 4.dp
+    val compact = LocalCompactControls.current
+    val verticalPadding = if (compact) 6.dp else 4.dp
+    val horizontalPadding = if (compact) 10.dp else 4.dp
 
     var isOpen by remember(enabled) { mutableStateOf(false) }
     val shape = myShapes.defaultRounded
@@ -119,8 +126,8 @@ fun <T> RenderSpinner(
                 .ifThen(!enabled) {
                     alpha(0.5f)
                 }
-                .background(myColors.surface)
-                .border(borderWidth, borderColor, shape)
+                .background(if (compact) compactControlBackground else myColors.surface)
+                .border(borderWidth, if (compact) Color.Transparent else borderColor, shape)
                 .heightIn(mySpacings.thumbSize)
                 .clickable(enabled = enabled) {
                     isOpen = true
@@ -140,9 +147,13 @@ fun <T> RenderSpinner(
                     Spacer(
                         Modifier.fillMaxHeight()
                             .padding(vertical = borderWidth)
-                            .width(borderWidth).background(myColors.onBackground / 10)
+                            .width(borderWidth).background(if (compact) Color.Transparent else myColors.onBackground / 10)
                     )
-                    MyIcon(MyIcons.down, null, Modifier.padding(4.dp).size(mySpacings.iconSize))
+                    MyIcon(
+                        MyIcons.down, null,
+                        if (compact) Modifier.padding(end = 8.dp).size(14.dp)
+                        else Modifier.padding(4.dp).size(mySpacings.iconSize)
+                    )
                 }
             }
         }
@@ -209,6 +220,7 @@ fun <T> RenderSpinner(
                             .padding(borderWidth)
                             .clip(shape)
                             .verticalScroll(scrollState)
+                            .ifThen(compact) { padding(4.dp) }
                     ) {
                         WithContentColor(myColors.onSurface) {
                             for ((index, p) in possibleValues.withIndex()) {
@@ -219,6 +231,7 @@ fun <T> RenderSpinner(
                                             .onGloballyPositioned {
                                                 possibleValuePositions[index] = it.positionInParent().y
                                             }
+                                            .ifThen(compact) { clip(shape) }
                                             .ifThen(isIndicating) {
                                                 background(
                                                     myColors.onBackground / 0.05f

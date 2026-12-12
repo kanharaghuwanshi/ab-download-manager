@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import com.abdownloadmanager.desktop.ui.configurable.configSpinnerMinWidth
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.shared.ui.configurable.RenderSpinner
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
@@ -51,7 +53,7 @@ object ThemeConfigurableRenderer : ConfigurableRenderer<ThemeConfigurable> {
                     possibleValues = cfg.possibleValues, value = value, onSelect = {
                         setValue(it)
                     },
-                    modifier = Modifier.widthIn(min = 160.dp),
+                    modifier = Modifier.widthIn(min = configSpinnerMinWidth()),
                     enabled = enabled,
                     valueToString = cfg.valueToString,
                     render = {
@@ -73,10 +75,10 @@ object ThemeConfigurableRenderer : ConfigurableRenderer<ThemeConfigurable> {
                                     .background(
                                         it.color,
                                     )
-                                    .size(16.dp)
+                                    .size(if (LocalCompactControls.current) 14.dp else 16.dp)
                             )
-                            Spacer(Modifier.width(16.dp))
-                            Text(cfg.describe(it).rememberString(), fontSize = myTextSizes.lg)
+                            Spacer(Modifier.width(if (LocalCompactControls.current) 8.dp else 16.dp))
+                            Text(cfg.describe(it).rememberString(), fontSize = if (LocalCompactControls.current) myTextSizes.base else myTextSizes.lg)
                         }
                     })
             }

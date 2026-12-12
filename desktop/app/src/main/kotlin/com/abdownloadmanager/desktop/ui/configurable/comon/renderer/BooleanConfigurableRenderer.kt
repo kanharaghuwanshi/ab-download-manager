@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableUiProps
@@ -32,7 +33,8 @@ object BooleanConfigurableRenderer : ConfigurableRenderer<BooleanConfigurable> {
                 TitleAndDescription(cfg)
             },
             value = {
-                when (cfg.renderMode) {
+                val renderMode = if (LocalCompactControls.current) BooleanConfigurable.RenderMode.Switch else cfg.renderMode
+                when (renderMode) {
                     BooleanConfigurable.RenderMode.Checkbox -> {
                         CheckBox(
                             value = checked,

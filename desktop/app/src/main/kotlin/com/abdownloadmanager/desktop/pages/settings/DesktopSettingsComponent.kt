@@ -75,11 +75,14 @@ class DesktopSettingsComponent(
     private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
     private val pageButtonOptions by inject<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>()
     private val remoteAccess by inject<com.abdownloadmanager.desktop.remote.RemoteAccessManager>()
+    private fun title(text: String) = MutableStateFlow<StringSource?>(text.asStringSource())
     private val allConfigs = object : SettingSectionGetter {
         override operator fun get(key: SettingSection): List<ConfigurableGroup> {
             return when (key) {
+                // MyIDM: titled sections instead of many small untitled groups
                 Appearance -> listOf(
                     ConfigurableGroup(
+                        groupTitle = title("Theme"),
                         mainConfigurable = CommonSettings.themeConfig(themeManager, scope),
                         nestedVisible = themeManager.currentThemeInfo.mapStateFlow {
                             it.id == ThemeManager.systemThemeInfo.id
@@ -90,14 +93,11 @@ class DesktopSettingsComponent(
                         )
                     ),
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Language and display"),
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.languageConfig(languageManager, scope),
                             DesktopSettings.fontConfig(fontManager, scope),
                             CommonSettings.uiScaleConfig(appSettings),
-                        )
-                    ),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOfNotNull(
                             DesktopSettings.useNativeMenuBarConfig(appSettings),
                             DesktopSettings.mergeTopBarWithTitleBarConfig(appSettings),
                             CommonSettings.showIconLabels(appSettings),
@@ -105,46 +105,49 @@ class DesktopSettingsComponent(
                         )
                     ),
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Startup"),
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.autoStartConfig(appSettings),
                             DesktopSettings.useSystemTray(appSettings),
                         )
                     ),
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Units"),
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.sizeUnit(appRepository, scope),
                             CommonSettings.speedUnit(appRepository, scope),
                             CommonSettings.useAverageSpeedConfig(appRepository),
                         )
                     ),
                     ConfigurableGroup(
+                        groupTitle = title("Download windows"),
+                        nestedConfigurable = listOfNotNull(
+                            CommonSettings.autoShowDownloadProgressWindow(appSettings),
+                            CommonSettings.showDownloadFinishWindow(appSettings),
+                            QueueSettings.queueDoneNotification(queueOptions),
+                        )
+                    ),
+                    ConfigurableGroup(
+                        groupTitle = title("Sounds"),
                         mainConfigurable = CommonSettings.playSoundNotification(appSettings),
                         nestedVisible = appSettings.notificationSound,
-                        nestedConfigurable = listOf(
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.generalNotificationSound(appSettings),
                             CommonSettings.errorNotificationSound(appSettings),
                             CommonSettings.successNotificationSound(appSettings),
                         )
                     ),
-                    // MyIDM
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(QueueSettings.queueDoneNotification(queueOptions)),
-                    ),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOf(
-                            CommonSettings.autoShowDownloadProgressWindow(appSettings),
-                            CommonSettings.showDownloadFinishWindow(appSettings),
-                        )
-                    ),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Advanced"),
+                        nestedConfigurable = listOfNotNull(
                             DesktopSettings.renderApi(customRenderApi),
                         )
-                    )
+                    ),
                 )
 
                 Network -> listOf(
                     ConfigurableGroup(
+                        groupTitle = title("Connection"),
                         nestedConfigurable = listOf(
                             CommonSettings.proxyConfig(proxyManager),
                             CommonSettings.dnsConfig(dNSStorage),
@@ -163,6 +166,7 @@ class DesktopSettingsComponent(
 
                 BrowserIntegration -> listOf(
                     ConfigurableGroup(
+                        groupTitle = title("Connection with the browser"),
                         nestedConfigurable = listOf(
                             CommonSettings.browserIntegrationEnabled(appRepository),
                             CommonSettings.browserIntegrationPort(appRepository),
@@ -172,6 +176,7 @@ class DesktopSettingsComponent(
                     ),
                     // MyIDM (D-040)
                     ConfigurableGroup(
+                        groupTitle = title("Page buttons"),
                         nestedConfigurable = listOf(
                             com.abdownloadmanager.desktop.pagebutton.PageButtonSettingsUi.showAddDialog(pageButtonOptions),
                         )
@@ -180,15 +185,8 @@ class DesktopSettingsComponent(
 
                 DownloadEngine -> listOf(
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
-                            CommonSettings.defaultDownloadFolderConfig(appSettings),
-                            CommonSettings.useCategoryByDefault(appSettings),
-                        )
-                    ),
-                    // MyIDM
-                    QueueSettings.globalScheduler(queueOptions),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Speed and connections"),
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.useSpeedLimitConfig(appRepository),
                             CommonSettings.speedLimitConfig(appRepository),
                             CommonSettings.threadCountConfig(appRepository),
@@ -199,25 +197,26 @@ class DesktopSettingsComponent(
                         )
                     ),
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
-                            CommonSettings.perHostSettings(perHostSettingsPageManager),
-                            CommonSettings.blockAddWhenLoading(appSettings),
-                        )
-                    ),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        groupTitle = title("Files"),
+                        nestedConfigurable = listOfNotNull(
+                            CommonSettings.defaultDownloadFolderConfig(appSettings),
+                            CommonSettings.useCategoryByDefault(appSettings),
                             CommonSettings.useServerLastModified(appRepository),
-                        )
-                    ),
-                    ConfigurableGroup(
-                        nestedConfigurable = listOf(
                             CommonSettings.trackDeletedFilesOnDisk(appRepository),
                             CommonSettings.appendExtensionToIncompleteDownloads(appRepository),
                             CommonSettings.deletePartialFileOnDownloadCancellation(appSettings),
                             CommonSettings.useSparseFileAllocation(appRepository),
                         )
                     ),
+                    ConfigurableGroup(
+                        groupTitle = title("Adding downloads"),
+                        nestedConfigurable = listOfNotNull(
+                            CommonSettings.perHostSettings(perHostSettingsPageManager),
+                            CommonSettings.blockAddWhenLoading(appSettings),
+                        )
+                    ),
                     // MyIDM
+                    QueueSettings.globalScheduler(queueOptions),
                     com.abdownloadmanager.desktop.torrent.TorrentSettingsUi.group(torrentOptions, sizeAndSpeedUnits, scope),
                 )
             }
@@ -262,11 +261,42 @@ class DesktopSettingsComponent(
         AfterDownload,
         PhoneAccess,
     )
+    /** a line is drawn after these in the list of pages */
+    val lastPagesOfGroups = setOf<SettingSection>(Network)
     private val _currentPage: MutableStateFlow<SettingSection> = MutableStateFlow(Appearance)
     val currentPage: StateFlow<SettingSection> = _currentPage.asStateFlow()
     fun setCurrentPage(section: SettingSection) {
+        _searchText.value = ""
         _currentPage.value = section
         _configurables.value = allConfigs[section]
+    }
+
+    // MyIDM: search in the settings of all pages
+    private val _searchText = MutableStateFlow("")
+    val searchText = _searchText.asStateFlow()
+    private var searchIndex: List<Pair<SettingSection, List<ConfigurableGroup>>> = emptyList()
+
+    fun search(text: String) {
+        val wasSearching = _searchText.value.isNotBlank()
+        _searchText.value = text
+        if (text.isBlank()) {
+            // new items: some pages keep their own copy of the values while they are open
+            if (wasSearching) _configurables.value = allConfigs[currentPage.value]
+            return
+        }
+        if (!wasSearching) searchIndex = pages.map { it to allConfigs[it] }
+        val query = text.trim()
+        _configurables.value = searchIndex.mapNotNull { (page, groups) ->
+            val found = groups.flatMap { group ->
+                listOfNotNull(group.mainConfigurable) +
+                        if (group.nestedVisible.value) group.nestedConfigurable else emptyList()
+            }.filter {
+                it.visible.value &&
+                        (it.title.getString().contains(query, true) || it.description.getString().contains(query, true))
+            }
+            if (found.isEmpty()) null
+            else ConfigurableGroup(groupTitle = MutableStateFlow(page.name), nestedConfigurable = found)
+        }
     }
 
     private val _configurables = MutableStateFlow(

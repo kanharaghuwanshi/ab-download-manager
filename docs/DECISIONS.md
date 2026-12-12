@@ -328,3 +328,11 @@ is undecorated (our builds run on the Oracle JDK; with the JetBrains Runtime win
 Ktor both throw from `start` and fail a root coroutine, which the app showed as a crash window.
 **Reason:** every window popped in abruptly after the ~0.25 s it takes to create; one shared place fixes all of them.
 **Costs:** creating the window still takes that time (Compose/Direct3D), the fade only hides the pop; closing is not animated.
+
+## D-042 — Flat settings look after shadcn/ui, behind one composition local · 2026-12-12
+**Decision:** Settings and the queue config page use a flat layout (sidebar with search, titled sections without cards, description
+under the title, thin lines, filled borderless controls). shadcn/ui itself is React/Tailwind and can't run in Compose, so only its
+design rules were reimplemented. `LocalCompactControls` (shared, default false) switches `Switch`, `MyTextField`, `ActionButton`,
+`RenderSpinner`, `RenderConfigurableGroup` and the desktop `ConfigTemplate`; colors come from the active theme.
+**Reason:** one switch keeps Android, other windows and upstream's layout unchanged and the fork easy to sync.
+**Costs:** `SettingsPage.kt` and the section list in `DesktopSettingsComponent.kt` differ from upstream; section titles are English only.

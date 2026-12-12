@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.desktop.ui.configurable.ConfigTemplate
+import com.abdownloadmanager.shared.ui.widget.Switch
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
+import androidx.compose.ui.unit.TextUnit
+import com.abdownloadmanager.shared.util.ui.theme.myTextSizes
 import com.abdownloadmanager.shared.ui.configurable.ConfigurableRenderer
 import com.abdownloadmanager.shared.ui.configurable.RenderSpinner
 import com.abdownloadmanager.desktop.ui.configurable.TitleAndDescription
@@ -121,23 +125,25 @@ object ToggleableSpeedLimitConfigurableRenderer : ConfigurableRenderer<Toggleabl
                                 val prettified = remember(it) {
                                     "$it/s"
                                 }
-                                Text(prettified)
+                                Text(prettified, fontSize = if (LocalCompactControls.current) myTextSizes.base else TextUnit.Unspecified)
                             }
                         }
                     }
                 }
             },
             value = {
-                CheckBox(
-                    value = hasLimitSpeed,
-                    enabled = enabled,
-                    onValueChange = {
-                        if (it) {
-                            setValue(cfg.defaultSpeed(currentUnit))
-                        } else {
-                            setValue(0)
-                        }
-                    })
+                val setLimited: (Boolean) -> Unit = {
+                    if (it) {
+                        setValue(cfg.defaultSpeed(currentUnit))
+                    } else {
+                        setValue(0)
+                    }
+                }
+                if (LocalCompactControls.current) {
+                    Switch(checked = hasLimitSpeed, enabled = enabled, onCheckedChange = setLimited)
+                } else {
+                    CheckBox(value = hasLimitSpeed, enabled = enabled, onValueChange = setLimited)
+                }
             }
         )
     }

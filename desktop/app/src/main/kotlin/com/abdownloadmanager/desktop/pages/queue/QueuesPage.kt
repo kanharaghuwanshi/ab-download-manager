@@ -1,5 +1,6 @@
 package com.abdownloadmanager.desktop.pages.queue
 
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -362,26 +363,21 @@ private fun RenderQueueConfig(
     val configurables: List<ConfigurableGroup> = component.configurations
     val scrollState = rememberScrollState()
     VerticalScrollableContent(scrollState) {
-        Column(
-            modifier
-                .verticalScroll(scrollState)
-                .padding(
-                    horizontal = 8.dp,
-                    vertical = 8.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            for ((index, cfgGroup) in configurables.withIndex()) {
-                RenderConfigurableGroup(
-                    cfgGroup,
-                    Modifier,
-                    itemPadding = PaddingValues(
-                        vertical = 3.dp,
-                        horizontal = 8.dp
-                    ),
-                    spaceBy = 0.dp,
-                    showDividers = true,
-                )
+        // MyIDM: flat look, same as the settings
+        CompositionLocalProvider(LocalCompactControls provides true) {
+            Column(
+                modifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                for (cfgGroup in configurables) {
+                    RenderConfigurableGroup(
+                        cfgGroup,
+                        Modifier,
+                        itemPadding = PaddingValues(vertical = 10.dp),
+                    )
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.abdownloadmanager.shared.util.ui.theme.myShapes
+import com.abdownloadmanager.shared.ui.widget.compact.LocalCompactControls
 import ir.amirab.util.ifThen
 
 @Composable
@@ -24,8 +25,12 @@ fun RenderConfigurableGroup(
     modifier: Modifier,
     itemPadding: PaddingValues = PaddingValues(),
     spaceBy: Dp = 8.dp,
-    showDividers: Boolean = false, // MyIDM: thin lines between items, for compact lists
 ) {
+    // MyIDM: flat settings pages
+    if (LocalCompactControls.current) {
+        RenderCompactConfigurableGroup(group, modifier, itemPadding)
+        return
+    }
     val enabled by group.nestedEnabled.collectAsState()
     val visible by group.nestedVisible.collectAsState()
     val title by group.groupTitle.collectAsState()
@@ -40,7 +45,7 @@ fun RenderConfigurableGroup(
                 fontSize = myTextSizes.base,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .padding(start = if (showDividers) 16.dp else 8.dp)
+                    .padding(start = 8.dp)
                     .padding(vertical = 8.dp)
             )
             Spacer(
@@ -55,10 +60,10 @@ fun RenderConfigurableGroup(
                 it,
                 configurableUiProps = ConfigurableUiProps(
                     modifier = Modifier.fillMaxWidth()
-                        .ifThen(title != null && !showDividers) {
+                        .ifThen(title != null) {
                             padding(top = 4.dp)
                         }
-                        .ifThen(visible && !showDividers) {
+                        .ifThen(visible) {
                             padding(bottom = 4.dp)
                         },
                     itemPaddingValues = itemPadding
@@ -69,27 +74,12 @@ fun RenderConfigurableGroup(
         AnimatedVisibility(visible) {
             Column(
                 Modifier
-                    .ifThen(group.mainConfigurable != null && !showDividers) {
+                    .ifThen(group.mainConfigurable != null) {
                         padding(top = 4.dp)
                     },
                 verticalArrangement = Arrangement.spacedBy(spaceBy)
             ) {
-                // the first visible item has no line above it, unless it follows the main one
-                var needsDivider = group.mainConfigurable != null
                 group.nestedConfigurable.forEach {
-                    val itemVisible by it.visible.collectAsState()
-                    if (showDividers && itemVisible) {
-                        if (needsDivider) {
-                            Spacer(
-                                Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(myColors.onSurface / 0.06f)
-                            )
-                        }
-                        needsDivider = true
-                    }
                     RenderConfigurable(
                         cfg = it,
                         configurableUiProps = ConfigurableUiProps(
