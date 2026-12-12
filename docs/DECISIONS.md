@@ -380,3 +380,9 @@ Resizing a transparent window while it grows upwards flickers, and what isn't dr
 The media list on pages moved into a shadow root, and names from the page are now set as text, not as HTML.
 **Costs:** more upstream files differ (all dialogs, the progress page), new texts are English only, and the opened widget's window
 needs about 1 MB more memory.
+
+## D-046 — Windows 11 draws the window frame · 2026-12-12
+**Decision:** our undecorated windows get rounded corners, border color and shadow from DWM (`RoundedWindowFrame.kt`, two
+`DwmSetWindowAttribute` calls through JNA). Without Windows 11 the square border drawn in Compose stays.
+**White line:** at 125 % a window whose height isn't a whole number of pixels gets a drawing surface up to 2 px larger than itself;
+the strip left at the top showed AWT's light gray. All AWT components below a window now have the theme's background.
