@@ -681,6 +681,6 @@ access address/port is already taken, whether the app runs in development mode, 
 open (fade 0 -> opaque, no other colour in between), both port clashes, "Use port N", every Settings page, search, a select, the proxy dialog and the
 queue config looked at in dark and/or light theme.
 
-**Not tested:** packaged/installed build, Android build after the shared UI changes, other monitors/scales.
+**Not tested:** packaged/installed build, Android APK (the shared module compiles for Android), other monitors/scales.
 
 **Next session should start with:** merge and release if the user is happy with it.
