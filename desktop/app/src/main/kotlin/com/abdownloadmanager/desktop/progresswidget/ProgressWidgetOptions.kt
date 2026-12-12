@@ -15,11 +15,11 @@ import kotlinx.serialization.json.Json
 /** [width] x [height] in dp */
 @Serializable
 enum class ProgressWidgetTemplate(val title: String, val width: Int, val height: Int) {
-    Bar("Bar", 280, 64),
-    Pill("Pill", 168, 36),
-    Ring("Ring", 92, 92),
-    Speedometer("Speedometer", 168, 124),
-    Graph("Speed graph", 250, 104),
+    Bar("Bar", 320, 64),
+    Pill("Pill", 200, 36),
+    Ring("Ring", 108, 108),
+    Speedometer("Speedometer", 180, 126),
+    Graph("Speed graph", 290, 104),
 }
 
 /** MyIDM (D-043): the small floating window while something downloads. `config/options/progressWidget.json` */
@@ -57,8 +57,8 @@ object ProgressWidgetSettingsUi {
         groupTitle = MutableStateFlow("Floating progress widget".asStringSource()),
         mainConfigurable = BooleanConfigurable(
             title = "Show a floating widget while downloading".asStringSource(),
-            description = ("A small window on top of the others with progress and speed. Drag it anywhere, double-click " +
-                    "to open MyIDM, right-click for more.").asStringSource(),
+            description = ("A small window on top of the others with progress and speed. Drag it anywhere, pause or " +
+                    "resume from it, open its arrow for the details of each file, right-click for more.").asStringSource(),
             backedBy = storage.enabled,
             describe = { it.asToggledStringSource() },
         ),

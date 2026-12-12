@@ -676,10 +676,10 @@ access address/port is already taken, whether the app runs in development mode, 
   has the same look (D-042; Android unchanged).
 - Development mode: the installed app was already in production mode (`app.debug=false`, packaged exe); nothing to change.
 
-- Floating progress widget with five templates (D-043), Settings > Appearance and the widget's right-click menu.
+- Floating progress widget with five templates, pause/resume and a list with details per file (D-043), Settings > Appearance and the widget's right-click menu.
 
 **Tested:** widget with real downloads from a local server: all templates, drag (position saved), right-click menu, "Pause all",
-paused/completed state, preview from the settings, CPU and memory (numbers in D-043). new test `busyPortIsReportedWithoutUncaughtException` (failed before the fix with the uncaught `BindException`);
+paused/completed state, list with 1, 4 and 8 files (pause, resume, reconnect, cancel, scroll, a server without resume), preview from the settings, CPU and memory (numbers in D-043). new test `busyPortIsReportedWithoutUncaughtException` (failed before the fix with the uncaught `BindException`);
 `:integration:remote:test`. App run from the classes with a separate data folder: opacity/content sampled while Settings and Queues
 open (fade 0 -> opaque, no other colour in between), both port clashes, "Use port N", every Settings page, search, a select, the proxy dialog and the
 queue config looked at in dark and/or light theme.

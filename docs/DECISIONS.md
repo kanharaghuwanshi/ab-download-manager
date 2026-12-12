@@ -346,4 +346,9 @@ is drawn once per second (the speedometer's needle moves for about 0.3 s) and is
 **Reason:** the user wanted it only if it stays light. A Compose window would bring its own GPU surface. Measured with a steady
 download and the main window minimized: 0.1-0.3 ms per draw; whole process on average 6.1 % of one core without, 7.3 % (bar) and
 6.9 % (speedometer) with the widget; memory difference (about 10 MB or less) within the noise.
+**Controls (same day):** every template has a pause/resume button and an arrow that opens a list over or under the widget: per file
+pause/resume, reconnect (pause + resume, only when the server can continue), cancel (second click within 4 s, deletes the partial
+file) and details (server, average/peak speed, connections, folder). "Server speed" is what was measured while downloading; what the
+server could give at most isn't known. Pausing a download that can't be resumed also needs a second click. Items paused from the
+widget, and failed ones, stay in it until it is hidden.
 **Costs:** its look is drawn by hand and doesn't follow changes of the Compose controls; texts are English only.
