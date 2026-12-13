@@ -55,7 +55,7 @@ data class UpdateMemory(
 )
 
 /**
- * MyIDM (D-046): the only owner of the update state. The window, the badge and the settings page show [state].
+ * MyIDM (D-047): the only owner of the update state. The window, the badge and the settings page show [state].
  * Nothing is installed without a click: the settings only decide about checking, downloading and the popup.
  */
 class UpdateService(

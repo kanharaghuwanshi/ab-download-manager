@@ -122,7 +122,7 @@ object Ui : KoinComponent {
                 ShowDownloadDialogs(appComponent)
                 ShowCategoryDialogs(appComponent)
                 FileChecksumWindow(appComponent)
-                com.abdownloadmanager.desktop.update.UpdateWindow() // MyIDM (D-046), instead of ShowUpdaterDialog
+                com.abdownloadmanager.desktop.update.UpdateWindow() // MyIDM (D-047), instead of ShowUpdaterDialog
                 ShowAboutDialog(appComponent)
                 NewQueueDialog(appComponent)
                 ShowMessageDialogs(appComponent)

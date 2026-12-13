@@ -386,3 +386,20 @@ needs about 1 MB more memory.
 `DwmSetWindowAttribute` calls through JNA). Without Windows 11 the square border drawn in Compose stays.
 **White line:** at 125 % a window whose height isn't a whole number of pixels gets a drawing surface up to 2 px larger than itself;
 the strip left at the top showed AWT's light gray. All AWT components below a window now have the theme's background.
+
+## D-047 — Our own signed auto-updater (Windows) · 2026-12-13
+**Decision:** MyIDM updates itself from the GitHub releases of `kanharaghuwanshi/myidm`. Upstream's updater stays off (D-037): it checks
+no hash or signature, puts the installer into the user's download list and has no way back.
+**Metadata:** one release asset `update.json` (payload + Ed25519 signature), read from `releases/latest/download/update.json`: no API, no
+rate limit, no server. The public key is in `Updates.kt`, the private key only in `%USERPROFILE%\.myidm-signing\update-ed25519.key`.
+The signed payload holds size and SHA-256 of the installer, so a package that matches was published by us. Older versions are refused.
+**Core:** `shared/updater/src/desktopMain/.../selfupdate`: `UpdateService` is the only owner of the state (check once a day, download with
+Range and retries, popup, skip, remind after 24 h); window, badge and Settings > Updates (`desktop/update`) only show it.
+**Install:** only after a click and a second hash check. A PowerShell helper, started through WMI so it outlives the app, copies the old
+app, runs the NSIS installer silently, and waits until the new version itself reports that it started; otherwise it puts the copy back.
+A RunOnce entry does the same after a shutdown in the middle. User data is never touched. The app closes only once the helper runs.
+**Not chosen:** Authenticode (paid certificate; SmartScreen can still warn for installers downloaded in a browser), Sparkle/Velopack
+(would replace our installer), delta updates, beta channel, GitHub Actions (release keys stay on this PC).
+**Costs:** whoever has the private key can update every installation; losing it means one manual installation for all users. Versions
+up to `1.11.3-myidm.5` have no updater. The portable zip and Android only get a link / nothing. The browser keeps the old unpacked
+extension until it is reloaded.

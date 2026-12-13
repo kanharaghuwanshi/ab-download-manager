@@ -26,7 +26,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
 
-/** MyIDM (D-046). Kept in `config/options/updateOptions.json`. */
+/** MyIDM (D-047). Kept in `config/options/updateOptions.json`. */
 @Serializable
 data class UpdateOptions(
     val autoCheck: Boolean = true,

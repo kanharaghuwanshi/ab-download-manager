@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.text.DateFormat
 import java.util.Date
 
-// MyIDM (D-046): everything here shows UpdateService.state, nothing keeps its own copy
+// MyIDM (D-047): everything here shows UpdateService.state, nothing keeps its own copy
 
 private const val WEBSITE = "https://myidm.vercel.app"
 
@@ -164,7 +164,7 @@ private fun Buttons(service: UpdateService, state: UpdateState) {
             UiButton("Skip This Version", service::skipVersion, variant = ButtonVariant.Ghost)
             UiButton("Remind Me Later", service::remindLater)
             if (service.canInstall) {
-                val text = if (state.downloaded > 0) "Resume Download" else "Update Now"
+                val text = if (state.error != null) "Try Again" else if (state.downloaded > 0) "Resume Download" else "Update Now"
                 UiButton(text, service::download, variant = ButtonVariant.Primary)
             } else {
                 UiButton("Open Download Page", { URLOpener.openUrl(WEBSITE) }, variant = ButtonVariant.Primary)
@@ -230,7 +230,7 @@ private fun megabytes(bytes: Long) = "%.1f MB".format(bytes / 1024.0 / 1024.0)
 
 /** in the top bar, only while there is an update that was not skipped */
 @Composable
-fun UpdateBadge() {
+fun UpdateBadge(modifier: Modifier = Modifier) {
     val state = Updates.service.badge.collectAsState().value ?: return
     val text = when (state) {
         is UpdateState.Downloading -> "Update ${state.done * 100 / state.total}%"
@@ -239,7 +239,7 @@ fun UpdateBadge() {
     }
     UiBadge(
         text,
-        Modifier
+        modifier
             .padding(end = 8.dp)
             .clip(RoundedCornerShape(4.dp))
             .clickable(role = Role.Button, onClick = ::showUpdateWindow),

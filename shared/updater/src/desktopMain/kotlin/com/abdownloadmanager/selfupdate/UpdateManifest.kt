@@ -10,7 +10,7 @@ import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
-/** MyIDM (D-046): what a release offers. Written and signed by `scripts/myidm/UpdateManifest.java`. */
+/** MyIDM (D-047): what a release offers. Written and signed by `scripts/myidm/UpdateManifest.java`. */
 @Serializable
 data class UpdateManifest(
     val schema: Int,

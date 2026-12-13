@@ -1,4 +1,4 @@
-# MyIDM (D-046): checks the built files of a release, signs update.json and (only with -Publish) puts everything on GitHub.
+# MyIDM (D-047): checks the built files of a release, signs update.json and (only with -Publish) puts everything on GitHub.
 #   .\scripts\myidm\release.ps1 -Version 1.11.3-myidm.6 -Notes notes.md [-Extra extension.zip] [-Publish]
 # The release is created as a draft and made public after all files are uploaded, so the app never sees a half release.
 param(

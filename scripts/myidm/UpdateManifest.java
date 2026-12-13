@@ -5,7 +5,7 @@ import java.security.spec.*;
 import java.util.*;
 
 /**
- * Makes the signed update.json of a release (D-046, docs/RELEASE.md). Run with the JDK, nothing to install:
+ * Makes the signed update.json of a release (D-047, docs/RELEASE.md). Run with the JDK, nothing to install:
  *   java UpdateManifest.java keygen <private key file>                       prints the public key for the app
  *   java UpdateManifest.java sign <private key file> <version> <date> <notes.md> <page url> <download url prefix> <installer.exe> <update.json>
  *   java UpdateManifest.java verify <public key> <update.json>                prints the manifest

@@ -728,3 +728,16 @@ downloaded a file correctly; APK signature and app id; extension version in the 
 Website screenshots of the new design were added on 2026-12-13.
 
 **Next session should start with:** install `.5` from Explorer, reload the extension, RELEASE.md section 4.
+
+## 2026-12-13 — Phase 16: Auto-update
+**Branch:** `phase-16/auto-update`.
+**Done:** own updater (D-047): `selfupdate` package and `myidm-install-update.ps1` in `shared/updater`, `desktop/update` (window, badge,
+settings page), `scripts/myidm/UpdateManifest.java` and `release.ps1`. Fixed `DetachedLauncher`: paths with spaces were split.
+**Tested:** 7 automated tests (versions, foreign/changed/broken manifests, cuts, pause, resume after restart, no Range, changed package,
+failed install, helper that doesn't start, popup/remind/skip). Real installers in a folder with a space: `.5` → `.6` in 15 s with user
+files kept; a version that doesn't report its start → rollback. In the packaged app: popup, settings page, Restart & Update with a failing
+installer → app closed, old version restored and opened again with the reason. `release.ps1` without `-Publish`.
+**Not tested:** check and download from GitHub (the current release has no `update.json`), the complete successful update started from
+the window, the RunOnce recovery after a power cut, antivirus/PowerShell policies of other PCs, light theme.
+**Next session should start with:** release `1.11.3-myidm.6` (RELEASE.md), install it by hand once; the following release is the first
+real automatic update: watch it and `.myidm\system\update\myidm\helper.log`.

@@ -7,7 +7,7 @@ import io.github.z4kn4fein.semver.Version
 
 /**
  * MyIDM: upstream's updater is off (D-037), it would replace our build with upstream AB.
- * Our own one is `desktop/update` + `shared/updater/.../selfupdate` (D-046).
+ * Our own one is `desktop/update` + `shared/updater/.../selfupdate` (D-047).
  */
 class UpdatesOffChecker(currentVersion: Version) : UpdateChecker(currentVersion) {
     override suspend fun getMyPlatformLatestVersion(): UpdateInfo {

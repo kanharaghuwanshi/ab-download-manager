@@ -1,4 +1,4 @@
-# MyIDM (D-046): installs an update that the app has already verified, and puts the old version back if it does not start.
+# MyIDM (D-047): installs an update that the app has already verified, and puts the old version back if it does not start.
 # Started by UpdateInstallation.kt, or by Windows (RunOnce, -Recover) when the PC was shut down in the middle.
 param(
     [int]$AppPid = 0,
@@ -57,7 +57,7 @@ function Restore-OldVersion([string]$reason) {
             Get-ChildItem -LiteralPath $backup -Force | ForEach-Object {
                 Copy-Item -LiteralPath $_.FullName -Destination $InstallDir -Recurse -Force
             }
-            Write-Result $reason
+            Write-Result "$reason The previous version was restored."
             Clear-Recovery
             Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
             Start-App

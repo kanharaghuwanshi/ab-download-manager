@@ -52,7 +52,7 @@ class MainApplication : AutoCloseable,
                 //or maybe I should use a custom solution
                 browserNativeMessaging.boot()
                 Ui.boot(appArguments)
-                com.abdownloadmanager.desktop.update.Updates.start() // MyIDM (D-046)
+                com.abdownloadmanager.desktop.update.Updates.start() // MyIDM (D-047)
                 // at this point the single instance is fully functional
                 // we can signal ipc that we are ready to accept requests
                 SingleInstanceInitialized.boot()

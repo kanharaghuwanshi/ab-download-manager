@@ -627,7 +627,7 @@ val updaterModule = module {
         // MyIDM: updates off (D-037); upstream's checker would offer upstream AB
         UpdatesOffChecker(AppVersion.get())
     }
-    // MyIDM: our own updater (D-046)
+    // MyIDM: our own updater (D-047)
     single {
         com.abdownloadmanager.desktop.update.UpdateOptionsStorage(
             kotlinxSerializationDataStore(

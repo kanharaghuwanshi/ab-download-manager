@@ -51,7 +51,7 @@ sealed class SettingSection(
     // MyIDM: phone / LAN access (D-036)
     data object PhoneAccess : SettingSection(MyIcons.qrCode, "Phone Access".asStringSource())
 
-    // MyIDM: own updater (D-046)
+    // MyIDM: own updater (D-047)
     data object Updates : SettingSection(MyIcons.refresh, "Updates".asStringSource())
 }
 
