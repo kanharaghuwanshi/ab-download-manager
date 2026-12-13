@@ -37,7 +37,7 @@ incomplete, **Missing** = not there.
 | Post-download actions (extract, FFmpeg convert, run command) | **Has** | Phase 9 (D-035): extract (7-Zip or Windows tar), FFmpeg presets, own command, open folder; a set for all downloads and per category. Missing: archive passwords, per-download choice in the add dialog |
 | LAN web UI for phone | **Has** | Phase 10 (D-036): own opt-in server (port 15152), LAN-only, token from a QR code; list, add links, pause/resume, queues, stop all, speed limit. Missing: HTTPS, delete, per-download details |
 | Android app | **Has** | Phase 12: signed APK (`com.myidm.android`), engine features in common code; no yt-dlp/torrent/FFmpeg/extension (D-039) |
-| Windows installer | **Has** | Phase 11: MyIDM NSIS installer + portable zip with the unpacked extension, own data folder, updater off (D-037); not signed |
+| Windows installer | **Has** | Phase 11: MyIDM NSIS installer + portable zip with the unpacked extension, own data folder, own auto-updater (D-047); no Authenticode signature |
 | DRM bypass | **Never** | Out of scope by rule |
 
 ## Phases
@@ -219,6 +219,12 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - [x] Extension 1.6.0: shadcn/ui instead of daisyUI.
 - [x] User review, merge, release.
 - [x] New website screenshots.
+
+### Phase 16 — Auto-update `[done]` (2026-12-13, not released yet)
+- [x] Signed release manifest, daily/manual check, release notes, skip and remind later (D-047).
+- [x] Resumable download, verification, install with rollback, recovery after a shutdown.
+- [x] Window, badge, Settings > Updates; `scripts/myidm/release.ps1`.
+- [ ] First real update over the internet: possible when the release after the first one with the updater is published.
 
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,

@@ -50,6 +50,9 @@ sealed class SettingSection(
 
     // MyIDM: phone / LAN access (D-036)
     data object PhoneAccess : SettingSection(MyIcons.qrCode, "Phone Access".asStringSource())
+
+    // MyIDM: own updater (D-047)
+    data object Updates : SettingSection(MyIcons.refresh, "Updates".asStringSource())
 }
 
 interface SettingSectionGetter {
@@ -77,6 +80,7 @@ class DesktopSettingsComponent(
     private val categoryManager by inject<com.abdownloadmanager.shared.util.category.CategoryManager>()
     private val pageButtonOptions by inject<com.abdownloadmanager.desktop.pagebutton.PageButtonOptionsStorage>()
     private val progressWidgetOptions by inject<ProgressWidgetOptionsStorage>()
+    private val updateOptions by inject<com.abdownloadmanager.desktop.update.UpdateOptionsStorage>()
     private val remoteAccess by inject<com.abdownloadmanager.desktop.remote.RemoteAccessManager>()
     private fun title(text: String) = MutableStateFlow<StringSource?>(text.asStringSource())
     private val allConfigs = object : SettingSectionGetter {
@@ -167,6 +171,8 @@ class DesktopSettingsComponent(
                 )
 
                 PhoneAccess -> com.abdownloadmanager.desktop.remote.RemoteSettingsUi.groups(remoteAccess)
+
+                SettingSection.Updates -> com.abdownloadmanager.desktop.update.UpdateSettingsUi.groups(updateOptions)
 
                 BrowserIntegration -> listOf(
                     ConfigurableGroup(
@@ -264,6 +270,7 @@ class DesktopSettingsComponent(
         BrowserIntegration,
         AfterDownload,
         PhoneAccess,
+        SettingSection.Updates,
     )
     /** a line is drawn after these in the list of pages */
     val lastPagesOfGroups = setOf<SettingSection>(Network)

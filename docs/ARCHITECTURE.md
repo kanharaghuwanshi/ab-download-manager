@@ -22,7 +22,7 @@ OkHttp for networking, Ktor (CIO) for the local integration server.
 | `integration:remote` | MyIDM Phase 10 (D-036): opt-in phone / LAN server (default **15152**): `RemoteServer` (start/stop/status), `RemoteRoutes` (static page from `resources/remote-web` + `/api/*` with bearer token), `RemoteAccess` (LAN-only addresses, token, LAN IP list), `FailedAuthLimiter`, `RemoteHandler` interface + JSON models. Tests in `src/test`. |
 | `shared:app` | Platform-neutral app layer: `DownloadSystem`, categories, settings definitions, "downloader in UI" adapters (`HttpDownloaderInUi`, `HLSDownloaderInUi`), shared Compose pages, `DefinedPaths`. |
 | `shared:utils`, `shared:compose-utils`, `shared:config`, `shared:resources(+contracts)` | Utilities, Compose helpers, datastore config, strings/icons. |
-| `shared:updater`, `shared:auto-start` | Self-update (**off in MyIDM**: `desktop/.../utils/UpdatesOff.kt`, D-037) and OS auto-start. |
+| `shared:updater`, `shared:auto-start` | Self-update: ours in `selfupdate` + `desktop/update` (D-047), upstream's is off (`UpdatesOff.kt`, D-037) and OS auto-start. |
 | `desktop:app` | Desktop entry point, DI (`di/Di.kt`), all desktop pages, CLI, native-messaging host, tray, power actions. Package `com.abdownloadmanager.desktop`. |
 | `desktop:shared`, `desktop:app-utils`, `desktop:mac_utils`, `desktop:slf4j-impl` | Desktop helpers. |
 | `android:app` | Android app (not a goal for us; keep it compiling but don't invest). |

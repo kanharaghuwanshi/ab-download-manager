@@ -55,7 +55,8 @@ Notes:
 - Our build is **MyIDM** (D-037): `MyIDM.exe`, `MyIDMCli.exe`, `MyIDMNativeMessagingHost.exe`, installed per user in
   `%LOCALAPPDATA%\MyIDM` with the unpacked extension in `extension\chrome`. Dev runs and the installed app use
   `%USERPROFILE%\.myidm` (the first start copies an old `.abdm` once and leaves `.abdm` alone). Don't run two at once
-  (lock `config/app.lock`, port 15151). Back up `.myidm` before risky engine work. The built-in updater is off.
+  (lock `config/app.lock`, port 15151). Back up `.myidm` before risky engine work. Upstream's updater is off; ours is `shared/updater/.../selfupdate` +
+  `desktop/update` (D-047, tests: `:shared:updater:desktopTest`). Never lose, print or commit `.myidm-signing\update-ed25519.key`.
 - Android (D-039): SDK in `C:\Users\Admin\Android\Sdk` (`local.properties` → `sdk.dir=C:/Users/Admin/Android/Sdk`, not committed).
   `.\gradlew.bat :android:app:assembleRelease`; the signed APK comes from `createReleaseFolderForCi` with the `ABDM_KEYSTORE_*` values
   of `%USERPROFILE%\.myidm-signing\signing.properties` in the environment (RELEASE.md). Never print, commit or copy that file or the

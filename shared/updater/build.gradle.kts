@@ -23,5 +23,8 @@ kotlin {
         desktopMain.dependencies {
             implementation(libs.jna.platform)
         }
+        getByName("desktopTest").dependencies { // MyIDM
+            implementation(kotlin("test"))
+        }
     }
 }

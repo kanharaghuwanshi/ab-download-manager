@@ -1,6 +1,6 @@
 # Release checklist (MyIDM, Windows)
 
-Our build is **MyIDM** (D-037): own name, install folder, data folder `%USERPROFILE%\.myidm`, built-in updater off.
+Our build is **MyIDM** (D-037): own name, install folder, data folder `%USERPROFILE%\.myidm`, own auto-updater (D-047).
 A release = the NSIS installer + the portable zip, both with the unpacked browser extension inside.
 
 ## 1. Before building
@@ -50,7 +50,7 @@ In the extension repo: `npm run build:chrome; npm run package:zips` → `dist/pa
 - [ ] Install over the previous version: the old version's files are replaced, the downloads list and settings stay.
 - [ ] First install on a PC with only `.abdm`: `.myidm` is created with the old list (`.myidm\system\migrated-from-abdm.txt`).
 - [ ] `curl.exe -X POST http://127.0.0.1:15151/ping` → `pong`; About shows "MyIDM", the version, "Based on AB Download Manager";
-      Help > Check for update is greyed out.
+      Help > Check for update opens the Updates window.
 - [ ] Native messaging: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.abdownloadmanager` points to
       `.myidm\config\native_messaging\chrome\com.abdownloadmanager.json`, whose `path` is the installed `MyIDMNativeMessagingHost.exe`.
 - [ ] Extension: Start menu > MyIDM > Browser Extension Folder; load `chrome` unpacked (or reload it); one real browser download
@@ -64,8 +64,13 @@ In the extension repo: `npm run build:chrome; npm run package:zips` → `dist/pa
 - [ ] Push `main` and the tag of this repo (and the extension repo's `main`). Pushing and publishing are outward actions: ask first.
 - [ ] Releases live in the separate public repo **`kanharaghuwanshi/myidm`** (local clone `MyIDM\myidm`, D-038), with `gh`
       (`C:\Program Files\GitHub CLI\gh.exe`, logged in through the browser):
-      `sha256sum <exe> <zip> > SHA256SUMS.txt`, then
-      `gh release create vX.Y.Z-myidm.N --repo kanharaghuwanshi/myidm --target main --title "MyIDM X.Y.Z-myidm.N" --notes-file <notes> --latest <exe> <zip> SHA256SUMS.txt`.
+      `.\scripts\myidm\release.ps1 -Version X.Y.Z-myidm.N -Notes notes.md -Extra <extension zip>` checks the files and makes
+      `SHA256SUMS.txt` and the signed `update.json`; look at it, then run it again with `-Publish`. It uploads to a draft and makes it
+      public at the end. **Every release needs `update.json`**, and "latest" must be a Windows release: installed apps read
+      `releases/latest/download/update.json` once a day. The notes (Markdown) are shown in the app.
+- [ ] Never change a published installer: its hash is signed. Publish a new version instead. A bad release: mark the previous one as
+      latest (`gh release edit <tag> --latest`); apps that already updated stay, the others are not offered it.
+- [ ] Back up `%USERPROFILE%\.myidm-signing` offline. Without `update-ed25519.key` installed apps can't be updated any more.
 - [ ] Website: update `myidm/site/release.json` (version, file names, sizes, SHA-256), add the release to
       `site/pages/changelog.html`, run `python site/build.py` (all download links point
       to the release by version), commit and push `myidm` `main`: Vercel project `myidm` (team `kanha-030c`, Git-connected, root
