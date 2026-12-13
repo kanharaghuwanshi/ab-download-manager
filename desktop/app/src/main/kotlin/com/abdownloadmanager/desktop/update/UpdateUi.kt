@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -59,24 +60,38 @@ import java.util.Date
 
 private const val WEBSITE = "https://myidm.vercel.app"
 
+private val toFront = MutableStateFlow(0)
+
+/** also brings the window back when it is already open behind others */
+fun showUpdateWindow() {
+    Updates.service.windowOpen.value = true
+    toFront.value++
+}
+
 @Composable
 fun UpdateWindow() {
     val service = Updates.service
     val open by service.windowOpen.collectAsState()
     if (!open) return
+    val windowState = rememberWindowState(
+        initialBoundsProvider = WindowBoundsProvider(
+            sizeProvider = WindowSizeProvider.Fixed(DpSize(500.dp, 420.dp).applyUiScale(LocalUiScale.current)),
+            positionProvider = WindowPositionProvider.CenteredOnScreen,
+        )
+    )
     CustomWindow(
-        state = rememberWindowState(
-            initialBoundsProvider = WindowBoundsProvider(
-                sizeProvider = WindowSizeProvider.Fixed(DpSize(500.dp, 420.dp).applyUiScale(LocalUiScale.current)),
-                positionProvider = WindowPositionProvider.CenteredOnScreen,
-            )
-        ),
+        state = windowState,
         // closing is "remind me later": the popup comes back after a day
         onCloseRequest = service::remindLater,
         windowController = rememberWindowController(title = "Updates"),
         minSize = DpSize(420.dp, 300.dp),
     ) {
         WindowIcon(MyIcons.appIcon)
+        val request by toFront.collectAsState()
+        LaunchedEffect(request) {
+            windowState.requestMinimized(false)
+            window.toFront()
+        }
         val state by service.state.collectAsState()
         Column(Modifier.fillMaxSize()) {
             Header(state)
@@ -227,7 +242,7 @@ fun UpdateBadge() {
         Modifier
             .padding(end = 8.dp)
             .clip(RoundedCornerShape(4.dp))
-            .clickable(role = Role.Button) { Updates.service.windowOpen.value = true },
+            .clickable(role = Role.Button, onClick = ::showUpdateWindow),
         color = myColors.primary,
     )
 }
@@ -255,10 +270,10 @@ object UpdateStatusConfigurableRenderer : ConfigurableRenderer<UpdateStatusConfi
             value = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state is UpdateState.WithUpdate) {
-                        UiButton("Show Update", { service.windowOpen.value = true }, variant = ButtonVariant.Primary)
+                        UiButton("Show Update", ::showUpdateWindow, variant = ButtonVariant.Primary)
                     }
                     UiButton(
-                        "Check for Updates Now", service::checkNow,
+                        "Check Now", service::checkNow,
                         enabled = state is UpdateState.Idle || state is UpdateState.UpToDate ||
                                 state is UpdateState.CheckFailed || state is UpdateState.Available,
                     )

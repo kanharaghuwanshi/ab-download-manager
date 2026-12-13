@@ -14,6 +14,7 @@ class UpdateInstallation(
     private val folder: File,
     private val installFolder: File,
     private val mainExe: String,
+    private val helperTimeoutMillis: Long = 30_000,
     private val launchDetached: (executable: File, args: List<String>) -> Unit,
 ) {
     @Serializable
@@ -27,6 +28,7 @@ class UpdateInstallation(
 
     private val pendingFile = File(folder, "install.json")
     private val startedFile = File(folder, "started.txt")
+    private val helperLog = File(folder, "helper.log")
     private val resultFile = File(folder, "result.txt")
 
     fun launch(installer: File, target: String) {
@@ -36,6 +38,7 @@ class UpdateInstallation(
         }
         startedFile.delete()
         resultFile.delete()
+        helperLog.delete()
         val script = File(folder, "install-update.ps1")
         val content = javaClass.getResourceAsStream("/com/abdownloadmanager/updater/myidm-install-update.ps1")!!
         content.use { input -> script.outputStream().use { input.copyTo(it) } }
@@ -54,9 +57,15 @@ class UpdateInstallation(
                     "-Target", target,
                 )
             )
+            // the app must not close before the helper really runs, it is the one that opens the app again
+            val deadline = System.currentTimeMillis() + helperTimeoutMillis
+            while (!helperLog.exists()) {
+                if (System.currentTimeMillis() > deadline) throw UpdateException("The helper did not start.")
+                Thread.sleep(100)
+            }
         } catch (e: Exception) {
             pendingFile.delete()
-            throw UpdateException("The installation could not be started.", e)
+            throw UpdateException("The installation could not be started. MyIDM was not changed.", e)
         }
     }
 

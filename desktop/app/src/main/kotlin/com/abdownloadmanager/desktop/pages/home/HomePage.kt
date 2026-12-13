@@ -213,6 +213,7 @@ fun HomePage(component: HomeComponent) {
             HomeMenuBar(component, Modifier.fillMaxHeight())
         }
         WindowEnd {
+            com.abdownloadmanager.desktop.update.UpdateBadge() // MyIDM (D-046)
             HomeSearch(
                 component = component,
                 modifier = Modifier

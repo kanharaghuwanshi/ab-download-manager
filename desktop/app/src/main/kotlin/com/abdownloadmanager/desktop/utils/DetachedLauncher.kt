@@ -59,7 +59,9 @@ object DetachedLauncher {
             if ($p.ReturnValue -ne 0) { exit $p.ReturnValue }
         """.trimIndent()
 
-        val process = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", wmiScript)
+        // MyIDM: encoded, because ProcessBuilder loses the double quotes inside "-Command" (paths with spaces were split)
+        val encodedScript = java.util.Base64.getEncoder().encodeToString(wmiScript.toByteArray(Charsets.UTF_16LE))
+        val process = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedScript)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             // this is not necessary here but new versions of jpackage might need this to be added

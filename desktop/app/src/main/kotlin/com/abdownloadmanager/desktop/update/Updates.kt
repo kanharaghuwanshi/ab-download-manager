@@ -86,6 +86,6 @@ fun createUpdateAction() = simpleAction(
     title = Res.string.update_check_for_update.asStringSource(),
     icon = MyIcons.refresh,
 ) {
-    Updates.service.windowOpen.value = true
+    showUpdateWindow()
     Updates.service.checkNow()
 }

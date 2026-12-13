@@ -80,6 +80,7 @@ class UpdateServiceTest {
         return """{"payload":"${base64.encodeToString(payload)}","signature":"${base64.encodeToString(signature)}"}"""
     }
 
+    private var helperWorks = true
     private val launched = mutableListOf<List<String>>()
     private val autoCheck = MutableStateFlow(false)
     private val autoDownload = MutableStateFlow(false)
@@ -94,7 +95,10 @@ class UpdateServiceTest {
         autoCheck = autoCheck,
         autoDownload = autoDownload,
         showPopup = MutableStateFlow(true),
-        installation = UpdateInstallation(folder, File(folder, "app").apply { mkdirs() }, "MyIDM.exe") { _, args -> launched += args },
+        installation = UpdateInstallation(folder, File(folder, "app").apply { mkdirs() }, "MyIDM.exe", 300) { _, args ->
+            launched += args
+            if (helperWorks) File(folder, "helper.log").writeText("start")
+        },
         scope = scope,
         exitApp = { exited.complete(Unit) },
         checkInterval = 24.hours,
@@ -159,6 +163,14 @@ class UpdateServiceTest {
 
         val third = service()
         third.start(automatic = false)
+        third.await<UpdateState.Ready>()
+        helperWorks = false // then the app stays open
+        third.installAndRestart()
+        assertNotNull(third.await<UpdateState.Available>().error)
+        assertFalse(exited.isCompleted)
+        helperWorks = true
+        launched.clear()
+        third.download() // finds the finished file
         third.await<UpdateState.Ready>()
         third.installAndRestart()
         withTimeout(5.seconds) { exited.await() }
