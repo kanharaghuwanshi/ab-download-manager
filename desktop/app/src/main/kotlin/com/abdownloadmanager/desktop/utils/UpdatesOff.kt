@@ -6,9 +6,8 @@ import com.abdownloadmanager.updatechecker.UpdateInfo
 import io.github.z4kn4fein.semver.Version
 
 /**
- * MyIDM: the built-in updater is off (D-037). Upstream's updater would replace our build with upstream AB;
- * new MyIDM versions are installed by hand with our own installer.
- * "Check for update" stays in the menu but is disabled, and nothing is asked from GitHub.
+ * MyIDM: upstream's updater is off (D-037), it would replace our build with upstream AB.
+ * Our own one is `desktop/update` + `shared/updater/.../selfupdate` (D-046).
  */
 class UpdatesOffChecker(currentVersion: Version) : UpdateChecker(currentVersion) {
     override suspend fun getMyPlatformLatestVersion(): UpdateInfo {

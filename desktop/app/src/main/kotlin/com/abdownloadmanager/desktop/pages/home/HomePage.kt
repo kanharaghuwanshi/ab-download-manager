@@ -869,6 +869,7 @@ private fun TopBar(component: HomeComponent) {
     ) {
         HomeMenuBar(component, Modifier)
         Box(Modifier.weight(1f))
+        com.abdownloadmanager.desktop.update.UpdateBadge() // MyIDM (D-046)
         HomeSearch(
             component = component,
             modifier = Modifier,
