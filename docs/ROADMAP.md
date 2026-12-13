@@ -218,7 +218,7 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - [x] Popups, priority list in the progress popup, widget as one growing card, all other windows.
 - [x] Extension 1.6.0: shadcn/ui instead of daisyUI.
 - [x] User review, merge, release.
-- [ ] New website screenshots.
+- [x] New website screenshots.
 
 ## Upstream sync
 Every few phases: `git fetch upstream && git merge upstream/master` (upstream still uses `master`) on a `sync/upstream-<date>` branch off `main`,

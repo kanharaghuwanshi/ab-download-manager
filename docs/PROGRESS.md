@@ -725,6 +725,6 @@ https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.5; website 
 **Tested:** all engine tests and the phone page tests pass; the packaged app from the zip started with a separate data folder and
 downloaded a file correctly; APK signature and app id; extension version in the zip.
 **Not tested:** installing over the previous version, the installer itself, native messaging with the new extension, the APK on a phone.
-The website still shows screenshots of the old design.
+Website screenshots of the new design were added on 2026-12-13.
 
-**Next session should start with:** install `.5` from Explorer, reload the extension, RELEASE.md section 4, new website screenshots.
+**Next session should start with:** install `.5` from Explorer, reload the extension, RELEASE.md section 4.
