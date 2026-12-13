@@ -220,7 +220,7 @@ Design from `docs/XDM-GRABBER-NOTES.md` (ideas only, no XDM code).
 - [x] User review, merge, release.
 - [x] New website screenshots.
 
-### Phase 16 — Auto-update `[done]` (2026-12-13, not released yet)
+### Phase 16 — Auto-update `[done]` (2026-12-13, released as v1.11.3-myidm.6)
 - [x] Signed release manifest, daily/manual check, release notes, skip and remind later (D-047).
 - [x] Resumable download, verification, install with rollback, recovery after a shutdown.
 - [x] Window, badge, Settings > Updates; `scripts/myidm/release.ps1`.

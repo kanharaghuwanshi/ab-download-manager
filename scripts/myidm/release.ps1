@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory = $true)][ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')][string]$Version,
     [Parameter(Mandatory = $true)][string]$Notes,
     [string[]]$Extra = @(),
-    [string]$Binaries = "$PSScriptRoot\..\..\build\ci-release\binaries",
+    [string]$Binaries = "",
     [string]$Key = "$env:USERPROFILE\.myidm-signing\update-ed25519.key",
     [string]$Repo = "kanharaghuwanshi/myidm",
     [switch]$Publish
@@ -15,6 +15,8 @@ function Assert-Exit([string]$what) { if ($LASTEXITCODE -ne 0) { throw "$what fa
 
 $java = if ($env:JAVA_HOME) { "$env:JAVA_HOME\bin\java.exe" } else { "java" }
 $tool = "$PSScriptRoot\UpdateManifest.java"
+# not as a default above: Windows PowerShell leaves $PSScriptRoot empty there when started with -File
+if (-not $Binaries) { $Binaries = "$PSScriptRoot\..\..\build\ci-release\binaries" }
 $Binaries = (Resolve-Path -LiteralPath $Binaries).Path
 $Notes = (Resolve-Path -LiteralPath $Notes).Path
 $tag = "v$Version"

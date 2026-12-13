@@ -741,3 +741,13 @@ installer → app closed, old version restored and opened again with the reason.
 the window, the RunOnce recovery after a power cut, antivirus/PowerShell policies of other PCs, light theme.
 **Next session should start with:** release `1.11.3-myidm.6` (RELEASE.md), install it by hand once; the following release is the first
 real automatic update: watch it and `.myidm\system\update\myidm\helper.log`.
+
+## 2026-12-13 — Release v1.11.3-myidm.6 (Phase 16 auto-update)
+**Done:** `main` and tag pushed; GitHub release https://github.com/kanharaghuwanshi/myidm/releases/tag/v1.11.3-myidm.6 with installer,
+zip, APK, extension 1.6.0, `SHA256SUMS.txt` and the signed `update.json`; website updated. Fixed `release.ps1` when started with `-File`
+(after the tag, it does not affect the app).
+**Tested:** installed over the old version on the user's PC through Explorer (silent): new files, data folder unchanged, `/ping` works,
+the installed app read and accepted `update.json` from GitHub by itself.
+**Not tested:** the engine tests were not run again (engine unchanged); the APK on a phone.
+**Next session should start with:** the next release is the first real automatic update (`.6` → `.7`): update from inside the app and
+check `.myidm\system\update\myidm\helper.log`.
